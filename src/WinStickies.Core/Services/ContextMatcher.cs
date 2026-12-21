@@ -62,10 +62,7 @@ public sealed class ContextMatcher
                     : 0,
 
             ContextLinkType.FilePath =>
-                !string.IsNullOrWhiteSpace(context.FilePath) &&
-                string.Equals(context.FilePath.Trim(), target, StringComparison.OrdinalIgnoreCase)
-                    ? 95
-                    : 0,
+                ScoreFilePath(context.FilePath, target),
 
             ContextLinkType.Domain =>
                 !string.IsNullOrWhiteSpace(context.Domain) &&
@@ -111,6 +108,44 @@ public sealed class ContextMatcher
 
         return null;
     }
+
+    private static int ScoreFilePath(string? activeFilePath, string target)
+    {
+        if (string.IsNullOrWhiteSpace(activeFilePath))
+        {
+            return 0;
+        }
+
+        var active = activeFilePath.Trim();
+        if (string.Equals(active, target, StringComparison.OrdinalIgnoreCase))
+        {
+            return 95;
+        }
+
+        // Fallback por nombre de archivo cuando al menos uno no incluye ruta completa
+        // (p. ej. "C:\...\Informe.docx" vinculado vs "Informe.docx" extraído del título de Word).
+        if (HasDirectorySeparator(active) && HasDirectorySeparator(target))
+        {
+            return 0;
+        }
+
+        var activeFileName = Path.GetFileName(active);
+        var targetFileName = Path.GetFileName(target);
+        if (string.IsNullOrWhiteSpace(activeFileName) ||
+            string.IsNullOrWhiteSpace(targetFileName) ||
+            string.IsNullOrWhiteSpace(Path.GetExtension(activeFileName)) ||
+            string.IsNullOrWhiteSpace(Path.GetExtension(targetFileName)))
+        {
+            return 0;
+        }
+
+        return string.Equals(activeFileName, targetFileName, StringComparison.OrdinalIgnoreCase)
+            ? 85
+            : 0;
+    }
+
+    private static bool HasDirectorySeparator(string path) =>
+        path.Contains('\\', StringComparison.Ordinal) || path.Contains('/', StringComparison.Ordinal);
 
     private static string NormalizeUrl(string url) => url.Trim().TrimEnd('/');
 

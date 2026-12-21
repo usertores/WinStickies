@@ -17,11 +17,11 @@ Guía operativa para cualquier agente o desarrollador que trabaje en este reposi
 ### Capas
 | Proyecto / Carpeta | Responsabilidad |
 | :--- | :--- |
-| `src/WinStickies.Core` | Modelos de dominio (`StickyNote`, `NoteContextLink`, `NoteAttachment`, `ActiveContext`), persistencia SQLite (`DatabaseInitializer`, `NoteRepository`, `AttachmentRepository`, `SettingsRepository`), `ContextMatcher` y `MarkdownPreviewHelper`. Sin dependencias de UI ni Win32. |
-| `src/WinStickies.Interop` | Todo P/Invoke Win32 (vía `CsWin32`), `DwmHelper`, `MagneticSnapEngine`, `WindowShadeHelper`, `VirtualDesktopHelper`, `GlobalHotkeyService`, `ForegroundWindowWatcher` y `BrowserUrlExtractor`. |
-| `src/WinStickies.App` | Aplicación WPF: `App`, `Styles/FluentControls.xaml`, `Services/` (`NoteThemePalette`, `NoteCardItem`, `SharedWebViewEnvironment`, `NoteWindowManager`, `TrayService`), `Views/` (`StickyNoteWindow`, `FormatToolbarControl`, `HubWindow`). |
-| `src/editor-web` | Frontend TypeScript del editor TipTap (Markdown vivo, imágenes arrastrables y redimensionables, color de texto y resaltado). Al modificarlo hay que recompilar con `npm run build` para actualizar `src/WinStickies.App/Assets/editor`. |
-| `tests/WinStickies.Core.Tests` | Tests unitarios `xUnit` (matching contextual, persistencia SQLite/adjuntos/ajustes y vista previa Markdown). |
+| `src/WinStickies.Core` | Modelos de dominio (`StickyNote`, `NoteContextLink`, `NoteAttachment`, `ActiveContext`, `AppSettings`), persistencia SQLite (`DatabaseInitializer`, `NoteRepository`, `AttachmentRepository`, `SettingsRepository`), `ContextMatcher`, `PrivacyFilter` y `MarkdownPreviewHelper`. Sin dependencias de UI ni Win32. |
+| `src/WinStickies.Interop` | Todo P/Invoke Win32 (vía `CsWin32`), `DwmHelper` (Mica/Acrylic y tema claro/oscuro), `MagneticSnapEngine`, `WindowShadeHelper`, `VirtualDesktopHelper`, `GlobalHotkeyService`, `StartupRegistrationHelper`, `ForegroundWindowWatcher` y `BrowserUrlExtractor`. |
+| `src/WinStickies.App` | Aplicación WPF: `App`, `Assets/app.ico`, `Styles/FluentControls.xaml`, `Services/` (`NoteThemePalette`, `NoteCardItem`, `AppSettingsService`, `NoteExportHelper`, `SharedWebViewEnvironment`, `NoteWindowManager`, `TrayService`), `Views/` (`StickyNoteWindow`, `FormatToolbarControl`, `ContextLinksFlyoutControl`, `ContextToastWindow`, `InsertLinkDialog`, `HubWindow`, `SettingsWindow`). |
+| `src/editor-web` | Frontend TypeScript del editor TipTap (Markdown vivo, `H1`–`H3`, citas, enlaces, pegar sin formato, `Ctrl++`/`Ctrl+-`, imágenes arrastrables y redimensionables, color de texto y resaltado). Al modificarlo hay que recompilar con `npm run build` para actualizar `src/WinStickies.App/Assets/editor`. |
+| `tests/WinStickies.Core.Tests` | Tests unitarios `xUnit`: `ContextMatcherTests`, `PersistenceTests`, `AppSettingsTests` y `PrivacyAndContextTests`. |
 
 Documentación adicional:
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — diseño técnico detallado y esquema SQLite.

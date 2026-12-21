@@ -413,6 +413,25 @@ public sealed class ContextMatcherTests
         Assert.Equal(0, ContextMatcher.ScoreLink(link, differentContext));
     }
 
+    [Theory]
+    [InlineData(@"C:\Docs\Informe.docx", "Informe.docx", 85)]
+    [InlineData("Informe.docx", @"C:\Docs\Informe.docx", 85)]
+    [InlineData(@"C:\Docs\Proyecto.xlsx", "proyecto.xlsx", 85)]
+    [InlineData(@"C:\Docs\Informe.docx", @"D:\Otros\Informe.docx", 0)]
+    [InlineData(@"C:\Docs\Carpeta", "Carpeta", 0)]
+    [InlineData(@"C:\Docs\Informe.docx", "Otro.docx", 0)]
+    public void ScoreLink_FilePathFallsBackToFileNameWhenOneSideHasNoDirectory(string linkPath, string activePath, int expectedScore)
+    {
+        var link = new NoteContextLink
+        {
+            LinkType = ContextLinkType.FilePath,
+            MatchValue = linkPath
+        };
+        var context = new ActiveContext("winword", null, "Informe", null, null, activePath, DateTime.UtcNow);
+
+        Assert.Equal(expectedScore, ContextMatcher.ScoreLink(link, context));
+    }
+
     [Fact]
     public void ScoreLink_WindowTitleMatchesSubstringCaseInsensitive()
     {
