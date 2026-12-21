@@ -7,6 +7,7 @@ public sealed record NoteThemeColors(
     string DisplayName,
     SolidColorBrush HeaderBrush,
     SolidColorBrush BodyBrush,
+    SolidColorBrush CardAccentBrush,
     SolidColorBrush BorderBrush,
     SolidColorBrush HoverBorderBrush,
     SolidColorBrush ForegroundBrush,
@@ -17,14 +18,16 @@ public sealed record NoteThemeColors(
 
 public static class NoteThemePalette
 {
+    // Official Microsoft Sticky Notes (Windows 11) inspired palette.
+    // Body hex values stay synchronized with html[data-theme="..."] in src/editor-web/src/styles.css.
     public static readonly IReadOnlyList<NoteThemeColors> All =
     [
-        Make("yellow", "Amarillo", "#FFEE7A", "#FFF6A9", "#E6D253", "#C5AE25", "#222018", "#6B613E", "#F1E27A", "#F4D026", isDark: false),
-        Make("blue",   "Azul",     "#BFE2FF", "#D9EEFF", "#8EC5F5", "#56A5EA", "#16222E", "#4A637B", "#B7DCFF", "#4DA3F5", isDark: false),
-        Make("green",  "Verde",    "#BCECC1", "#D9F7DC", "#8ED495", "#56BA60", "#162819", "#44684B", "#B6E8BC", "#4EC05C", isDark: false),
-        Make("pink",   "Rosa",     "#FFC7E0", "#FFE0EE", "#F0A0C5", "#DC6AA0", "#2D1621", "#764B60", "#F8C2DA", "#EA6BA5", isDark: false),
-        Make("purple", "Morado",   "#DEC9FF", "#ECE0FF", "#BFA0F0", "#976AE0", "#231833", "#5E497D", "#D6C0FB", "#9464E5", isDark: false),
-        Make("gray",   "Grafito",  "#1E1F23", "#26272B", "#3C3E45", "#5C606B", "#F0F2F5", "#A6ABB5", "#35373E", "#4A4D56", isDark: true)
+        Make("yellow", "Amarillo", "#FFF2AB", "#FFF7D1", "#FFE66D", "#EEDB85", "#D8BA2E", "#242117", "#635B3A", "#F7E89C", "#FFE66D", isDark: false),
+        Make("green",  "Verde",    "#CBF1C4", "#E4F9E0", "#A1EF9B", "#B5E0AE", "#6EC968", "#162618", "#436146", "#C5EDC0", "#A1EF9B", isDark: false),
+        Make("pink",   "Rosa",     "#FFCCE5", "#FFE4F1", "#FFBBDD", "#EEB6D2", "#E086B4", "#2B1620", "#6E485B", "#FAC6DE", "#FFBBDD", isDark: false),
+        Make("purple", "Morado",   "#E7CFFF", "#F2E6FF", "#D8AEFF", "#D4B9F0", "#AE78E8", "#221830", "#5C4978", "#E2C8FC", "#D8AEFF", isDark: false),
+        Make("blue",   "Azul",     "#CDE9FF", "#E2F1FF", "#9EDFFF", "#B3D5EE", "#62B5EA", "#15222E", "#445E75", "#C4E3FC", "#9EDFFF", isDark: false),
+        Make("gray",   "Grafito",  "#444444", "#333333", "#696969", "#4C4C4C", "#737373", "#F5F5F5", "#BDBDBD", "#4A4A4A", "#696969", isDark: true)
     ];
 
     public static readonly IReadOnlyList<string> Keys = All.Select(t => t.Key).ToArray();
@@ -40,6 +43,7 @@ public static class NoteThemePalette
         string displayName,
         string header,
         string body,
+        string cardAccent,
         string border,
         string hoverBorder,
         string fg,
@@ -52,6 +56,7 @@ public static class NoteThemePalette
             displayName,
             BrushOf(header),
             BrushOf(body),
+            BrushOf(cardAccent),
             BrushOf(border),
             BrushOf(hoverBorder),
             BrushOf(fg),

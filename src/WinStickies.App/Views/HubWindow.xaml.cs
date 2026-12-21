@@ -1,5 +1,7 @@
+using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
@@ -19,8 +21,8 @@ using WpfMessageBox = System.Windows.MessageBox;
 namespace WinStickies.App.Views;
 
 /// <summary>
-/// Non-intrusive bottom-right notes hub docked above the Windows taskbar.
-/// Shows all saved notes in their actual sticky colors + real-time contextual suggestions.
+/// Official Windows Sticky Notes-styled notes hub docked near the bottom-right corner.
+/// Closing the Hub (X or Alt+F4) hides it while keeping all open sticky notes alive.
 /// </summary>
 public partial class HubWindow : Window
 {
@@ -45,6 +47,7 @@ public partial class HubWindow : Window
     private bool _isDark;
     private WindowBackdropKind _desiredBackdrop = WindowBackdropKind.None;
     private bool _sourceInitialized;
+    private bool _isShutdownClose;
 
     public event EventHandler? ExitAppRequested;
     public event EventHandler? SettingsRequested;
@@ -64,10 +67,30 @@ public partial class HubWindow : Window
             ApplyDwmAndAppearance();
         };
         Loaded += (_, _) => DockBottomRight();
+        Closing += OnHubClosing;
         _manager.NotesCatalogChanged += (_, _) => Dispatcher.Invoke(RefreshView);
 
         SearchBox.GotKeyboardFocus += (_, _) => UpdateSearchFocusVisual(focused: true);
         SearchBox.LostKeyboardFocus += (_, _) => UpdateSearchFocusVisual(focused: false);
+    }
+
+    /// <summary>
+    /// Marks this window for real shutdown so Closing does not cancel into Hide().
+    /// </summary>
+    public void CloseForShutdown()
+    {
+        _isShutdownClose = true;
+        Close();
+    }
+
+    private void OnHubClosing(object? sender, CancelEventArgs e)
+    {
+        if (!_isShutdownClose)
+        {
+            // Closing the Hub must NEVER close open sticky notes or quit the app.
+            e.Cancel = true;
+            Hide();
+        }
     }
 
     public void ApplySystemTheme(bool isDark, WindowBackdropKind backdrop)
@@ -101,7 +124,7 @@ public partial class HubWindow : Window
         {
             target.BackgroundColor = backdropApplied
                 ? Colors.Transparent
-                : (_isDark ? MediaColor.FromRgb(0x20, 0x20, 0x20) : MediaColor.FromRgb(0xF3, 0xF3, 0xF3));
+                : (_isDark ? MediaColor.FromRgb(0x20, 0x20, 0x20) : MediaColor.FromRgb(0xFF, 0xFF, 0xFF));
         }
 
         ApplyAppearance(_isDark, backdropApplied);
@@ -111,10 +134,14 @@ public partial class HubWindow : Window
     {
         if (!IsVisible)
         {
-            DockBottomRight();
             RefreshView();
             Show();
             AnimateEntrance();
+        }
+
+        if (WindowState == WindowState.Minimized)
+        {
+            WindowState = WindowState.Normal;
         }
 
         Activate();
@@ -123,8 +150,8 @@ public partial class HubWindow : Window
     public void DockBottomRight()
     {
         var work = SystemParameters.WorkArea;
-        Left = work.Right - Width - 14;
-        Top = work.Bottom - Height - 14;
+        Left = work.Right - Width - 16;
+        Top = work.Bottom - Height - 16;
     }
 
     public void ToggleVisibility()
@@ -135,7 +162,6 @@ public partial class HubWindow : Window
         }
         else
         {
-            DockBottomRight();
             RefreshView();
             Show();
             AnimateEntrance();
@@ -160,79 +186,62 @@ public partial class HubWindow : Window
 
         _isDark = isDark;
 
-        // Window & root container surfaces
         if (backdropActive)
         {
             Background = MediaBrushes.Transparent;
             RootBorder.Background = isDark
-                ? BrushArgb(0x24, 0x20, 0x20, 0x20)
-                : BrushArgb(0x26, 0xF3, 0xF3, 0xF3);
+                ? BrushArgb(0x28, 0x20, 0x20, 0x20)
+                : BrushArgb(0xC8, 0xFF, 0xFF, 0xFF);
             RootBorder.BorderBrush = isDark
-                ? BrushArgb(0x2A, 0xFF, 0xFF, 0xFF)
-                : BrushArgb(0x26, 0x00, 0x00, 0x00);
+                ? BrushArgb(0x2C, 0xFF, 0xFF, 0xFF)
+                : BrushArgb(0x24, 0x00, 0x00, 0x00);
         }
         else
         {
-            var surface = isDark ? BrushRgb(0x20, 0x20, 0x20) : BrushRgb(0xF3, 0xF3, 0xF3);
+            var surface = isDark ? BrushRgb(0x20, 0x20, 0x20) : BrushRgb(0xFF, 0xFF, 0xFF);
             Background = surface;
             RootBorder.Background = surface;
-            RootBorder.BorderBrush = isDark ? BrushRgb(0x38, 0x3A, 0x40) : BrushRgb(0xDC, 0xDF, 0xE4);
+            RootBorder.BorderBrush = isDark ? BrushRgb(0x38, 0x38, 0x38) : BrushRgb(0xE0, 0xE0, 0xE0);
         }
 
-        // Dynamic resources for caption buttons, search borders, filter hover & scrollbar
-        Resources["HubCaptionForegroundBrush"] = isDark ? BrushRgb(0xE5, 0xE7, 0xEB) : BrushRgb(0x32, 0x31, 0x30);
-        Resources["HubCaptionHoverBrush"] = isDark ? BrushArgb(0x18, 0xFF, 0xFF, 0xFF) : BrushArgb(0x14, 0x00, 0x00, 0x00);
-        Resources["HubCaptionPressedBrush"] = isDark ? BrushArgb(0x28, 0xFF, 0xFF, 0xFF) : BrushArgb(0x22, 0x00, 0x00, 0x00);
+        Resources["HubCaptionForegroundBrush"] = isDark ? BrushRgb(0xEB, 0xEB, 0xEB) : BrushRgb(0x1F, 0x1F, 0x1F);
+        Resources["HubCaptionHoverBrush"] = isDark ? BrushArgb(0x18, 0xFF, 0xFF, 0xFF) : BrushArgb(0x12, 0x00, 0x00, 0x00);
+        Resources["HubCaptionPressedBrush"] = isDark ? BrushArgb(0x28, 0xFF, 0xFF, 0xFF) : BrushArgb(0x1F, 0x00, 0x00, 0x00);
 
-        Resources["HubSearchBorderBrush"] = isDark ? BrushRgb(0x42, 0x45, 0x4D) : BrushRgb(0xD5, 0xD8, 0xDE);
-        Resources["HubSearchHoverBorderBrush"] = isDark ? BrushRgb(0x56, 0x5A, 0x64) : BrushRgb(0xBF, 0xC4, 0xCE);
+        Resources["HubSearchBorderBrush"] = isDark ? BrushRgb(0x45, 0x45, 0x45) : BrushRgb(0xD6, 0xD6, 0xD6);
+        Resources["HubSearchHoverBorderBrush"] = isDark ? BrushRgb(0x5A, 0x5A, 0x5A) : BrushRgb(0xBD, 0xBD, 0xBD);
         Resources["HubSearchFocusBorderBrush"] = isDark ? BrushRgb(0x60, 0xCD, 0xFF) : BrushRgb(0x00, 0x67, 0xC0);
 
-        Resources["HubFilterHoverBrush"] = isDark ? BrushArgb(0x16, 0xFF, 0xFF, 0xFF) : BrushArgb(0x12, 0x00, 0x00, 0x00);
-        Resources["HubFilterPressedBrush"] = isDark ? BrushArgb(0x24, 0xFF, 0xFF, 0xFF) : BrushArgb(0x1E, 0x00, 0x00, 0x00);
+        Resources["HubFilterHoverBrush"] = isDark ? BrushArgb(0x16, 0xFF, 0xFF, 0xFF) : BrushArgb(0x10, 0x00, 0x00, 0x00);
+        Resources["HubFilterPressedBrush"] = isDark ? BrushArgb(0x24, 0xFF, 0xFF, 0xFF) : BrushArgb(0x1C, 0x00, 0x00, 0x00);
 
-        Resources["HubScrollThumbBrush"] = isDark ? BrushArgb(0x48, 0xFF, 0xFF, 0xFF) : BrushArgb(0x38, 0x00, 0x00, 0x00);
-        Resources["HubScrollThumbHoverBrush"] = isDark ? BrushArgb(0x70, 0xFF, 0xFF, 0xFF) : BrushArgb(0x60, 0x00, 0x00, 0x00);
-        Resources["HubScrollThumbDragBrush"] = isDark ? BrushArgb(0x90, 0xFF, 0xFF, 0xFF) : BrushArgb(0x80, 0x00, 0x00, 0x00);
+        Resources["HubScrollThumbBrush"] = isDark ? BrushArgb(0x45, 0xFF, 0xFF, 0xFF) : BrushArgb(0x33, 0x00, 0x00, 0x00);
+        Resources["HubScrollThumbHoverBrush"] = isDark ? BrushArgb(0x68, 0xFF, 0xFF, 0xFF) : BrushArgb(0x55, 0x00, 0x00, 0x00);
+        Resources["HubScrollThumbDragBrush"] = isDark ? BrushArgb(0x88, 0xFF, 0xFF, 0xFF) : BrushArgb(0x77, 0x00, 0x00, 0x00);
 
-        // Header & count pill
-        AppTitleText.Foreground = isDark ? BrushRgb(0xF3, 0xF4, 0xF6) : BrushRgb(0x1B, 0x1B, 0x1B);
-        NoteCountPill.Background = backdropActive
-            ? (isDark ? BrushArgb(0x24, 0xFF, 0xFF, 0xFF) : BrushArgb(0x1A, 0x00, 0x00, 0x00))
-            : (isDark ? BrushRgb(0x32, 0x34, 0x3A) : BrushRgb(0xE6, 0xE8, 0xEC));
-        NoteCountText.Foreground = isDark ? BrushRgb(0xD1, 0xD5, 0xDB) : BrushRgb(0x4B, 0x55, 0x63);
+        AppTitleText.Foreground = isDark ? BrushRgb(0xF5, 0xF5, 0xF5) : BrushRgb(0x1B, 0x1B, 0x1B);
+        NoteCountPill.Background = isDark ? BrushRgb(0x32, 0x32, 0x32) : BrushRgb(0xEF, 0xEF, 0xEF);
+        NoteCountText.Foreground = isDark ? BrushRgb(0xC8, 0xC8, 0xC8) : BrushRgb(0x59, 0x59, 0x59);
 
-        // Active context status pill
-        ContextStatusPill.Background = backdropActive
-            ? (isDark ? BrushArgb(0x1E, 0xFF, 0xFF, 0xFF) : BrushArgb(0x16, 0x00, 0x00, 0x00))
-            : (isDark ? BrushRgb(0x2C, 0x2E, 0x33) : BrushRgb(0xEA, 0xEC, 0xEF));
-        ContextStatusText.Foreground = isDark ? BrushRgb(0xB8, 0xBE, 0xC8) : BrushRgb(0x5F, 0x63, 0x68);
+        ContextStatusPill.Background = isDark ? BrushRgb(0x2E, 0x2E, 0x2E) : BrushRgb(0xF2, 0xF2, 0xF2);
+        ContextStatusText.Foreground = isDark ? BrushRgb(0xBF, 0xBF, 0xBF) : BrushRgb(0x66, 0x66, 0x66);
         UpdateContextDotBrush();
 
-        // Search box
-        SearchBoxContainer.Background = backdropActive
-            ? (isDark ? BrushArgb(0xA6, 0x2B, 0x2D, 0x32) : BrushArgb(0xCC, 0xFF, 0xFF, 0xFF))
-            : (isDark ? BrushRgb(0x2B, 0x2D, 0x32) : BrushRgb(0xFF, 0xFF, 0xFF));
-        SearchIconPath.Stroke = isDark ? BrushRgb(0x9C, 0xA3, 0xAF) : BrushRgb(0x6B, 0x72, 0x80);
-        SearchPlaceholder.Foreground = isDark ? BrushRgb(0x8E, 0x95, 0xA2) : BrushRgb(0x7A, 0x80, 0x89);
-        SearchBox.Foreground = isDark ? BrushRgb(0xF3, 0xF4, 0xF6) : BrushRgb(0x1B, 0x1B, 0x1B);
+        SearchBoxContainer.Background = isDark ? BrushRgb(0x2B, 0x2B, 0x2B) : BrushRgb(0xF2, 0xF2, 0xF2);
+        SearchIconPath.Stroke = isDark ? BrushRgb(0xA6, 0xA6, 0xA6) : BrushRgb(0x61, 0x61, 0x61);
+        SearchPlaceholder.Foreground = isDark ? BrushRgb(0x96, 0x96, 0x96) : BrushRgb(0x73, 0x73, 0x73);
+        SearchBox.Foreground = isDark ? BrushRgb(0xF5, 0xF5, 0xF5) : BrushRgb(0x1B, 0x1B, 0x1B);
         SearchBox.CaretBrush = isDark ? BrushRgb(0x60, 0xCD, 0xFF) : BrushRgb(0x00, 0x67, 0xC0);
         UpdateSearchFocusVisual(SearchBox.IsKeyboardFocusWithin);
 
-        // Filter bar label & active pills/swatches
-        ColorFilterLabel.Foreground = isDark ? BrushRgb(0x9C, 0xA3, 0xAF) : BrushRgb(0x6B, 0x72, 0x80);
         UpdateFilterVisuals();
 
-        // Contextual suggestions panel
-        SuggestionsPanel.Background = backdropActive
-            ? (isDark ? BrushArgb(0xB8, 0x1B, 0x2A, 0x3D) : BrushArgb(0xB8, 0xED, 0xF5, 0xFF))
-            : (isDark ? BrushRgb(0x1B, 0x2A, 0x3D) : BrushRgb(0xED, 0xF5, 0xFF));
-        SuggestionsPanel.BorderBrush = isDark ? BrushRgb(0x2D, 0x4A, 0x6E) : BrushRgb(0xC6, 0xDF, 0xFF);
+        SuggestionsPanel.Background = isDark ? BrushRgb(0x1F, 0x2C, 0x3D) : BrushRgb(0xEE, 0xF6, 0xFF);
+        SuggestionsPanel.BorderBrush = isDark ? BrushRgb(0x2F, 0x4A, 0x6E) : BrushRgb(0xC8, 0xDF, 0xF8);
         SuggestionsHeaderText.Foreground = isDark ? BrushRgb(0x7C, 0xC8, 0xFF) : BrushRgb(0x00, 0x55, 0xA4);
 
-        // Empty state text
-        EmptyStateTitle.Foreground = isDark ? BrushRgb(0xD1, 0xD5, 0xDB) : BrushRgb(0x4B, 0x55, 0x63);
-        EmptyStateSubtitle.Foreground = isDark ? BrushRgb(0x9C, 0xA3, 0xAF) : BrushRgb(0x6B, 0x72, 0x80);
+        EmptyStateTitle.Foreground = isDark ? BrushRgb(0xD8, 0xD8, 0xD8) : BrushRgb(0x4B, 0x55, 0x63);
+        EmptyStateSubtitle.Foreground = isDark ? BrushRgb(0x9E, 0x9E, 0x9E) : BrushRgb(0x6B, 0x72, 0x80);
     }
 
     public void RefreshView()
@@ -300,7 +309,7 @@ public partial class HubWindow : Window
                     HubStatusFilter.Archived => ("No hay notas archivadas", "Las notas que archives aparecerán aquí."),
                     HubStatusFilter.Open => ("No hay notas abiertas", "Haz doble clic en una nota para abrirla en el escritorio."),
                     HubStatusFilter.Linked => ("No hay notas vinculadas", "Vincula una nota a una app, archivo o web para verla aquí."),
-                    _ => ("No hay notas todavía", "Pulsa «Nueva nota» para crear la primera.")
+                    _ => ("No hay notas todavía", "Pulsa «+» arriba a la izquierda para crear la primera.")
                 };
             }
         }
@@ -330,7 +339,7 @@ public partial class HubWindow : Window
         }
         else
         {
-            ContextStatusText.Text = "Sin contexto activo";
+            ContextStatusText.Text = "Sin contexto";
             UpdateContextDotBrush();
             SuggestionsPanel.Visibility = Visibility.Collapsed;
         }
@@ -347,17 +356,17 @@ public partial class HubWindow : Window
         {
             var dot = new Ellipse
             {
-                Width = 11,
-                Height = 11,
+                Width = 10,
+                Height = 10,
                 Fill = theme.SwatchBrush,
                 StrokeThickness = 0.8
             };
 
             var ring = new Border
             {
-                Width = 17,
-                Height = 17,
-                CornerRadius = new CornerRadius(8.5),
+                Width = 16,
+                Height = 16,
+                CornerRadius = new CornerRadius(8),
                 BorderThickness = new Thickness(1.6),
                 BorderBrush = MediaBrushes.Transparent,
                 Background = MediaBrushes.Transparent,
@@ -381,41 +390,36 @@ public partial class HubWindow : Window
 
     private void UpdateFilterVisuals()
     {
-        var activeBg = _isDark ? BrushRgb(0x1D, 0x3A, 0x58) : BrushRgb(0xDC, 0xEB, 0xFA);
-        var activeBorder = _isDark ? BrushRgb(0x32, 0x62, 0x91) : BrushRgb(0xAD, 0xD2, 0xF7);
-        var activeFg = _isDark ? BrushRgb(0x7C, 0xC8, 0xFF) : BrushRgb(0x00, 0x55, 0x9E);
-        var inactiveFg = _isDark ? BrushRgb(0xB8, 0xBE, 0xC8) : BrushRgb(0x4B, 0x55, 0x63);
+        var accentUnderline = _isDark ? BrushRgb(0x60, 0xCD, 0xFF) : BrushRgb(0x00, 0x67, 0xC0);
+        var activeFg = _isDark ? BrushRgb(0xFF, 0xFF, 0xFF) : BrushRgb(0x1B, 0x1B, 0x1B);
+        var inactiveFg = _isDark ? BrushRgb(0xA8, 0xA8, 0xA8) : BrushRgb(0x66, 0x66, 0x66);
 
-        ApplyPillState(FilterAllButton, _statusFilter == HubStatusFilter.All, activeBg, activeBorder, activeFg, inactiveFg);
-        ApplyPillState(FilterOpenButton, _statusFilter == HubStatusFilter.Open, activeBg, activeBorder, activeFg, inactiveFg);
-        ApplyPillState(FilterLinkedButton, _statusFilter == HubStatusFilter.Linked, activeBg, activeBorder, activeFg, inactiveFg);
-        ApplyPillState(FilterArchivedButton, _statusFilter == HubStatusFilter.Archived, activeBg, activeBorder, activeFg, inactiveFg);
+        ApplyTabState(FilterAllButton, _statusFilter == HubStatusFilter.All, accentUnderline, activeFg, inactiveFg);
+        ApplyTabState(FilterOpenButton, _statusFilter == HubStatusFilter.Open, accentUnderline, activeFg, inactiveFg);
+        ApplyTabState(FilterLinkedButton, _statusFilter == HubStatusFilter.Linked, accentUnderline, activeFg, inactiveFg);
+        ApplyTabState(FilterArchivedButton, _statusFilter == HubStatusFilter.Archived, accentUnderline, activeFg, inactiveFg);
+        ApplyTabState(ColorFilterAllButton, string.IsNullOrWhiteSpace(_selectedColorFilter), accentUnderline, activeFg, inactiveFg);
 
-        ApplyPillState(ColorFilterAllButton, string.IsNullOrWhiteSpace(_selectedColorFilter), activeBg, activeBorder, activeFg, inactiveFg);
-
-        var ringAccent = _isDark ? BrushRgb(0x60, 0xCD, 0xFF) : BrushRgb(0x00, 0x67, 0xC0);
         var dotBorder = _isDark ? BrushArgb(0x48, 0xFF, 0xFF, 0xFF) : BrushArgb(0x30, 0x00, 0x00, 0x00);
 
         foreach (var (key, pair) in _colorSwatches)
         {
             var isSelected = string.Equals(_selectedColorFilter, key, StringComparison.OrdinalIgnoreCase);
-            pair.Ring.BorderBrush = isSelected ? ringAccent : MediaBrushes.Transparent;
+            pair.Ring.BorderBrush = isSelected ? accentUnderline : MediaBrushes.Transparent;
             pair.Dot.Stroke = dotBorder;
         }
     }
 
-    private static void ApplyPillState(
+    private static void ApplyTabState(
         WpfButton button,
         bool isActive,
-        SolidColorBrush activeBg,
-        SolidColorBrush activeBorder,
+        SolidColorBrush accentUnderline,
         SolidColorBrush activeFg,
         SolidColorBrush inactiveFg)
     {
-        button.Background = isActive ? activeBg : MediaBrushes.Transparent;
-        button.BorderBrush = isActive ? activeBorder : MediaBrushes.Transparent;
+        button.BorderBrush = isActive ? accentUnderline : MediaBrushes.Transparent;
         button.Foreground = isActive ? activeFg : inactiveFg;
-        button.FontWeight = isActive ? FontWeights.SemiBold : FontWeights.Medium;
+        button.FontWeight = isActive ? FontWeights.SemiBold : FontWeights.Normal;
     }
 
     private void UpdateContextDotBrush()
@@ -429,17 +433,17 @@ public partial class HubWindow : Window
         else
         {
             ContextStatusDot.Fill = _isDark
-                ? BrushRgb(0x6B, 0x72, 0x80)
+                ? BrushRgb(0x6E, 0x6E, 0x6E)
                 : BrushRgb(0x9C, 0xA3, 0xAF);
         }
     }
 
     private void UpdateSearchFocusVisual(bool focused)
     {
-        SearchBottomLine.Height = focused ? 2.0 : 1.5;
+        SearchBottomLine.Height = focused ? 2.0 : 0.0;
         SearchBottomLine.Background = focused
             ? (_isDark ? BrushRgb(0x60, 0xCD, 0xFF) : BrushRgb(0x00, 0x67, 0xC0))
-            : (_isDark ? BrushRgb(0x6C, 0x72, 0x7F) : BrushRgb(0x8C, 0x91, 0x9A));
+            : MediaBrushes.Transparent;
     }
 
     private void AnimateEntrance()
@@ -478,14 +482,35 @@ public partial class HubWindow : Window
         _manager.OpenOrFocusNote(note);
     }
 
+    private void Header_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ButtonState == MouseButtonState.Pressed && e.OriginalSource is not WpfButton)
+        {
+            DragMove();
+        }
+    }
+
     private void Settings_Click(object sender, RoutedEventArgs e) =>
         SettingsRequested?.Invoke(this, EventArgs.Empty);
 
     private void NewNote_Click(object sender, RoutedEventArgs e) => _manager.CreateNewNote();
 
+    private void BringAllToFront_Click(object sender, RoutedEventArgs e) =>
+        _manager.BringAllOpenNotesToFront();
+
+    private void HubMenuButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (HubMoreMenu is not null)
+        {
+            HubMoreMenu.PlacementTarget = HubMenuButton;
+            HubMoreMenu.Placement = PlacementMode.Bottom;
+            HubMoreMenu.IsOpen = true;
+        }
+    }
+
     private void HideHub_Click(object sender, RoutedEventArgs e) => Hide();
 
-    private void CloseApp_Click(object sender, RoutedEventArgs e) =>
+    private void ExitAppMenu_Click(object sender, RoutedEventArgs e) =>
         ExitAppRequested?.Invoke(this, EventArgs.Empty);
 
     private void StatusFilter_Click(object sender, RoutedEventArgs e)
@@ -561,13 +586,41 @@ public partial class HubWindow : Window
         }
     }
 
-    private void CardBorder_ContextMenuOpening(object sender, ContextMenuEventArgs e)
+    private void CardMoreButton_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is not Border { DataContext: NoteCardItem card, ContextMenu: { } menu })
+        if (sender is not WpfButton { DataContext: NoteCardItem card } btn)
         {
             return;
         }
 
+        // Walk up to CardBorder to reuse its ContextMenu cleanly.
+        var parent = VisualTreeHelper.GetParent(btn);
+        while (parent is not null && parent is not Border { ContextMenu: not null })
+        {
+            parent = VisualTreeHelper.GetParent(parent);
+        }
+
+        if (parent is Border { ContextMenu: { } menu })
+        {
+            PopulateColorSubmenu(menu, card);
+            menu.PlacementTarget = btn;
+            menu.Placement = PlacementMode.Bottom;
+            menu.IsOpen = true;
+        }
+
+        e.Handled = true;
+    }
+
+    private void CardBorder_ContextMenuOpening(object sender, ContextMenuEventArgs e)
+    {
+        if (sender is Border { DataContext: NoteCardItem card, ContextMenu: { } menu })
+        {
+            PopulateColorSubmenu(menu, card);
+        }
+    }
+
+    private void PopulateColorSubmenu(System.Windows.Controls.ContextMenu menu, NoteCardItem card)
+    {
         var colorSubmenu = menu.Items
             .OfType<WpfMenuItem>()
             .FirstOrDefault(m => Equals(m.Tag, "ChangeColorSubmenu"));

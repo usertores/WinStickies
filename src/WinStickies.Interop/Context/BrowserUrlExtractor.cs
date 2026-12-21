@@ -23,7 +23,7 @@ public static partial class BrowserUrlExtractor
 
     /// <summary>
     /// Best-effort read of the active browser address bar via Windows UI Automation.
-    /// Runs safely off the UI thread with tight exception guards.
+    /// Uses a bounded TreeWalker that skips ControlType.Document so large web pages never stall detection.
     /// </summary>
     public static string? TryExtractUrl(IntPtr hwnd, string processName)
     {
@@ -40,34 +40,97 @@ public static partial class BrowserUrlExtractor
                 return null;
             }
 
-            var editCondition = new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Edit);
-            var edits = root.FindAll(TreeScope.Descendants, editCondition);
+            var walker = TreeWalker.ControlViewWalker;
+            var stack = new Stack<(AutomationElement Element, int Depth)>();
+            stack.Push((root, 0));
 
-            foreach (AutomationElement edit in edits)
+            var visited = 0;
+            const int maxNodes = 280;
+            const int maxDepth = 10;
+
+            while (stack.Count > 0 && visited < maxNodes)
             {
-                var name = edit.Current.Name ?? string.Empty;
-                var automationId = edit.Current.AutomationId ?? string.Empty;
+                var (node, depth) = stack.Pop();
+                visited++;
 
-                var looksLikeAddressBar =
-                    name.Contains("address", StringComparison.OrdinalIgnoreCase) ||
-                    name.Contains("dirección", StringComparison.OrdinalIgnoreCase) ||
-                    name.Contains("search", StringComparison.OrdinalIgnoreCase) ||
-                    name.Contains("buscar", StringComparison.OrdinalIgnoreCase) ||
-                    automationId.Contains("urlbar", StringComparison.OrdinalIgnoreCase);
-
-                if (!looksLikeAddressBar)
+                ControlType controlType;
+                try
+                {
+                    controlType = node.Current.ControlType;
+                }
+                catch
                 {
                     continue;
                 }
 
-                if (edit.TryGetCurrentPattern(ValuePattern.Pattern, out var patternObj) &&
-                    patternObj is ValuePattern valuePattern)
+                // Never walk into web page DOM trees — address bars always live in browser chrome.
+                if (controlType == ControlType.Document)
                 {
-                    var raw = valuePattern.Current.Value?.Trim();
-                    if (!string.IsNullOrWhiteSpace(raw) && raw.Contains('.', StringComparison.Ordinal))
+                    continue;
+                }
+
+                if (controlType == ControlType.Edit)
+                {
+                    string name;
+                    string automationId;
+                    try
                     {
-                        return raw.Contains("://", StringComparison.Ordinal) ? raw : "https://" + raw;
+                        name = node.Current.Name ?? string.Empty;
+                        automationId = node.Current.AutomationId ?? string.Empty;
                     }
+                    catch
+                    {
+                        continue;
+                    }
+
+                    var looksLikeAddressBar =
+                        name.Contains("address", StringComparison.OrdinalIgnoreCase) ||
+                        name.Contains("dirección", StringComparison.OrdinalIgnoreCase) ||
+                        name.Contains("barra de direcciones", StringComparison.OrdinalIgnoreCase) ||
+                        name.Contains("search or enter", StringComparison.OrdinalIgnoreCase) ||
+                        name.Contains("buscar o escribir", StringComparison.OrdinalIgnoreCase) ||
+                        automationId.Contains("urlbar", StringComparison.OrdinalIgnoreCase) ||
+                        automationId.Contains("view_1012", StringComparison.OrdinalIgnoreCase);
+
+                    if (looksLikeAddressBar &&
+                        node.TryGetCurrentPattern(ValuePattern.Pattern, out var patternObj) &&
+                        patternObj is ValuePattern valuePattern)
+                    {
+                        var raw = valuePattern.Current.Value?.Trim();
+                        if (!string.IsNullOrWhiteSpace(raw) &&
+                            !raw.StartsWith("about:", StringComparison.OrdinalIgnoreCase) &&
+                            !raw.StartsWith("chrome://", StringComparison.OrdinalIgnoreCase) &&
+                            !raw.StartsWith("edge://", StringComparison.OrdinalIgnoreCase) &&
+                            raw.Contains('.', StringComparison.Ordinal))
+                        {
+                            return raw.Contains("://", StringComparison.Ordinal) ? raw : "https://" + raw;
+                        }
+                    }
+                }
+
+                if (depth >= maxDepth)
+                {
+                    continue;
+                }
+
+                try
+                {
+                    var child = walker.GetFirstChild(node);
+                    var children = new List<AutomationElement>();
+                    while (child is not null && children.Count < 48)
+                    {
+                        children.Add(child);
+                        child = walker.GetNextSibling(child);
+                    }
+
+                    for (var i = children.Count - 1; i >= 0; i--)
+                    {
+                        stack.Push((children[i], depth + 1));
+                    }
+                }
+                catch
+                {
+                    // Skip inaccessible UIA subtrees safely
                 }
             }
         }

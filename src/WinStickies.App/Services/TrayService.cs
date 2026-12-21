@@ -57,7 +57,7 @@ public sealed class TrayService : IDisposable
         _menu.Items.Add(new WinForms.ToolStripSeparator());
         _menu.Items.Add("Salir de WinStickies", null, (_, _) => ExitRequested?.Invoke(this, EventArgs.Empty));
 
-        _icon = CreateStickyNoteIcon();
+        _icon = LoadAppIcon();
 
         _notifyIcon = new WinForms.NotifyIcon
         {
@@ -151,6 +151,26 @@ public sealed class TrayService : IDisposable
     [DllImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool DestroyIcon(IntPtr hIcon);
+
+    private static Icon LoadAppIcon()
+    {
+        try
+        {
+            var uri = new Uri("pack://application:,,,/Assets/app.ico", UriKind.Absolute);
+            var resourceInfo = System.Windows.Application.GetResourceStream(uri);
+            if (resourceInfo?.Stream is not null)
+            {
+                using var stream = resourceInfo.Stream;
+                return new Icon(stream, new Size(32, 32));
+            }
+        }
+        catch
+        {
+            // Fall back to synthesized icon if resource stream is unavailable
+        }
+
+        return CreateStickyNoteIcon();
+    }
 
     private static Icon CreateStickyNoteIcon()
     {

@@ -1,19 +1,19 @@
 :root {
-  --bg: #fff6a9;
-  --text: #222018;
-  --muted: rgba(34, 32, 24, 0.52);
-  --code-bg: rgba(0, 0, 0, 0.06);
+  --bg: #fff7d1;
+  --text: #242117;
+  --muted: rgba(36, 33, 23, 0.52);
+  --code-bg: rgba(0, 0, 0, 0.055);
   --accent: #b88a00;
   --font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --font-size: 14px;
 }
 
-html[data-theme="yellow"] { --bg: #fff6a9; --text: #222018; --accent: #b38300; }
-html[data-theme="blue"]   { --bg: #d9eeff; --text: #16222e; --accent: #0066cc; }
-html[data-theme="green"]  { --bg: #d9f7dc; --text: #162819; --accent: #1d7a36; }
-html[data-theme="pink"]   { --bg: #ffe0ee; --text: #2d1621; --accent: #b8296d; }
-html[data-theme="purple"] { --bg: #ece0ff; --text: #231833; --accent: #6d35c9; }
-html[data-theme="gray"]   { --bg: #26272b; --text: #f0f2f5; --muted: rgba(240,242,245,0.48); --code-bg: rgba(255,255,255,0.09); --accent: #7cb7ff; }
+html[data-theme="yellow"] { --bg: #fff7d1; --text: #242117; --accent: #b38300; }
+html[data-theme="green"]  { --bg: #e4f9e0; --text: #162618; --accent: #1d7a36; }
+html[data-theme="pink"]   { --bg: #ffe4f1; --text: #2b1620; --accent: #b8296d; }
+html[data-theme="purple"] { --bg: #f2e6ff; --text: #221830; --accent: #6d35c9; }
+html[data-theme="blue"]   { --bg: #e2f1ff; --text: #15222e; --accent: #0066cc; }
+html[data-theme="gray"]   { --bg: #333333; --text: #f5f5f5; --muted: rgba(245,245,245,0.52); --code-bg: rgba(255,255,255,0.1); --accent: #7cb7ff; }
 
 * {
   box-sizing: border-box;

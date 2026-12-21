@@ -71,6 +71,11 @@ public partial class App : System.Windows.Application
             ExclusionFilter = _privacyFilter.IsExcluded
         };
         _contextWatcher.ActiveContextChanged += OnActiveContextChanged;
+
+        _windowManager.OpenAppsProvider = () => _contextWatcher?.GetOpenApplications() ?? [];
+        _windowManager.ForegroundContextProvider = () => _contextWatcher?.CaptureCurrentForeground() ?? ActiveContext.Empty;
+        _windowManager.ShowHubRequested += (_, _) => Dispatcher.Invoke(() => _hubWindow.ShowAndActivate());
+
         _contextWatcher.Start();
 
         _trayService = new TrayService();
@@ -239,6 +244,7 @@ public partial class App : System.Windows.Application
         _contextWatcher?.Dispose();
         _trayService?.Dispose();
         _windowManager?.CloseAllWindows();
+        _hubWindow?.CloseForShutdown();
         _singleInstanceMutex?.Dispose();
         base.OnExit(e);
     }

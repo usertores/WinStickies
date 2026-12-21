@@ -3,38 +3,145 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
         xmlns:views="clr-namespace:WinStickies.App.Views"
+        Icon="pack://application:,,,/Assets/app.ico"
         WindowStyle="None"
         AllowsTransparency="False"
         ResizeMode="CanResize"
-        ShowInTaskbar="False"
+        ShowInTaskbar="True"
         MinWidth="240"
-        MinHeight="120"
-        Background="#FFF6A9"
+        MinHeight="136"
+        Background="#FFF7D1"
         PreviewKeyDown="Window_PreviewKeyDown">
 
     <WindowChrome.WindowChrome>
         <WindowChrome CaptionHeight="0"
                       ResizeBorderThickness="6"
-                      CornerRadius="8"
+                      CornerRadius="6"
                       GlassFrameThickness="0" />
     </WindowChrome.WindowChrome>
 
-    <Border x:Name="RootBorder" BorderThickness="1" BorderBrush="#E6D253">
+    <Window.Resources>
+        <SolidColorBrush x:Key="NoteActiveFmtBrush" Color="#26000000" />
+        <SolidColorBrush x:Key="NoteBarDividerBrush" Color="#18000000" />
+        <SolidColorBrush x:Key="OpacityChipHoverBrush" Color="#14000000" />
+
+        <!-- Official Sticky Notes bottom toolbar icon button -->
+        <Style x:Key="NoteBottomBarButtonStyle" TargetType="Button">
+            <Setter Property="Width" Value="28" />
+            <Setter Property="Height" Value="26" />
+            <Setter Property="Margin" Value="1,0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="FontFamily" Value="Segoe UI Variable Text, Segoe UI" />
+            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="4">
+                            <ContentPresenter HorizontalAlignment="Center"
+                                              VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource TitleBarHoverBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource TitleBarPressedBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Compact opacity preset chip inside ••• menu -->
+        <Style x:Key="MenuOpacityChipStyle" TargetType="Button">
+            <Setter Property="Height" Value="24" />
+            <Setter Property="Padding" Value="7,0" />
+            <Setter Property="Margin" Value="0,0,4,0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="4"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource OpacityChipHoverBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Official Sticky Notes rectangular top color swatch inside ••• menu -->
+        <Style x:Key="ColorBlockSwatchButtonStyle" TargetType="Button">
+            <Setter Property="Height" Value="34" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="Transparent"
+                                BorderThickness="0">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.88" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.76" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Border x:Name="RootBorder" BorderThickness="1" BorderBrush="#EEDB85">
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="32" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
-            <!-- macOS-style title bar: single-drag moves with magnetic snap, double-click collapses -->
+            <!-- Row 0: Official Windows Sticky Notes Top Header Bar -->
+            <!-- Drag to move (magnetic snap), double-click to Window Shade collapse -->
             <Border x:Name="TitleBar"
                     Grid.Row="0"
-                    Background="#FFEE7A"
+                    Background="#FFF2AB"
                     MouseLeftButtonDown="TitleBar_MouseLeftButtonDown"
                     Cursor="SizeAll">
                 <Border.ContextMenu>
                     <ContextMenu x:Name="NoteContextMenu" Opened="NoteContextMenu_Opened">
+                        <MenuItem Header="Lista de notas (Hub)" Click="OpenHubMenu_Click" />
                         <MenuItem Header="Renombrar título" Click="RenameTitleMenu_Click" />
                         <MenuItem Header="Pegar sin formato" Click="PastePlainTextMenu_Click" />
                         <MenuItem Header="Insertar enlace…" Click="InsertLinkMenu_Click" />
@@ -56,128 +163,31 @@
                         <MenuItem Header="Eliminar nota…" Click="DeleteNoteMenu_Click" />
                     </ContextMenu>
                 </Border.ContextMenu>
-                <Grid Margin="6,0,5,0">
+
+                <Grid Margin="4,0,4,0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
 
-                    <!-- Left controls: New note & Color Picker Dropdown -->
-                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                        <Button x:Name="NewNoteButton"
-                                Style="{StaticResource NoteTitleBarButtonStyle}"
-                                ToolTip="Nueva nota"
-                                Click="NewNoteButton_Click">
-                            <Path Data="M6,1 V11 M1,6 H11"
-                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
-                                  StrokeThickness="1.5"
-                                  StrokeStartLineCap="Round"
-                                  StrokeEndLineCap="Round"
-                                  Width="12" Height="12"
-                                  Stretch="Uniform" />
-                        </Button>
+                    <!-- Left: New Note (+) -->
+                    <Button x:Name="NewNoteButton"
+                            Grid.Column="0"
+                            Style="{StaticResource NoteTitleBarButtonStyle}"
+                            Width="28" Height="26"
+                            ToolTip="Nueva nota"
+                            Click="NewNoteButton_Click">
+                        <Path Data="M6,1 V11 M1,6 H11"
+                              Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                              StrokeThickness="1.35"
+                              StrokeStartLineCap="Round"
+                              StrokeEndLineCap="Round"
+                              Width="12" Height="12"
+                              Stretch="Uniform" />
+                    </Button>
 
-                        <Button x:Name="ColorPickerButton"
-                                Style="{StaticResource NoteTitleBarButtonStyle}"
-                                ToolTip="Elegir color de la nota"
-                                Padding="5,0,4,0"
-                                Margin="1,0,0,0"
-                                Click="ColorPickerButton_Click">
-                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <Ellipse x:Name="CurrentColorDot"
-                                         Width="11" Height="11"
-                                         Fill="#F4D026"
-                                         Stroke="#40000000"
-                                         StrokeThickness="1" />
-                                <Path Data="M1,1 L4,4 L7,1"
-                                      Margin="3,1,0,0"
-                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
-                                      StrokeThickness="1.3"
-                                      StrokeStartLineCap="Round"
-                                      StrokeEndLineCap="Round"
-                                      StrokeLineJoin="Round"
-                                      Width="7" Height="4"
-                                      Stretch="Uniform" />
-                            </StackPanel>
-                        </Button>
-
-                        <!-- Fluent Color Picker Flyout -->
-                        <Popup x:Name="ColorPickerPopup"
-                               PlacementTarget="{Binding ElementName=ColorPickerButton}"
-                               Placement="Bottom"
-                               VerticalOffset="4"
-                               HorizontalOffset="-2"
-                               StaysOpen="False"
-                               AllowsTransparency="True"
-                               PopupAnimation="Fade"
-                               Closed="ColorPickerPopup_Closed">
-                            <Border x:Name="ColorPickerSurface"
-                                    Margin="6"
-                                    MinWidth="152"
-                                    Padding="5"
-                                    CornerRadius="8"
-                                    Background="#FFFFFF"
-                                    BorderBrush="#D8DCE3"
-                                    BorderThickness="1">
-                                <Border.Effect>
-                                    <DropShadowEffect BlurRadius="14"
-                                                      ShadowDepth="3"
-                                                      Direction="270"
-                                                      Opacity="0.18"
-                                                      Color="#000000" />
-                                </Border.Effect>
-                                <StackPanel>
-                                    <TextBlock x:Name="ColorPickerHeader"
-                                               Text="Color de la nota"
-                                               FontSize="11"
-                                               FontWeight="SemiBold"
-                                               Foreground="#6B7280"
-                                               Margin="8,3,8,5" />
-                                    <ItemsControl x:Name="ColorOptionsList">
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate>
-                                                <Button Style="{StaticResource FluentFlyoutItemButtonStyle}"
-                                                        Tag="{Binding Key}"
-                                                        Foreground="{Binding TextBrush}"
-                                                        Click="ColorOption_Click">
-                                                    <Grid>
-                                                        <Grid.ColumnDefinitions>
-                                                            <ColumnDefinition Width="Auto" />
-                                                            <ColumnDefinition Width="*" />
-                                                            <ColumnDefinition Width="Auto" />
-                                                        </Grid.ColumnDefinitions>
-                                                        <Ellipse Grid.Column="0"
-                                                                 Width="14" Height="14"
-                                                                 Fill="{Binding SwatchBrush}"
-                                                                 Stroke="#30000000"
-                                                                 StrokeThickness="1"
-                                                                 VerticalAlignment="Center" />
-                                                        <TextBlock Grid.Column="1"
-                                                                   Text="{Binding DisplayName}"
-                                                                   Margin="9,0,10,0"
-                                                                   VerticalAlignment="Center" />
-                                                        <Path Grid.Column="2"
-                                                              Data="M1,5.5 L4,8.5 L10,2"
-                                                              Visibility="{Binding SelectedVisibility}"
-                                                              Stroke="{Binding TextBrush}"
-                                                              StrokeThickness="1.6"
-                                                              StrokeStartLineCap="Round"
-                                                              StrokeEndLineCap="Round"
-                                                              StrokeLineJoin="Round"
-                                                              Width="11" Height="11"
-                                                              VerticalAlignment="Center" />
-                                                    </Grid>
-                                                </Button>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-                                </StackPanel>
-                            </Border>
-                        </Popup>
-                    </StackPanel>
-
-                    <!-- Note title (visible even when collapsed / window-shaded) + inline rename box -->
+                    <!-- Center: Subtle note title + inline rename TextBox -->
                     <Grid Grid.Column="1" Margin="6,0" VerticalAlignment="Center">
                         <TextBlock x:Name="TitleText"
                                    Text="Nueva nota"
@@ -185,14 +195,15 @@
                                    HorizontalAlignment="Center"
                                    TextTrimming="CharacterEllipsis"
                                    FontFamily="Segoe UI Variable Text, Segoe UI"
-                                   FontSize="12"
-                                   FontWeight="SemiBold" />
+                                   FontSize="11.5"
+                                   FontWeight="Medium"
+                                   Opacity="0.78" />
                         <TextBox x:Name="TitleEditBox"
                                  Visibility="Collapsed"
                                  VerticalContentAlignment="Center"
                                  HorizontalContentAlignment="Center"
                                  FontFamily="Segoe UI Variable Text, Segoe UI"
-                                 FontSize="12"
+                                 FontSize="11.5"
                                  FontWeight="SemiBold"
                                  Padding="4,1"
                                  BorderThickness="1"
@@ -202,39 +213,36 @@
                                  LostKeyboardFocus="TitleEditBox_LostKeyboardFocus" />
                     </Grid>
 
-                    <!-- Right controls: Format Toolbar toggle, Context Link, Pin AlwaysOnTop, Opacity, Close -->
+                    <!-- Right: Context Link, Pin, More Menu (••• with color bar), Close (×) -->
                     <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                        <Button x:Name="FormatToggleButton"
-                                Style="{StaticResource NoteTitleBarButtonStyle}"
-                                ToolTip="Mostrar u ocultar barra de formato"
-                                Opacity="0.65"
-                                Click="FormatToggleButton_Click">
-                            <TextBlock Text="Aa"
-                                       FontFamily="Segoe UI Variable Text, Segoe UI"
-                                       FontSize="11.5"
-                                       FontWeight="SemiBold"
-                                       Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
-                        </Button>
-
                         <Button x:Name="LinkContextButton"
                                 Style="{StaticResource NoteTitleBarButtonStyle}"
-                                ToolTip="Gestionar vínculos con apps, webs o archivos"
+                                Width="26" Height="26"
+                                ToolTip="Vincular a app, archivo o web"
                                 Click="LinkContextButton_Click">
-                            <Path Data="M5.5,8.5 L8.5,5.5 M4.2,6.2 L2.8,7.6 A2.5,2.5 0 0 0 6.3,11.1 L7.7,9.7 M9.8,7.8 L11.2,6.4 A2.5,2.5 0 0 0 7.7,2.9 L6.3,4.3"
-                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
-                                  StrokeThickness="1.35"
-                                  StrokeStartLineCap="Round"
-                                  StrokeEndLineCap="Round"
-                                  Width="13" Height="13"
-                                  Stretch="Uniform" />
+                            <Grid Width="14" Height="14">
+                                <Path Data="M5.5,8.5 L8.5,5.5 M4.2,6.2 L2.8,7.6 A2.5,2.5 0 0 0 6.3,11.1 L7.7,9.7 M9.8,7.8 L11.2,6.4 A2.5,2.5 0 0 0 7.7,2.9 L6.3,4.3"
+                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                      StrokeThickness="1.3"
+                                      StrokeStartLineCap="Round"
+                                      StrokeEndLineCap="Round"
+                                      Width="12.5" Height="12.5"
+                                      Stretch="Uniform" />
+                                <Ellipse x:Name="LinkActiveDot"
+                                         Width="5.5" Height="5.5"
+                                         Fill="#0067C0"
+                                         HorizontalAlignment="Right"
+                                         VerticalAlignment="Top"
+                                         Visibility="Collapsed" />
+                            </Grid>
                         </Button>
 
-                        <!-- Fluent Context Links Flyout Popup -->
+                        <!-- Context Links Flyout Popup -->
                         <Popup x:Name="ContextLinksPopup"
                                PlacementTarget="{Binding ElementName=LinkContextButton}"
                                Placement="Bottom"
                                VerticalOffset="4"
-                               HorizontalOffset="-120"
+                               HorizontalOffset="-220"
                                StaysOpen="False"
                                AllowsTransparency="True"
                                PopupAnimation="Fade"
@@ -244,55 +252,339 @@
 
                         <Button x:Name="PinButton"
                                 Style="{StaticResource NoteTitleBarButtonStyle}"
+                                Width="26" Height="26"
                                 ToolTip="Mantener siempre visible (Always on Top)"
                                 Opacity="0.45"
                                 Click="PinButton_Click">
                             <Path Data="M4.5,2 H9.5 L8.8,6.5 L11,8.5 H3 L5.2,6.5 Z M7,8.5 V12.5"
                                   Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
-                                  StrokeThickness="1.3"
+                                  StrokeThickness="1.25"
                                   StrokeStartLineCap="Round"
                                   StrokeEndLineCap="Round"
                                   StrokeLineJoin="Round"
-                                  Width="12" Height="12"
+                                  Width="11.5" Height="11.5"
                                   Stretch="Uniform" />
                         </Button>
 
-                        <Button x:Name="OpacityButton"
+                        <!-- Official Sticky Notes ••• Menu Button (hosts top 6-color bar + actions) -->
+                        <Button x:Name="MoreMenuButton"
                                 Style="{StaticResource NoteTitleBarButtonStyle}"
-                                ToolTip="Alternar translucidez"
-                                Click="OpacityButton_Click">
-                            <Grid Width="12" Height="12">
-                                <Ellipse Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
-                                         StrokeThickness="1.3" />
-                                <Path Data="M6,0.8 A5.2,5.2 0 0 0 6,11.2 Z"
-                                      Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
-                            </Grid>
+                                Width="26" Height="26"
+                                ToolTip="Color y opciones de la nota"
+                                Click="MoreMenuButton_Click">
+                            <Path Data="M2,6 A0.9,0.9 0 1 0 2,6.01 M6.5,6 A0.9,0.9 0 1 0 6.5,6.01 M11,6 A0.9,0.9 0 1 0 11,6.01"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                  StrokeThickness="1.85"
+                                  StrokeStartLineCap="Round"
+                                  StrokeEndLineCap="Round"
+                                  Width="13" Height="12"
+                                  Stretch="Uniform" />
                         </Button>
+
+                        <!-- Official Microsoft Sticky Notes Menu Popup with top color swatch strip -->
+                        <Popup x:Name="MoreMenuPopup"
+                               PlacementTarget="{Binding ElementName=MoreMenuButton}"
+                               Placement="Bottom"
+                               VerticalOffset="4"
+                               HorizontalOffset="-184"
+                               StaysOpen="False"
+                               AllowsTransparency="True"
+                               PopupAnimation="Fade"
+                               Closed="MoreMenuPopup_Closed">
+                            <Border x:Name="MoreMenuSurface"
+                                    Margin="6"
+                                    Width="228"
+                                    CornerRadius="6"
+                                    Background="#FFFFFF"
+                                    BorderBrush="#D8DCE3"
+                                    BorderThickness="1"
+                                    ClipToBounds="True">
+                                <Border.Effect>
+                                    <DropShadowEffect BlurRadius="14"
+                                                      ShadowDepth="3"
+                                                      Direction="270"
+                                                      Opacity="0.2"
+                                                      Color="#000000" />
+                                </Border.Effect>
+                                <StackPanel>
+                                    <!-- Iconic Windows Sticky Notes Color Swatch Bar across the top -->
+                                    <UniformGrid x:Name="ColorSwatchesBar"
+                                                 Rows="1"
+                                                 Columns="6"
+                                                 Height="36" />
+
+                                    <Border Padding="5,6">
+                                        <StackPanel>
+                                            <Button Style="{StaticResource FluentFlyoutItemButtonStyle}"
+                                                    Foreground="{Binding Foreground, ElementName=MoreMenuHeaderDummy}"
+                                                    Click="OpenHubFromPopup_Click">
+                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <Path Data="M2,2 H12 V12 H2 Z M5,5.5 H9 M5,8.5 H8"
+                                                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                                          StrokeThickness="1.2"
+                                                          Width="12" Height="12"
+                                                          Stretch="Uniform"
+                                                          Margin="0,0,9,0" />
+                                                    <TextBlock Text="Lista de notas" VerticalAlignment="Center" />
+                                                </StackPanel>
+                                            </Button>
+
+                                            <Button Style="{StaticResource FluentFlyoutItemButtonStyle}"
+                                                    Foreground="{Binding Foreground, ElementName=MoreMenuHeaderDummy}"
+                                                    Click="RenameFromPopup_Click">
+                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <Path Data="M9.5,2 L12,4.5 L4.5,12 H2 V9.5 Z"
+                                                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                                          StrokeThickness="1.2"
+                                                          StrokeLineJoin="Round"
+                                                          Width="12" Height="12"
+                                                          Stretch="Uniform"
+                                                          Margin="0,0,9,0" />
+                                                    <TextBlock Text="Renombrar título" VerticalAlignment="Center" />
+                                                </StackPanel>
+                                            </Button>
+
+                                            <Button Style="{StaticResource FluentFlyoutItemButtonStyle}"
+                                                    Foreground="{Binding Foreground, ElementName=MoreMenuHeaderDummy}"
+                                                    Click="CollapseFromPopup_Click">
+                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <Path Data="M2,4 H12 M4,8 L7,11 L10,8"
+                                                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                                          StrokeThickness="1.25"
+                                                          StrokeStartLineCap="Round"
+                                                          StrokeEndLineCap="Round"
+                                                          StrokeLineJoin="Round"
+                                                          Width="12" Height="12"
+                                                          Stretch="Uniform"
+                                                          Margin="0,0,9,0" />
+                                                    <TextBlock x:Name="PopupCollapseLabel" Text="Colapsar nota" VerticalAlignment="Center" />
+                                                </StackPanel>
+                                            </Button>
+
+                                            <Button Style="{StaticResource FluentFlyoutItemButtonStyle}"
+                                                    Foreground="{Binding Foreground, ElementName=MoreMenuHeaderDummy}"
+                                                    Click="ToggleAdvancedFormatFromPopup_Click">
+                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <TextBlock Text="Aa"
+                                                               FontWeight="SemiBold"
+                                                               FontSize="11"
+                                                               Width="14"
+                                                               Margin="0,0,7,0" />
+                                                    <TextBlock Text="Tipografía y formato avanzado" VerticalAlignment="Center" />
+                                                </StackPanel>
+                                            </Button>
+
+                                            <Border x:Name="PopupDivider1" Height="1" Background="#E5E7EB" Margin="4,5" />
+
+                                            <!-- Quick Opacity Presets Row -->
+                                            <Grid Margin="8,2,6,4">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock x:Name="PopupOpacityTitle"
+                                                           Grid.Column="0"
+                                                           Text="Opacidad"
+                                                           FontSize="11"
+                                                           Foreground="#6B7280"
+                                                           VerticalAlignment="Center"
+                                                           Margin="0,0,8,0" />
+                                                <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right">
+                                                    <Button Content="100%" Style="{StaticResource MenuOpacityChipStyle}" Tag="1.0" Foreground="{Binding Foreground, ElementName=MoreMenuHeaderDummy}" Click="OpacityPresetChip_Click" />
+                                                    <Button Content="85%" Style="{StaticResource MenuOpacityChipStyle}" Tag="0.85" Foreground="{Binding Foreground, ElementName=MoreMenuHeaderDummy}" Click="OpacityPresetChip_Click" />
+                                                    <Button Content="70%" Style="{StaticResource MenuOpacityChipStyle}" Tag="0.70" Foreground="{Binding Foreground, ElementName=MoreMenuHeaderDummy}" Click="OpacityPresetChip_Click" />
+                                                    <Button Content="55%" Style="{StaticResource MenuOpacityChipStyle}" Tag="0.55" Margin="0" Foreground="{Binding Foreground, ElementName=MoreMenuHeaderDummy}" Click="OpacityPresetChip_Click" />
+                                                </StackPanel>
+                                            </Grid>
+
+                                            <Border x:Name="PopupDivider2" Height="1" Background="#E5E7EB" Margin="4,4" />
+
+                                            <Button Style="{StaticResource FluentFlyoutItemButtonStyle}"
+                                                    Foreground="{Binding Foreground, ElementName=MoreMenuHeaderDummy}"
+                                                    Click="DuplicateFromPopup_Click">
+                                                <TextBlock Text="Duplicar nota" Margin="21,0,0,0" VerticalAlignment="Center" />
+                                            </Button>
+
+                                            <Button Style="{StaticResource FluentFlyoutItemButtonStyle}"
+                                                    Foreground="{Binding Foreground, ElementName=MoreMenuHeaderDummy}"
+                                                    Click="ExportFromPopup_Click">
+                                                <TextBlock Text="Exportar (.md / .txt)…" Margin="21,0,0,0" VerticalAlignment="Center" />
+                                            </Button>
+
+                                            <Button Style="{StaticResource FluentFlyoutItemButtonStyle}"
+                                                    Foreground="{Binding Foreground, ElementName=MoreMenuHeaderDummy}"
+                                                    Click="ArchiveFromPopup_Click">
+                                                <TextBlock Text="Archivar nota" Margin="21,0,0,0" VerticalAlignment="Center" />
+                                            </Button>
+
+                                            <Border x:Name="PopupDivider3" Height="1" Background="#E5E7EB" Margin="4,4" />
+
+                                            <Button Style="{StaticResource FluentFlyoutItemButtonStyle}"
+                                                    Foreground="#C42B1C"
+                                                    Click="DeleteFromPopup_Click">
+                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <Path Data="M3,4 H11 M5,4 V2.5 H9 V4 M4,4 L4.6,12 H9.4 L10,4"
+                                                          Stroke="#C42B1C"
+                                                          StrokeThickness="1.2"
+                                                          StrokeStartLineCap="Round"
+                                                          StrokeEndLineCap="Round"
+                                                          StrokeLineJoin="Round"
+                                                          Width="12" Height="12"
+                                                          Stretch="Uniform"
+                                                          Margin="0,0,9,0" />
+                                                    <TextBlock Text="Eliminar nota" VerticalAlignment="Center" />
+                                                </StackPanel>
+                                            </Button>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <!-- Hidden text-color anchor for popup buttons -->
+                                    <TextBlock x:Name="MoreMenuHeaderDummy" Visibility="Collapsed" Foreground="#1B1B1B" />
+                                </StackPanel>
+                            </Border>
+                        </Popup>
 
                         <Button x:Name="CloseButton"
                                 Style="{StaticResource NoteTitleBarButtonStyle}"
-                                ToolTip="Ocultar nota (permanece guardada en el Hub)"
+                                Width="26" Height="26"
+                                ToolTip="Ocultar nota (permanece guardada en la lista)"
                                 Click="CloseButton_Click">
                             <Path Data="M2,2 L10,10 M10,2 L2,10"
                                   Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
-                                  StrokeThickness="1.4"
+                                  StrokeThickness="1.3"
                                   StrokeStartLineCap="Round"
-                                  Width="10" Height="10"
+                                  Width="9.5" Height="9.5"
                                   Stretch="Uniform" />
                         </Button>
                     </StackPanel>
                 </Grid>
             </Border>
 
-            <!-- Collapsible macOS-inspired Format & Typography Toolbar -->
+            <!-- Row 1: Collapsible Advanced Typography & Format Drawer (macOS Stickies controls) -->
             <views:FormatToolbarControl x:Name="FormatToolbar"
                                         Grid.Row="1"
                                         Visibility="Collapsed" />
 
-            <!-- Shared WebView2 Editor Host -->
+            <!-- Row 2: Shared WebView2 Editor Host -->
             <Grid x:Name="EditorContainer" Grid.Row="2">
                 <wv2:WebView2 x:Name="EditorWebView" />
             </Grid>
+
+            <!-- Row 3: Official Microsoft Sticky Notes Bottom Formatting Bar -->
+            <Border x:Name="BottomFormatBar"
+                    Grid.Row="3"
+                    Height="36"
+                    BorderThickness="0,1,0,0"
+                    BorderBrush="{DynamicResource NoteBarDividerBrush}"
+                    Background="#FFF7D1"
+                    Padding="6,0">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button x:Name="BottomBoldButton"
+                                Style="{StaticResource NoteBottomBarButtonStyle}"
+                                Content="B" FontWeight="Bold"
+                                ToolTip="Negrita (Ctrl+B)"
+                                Tag="bold"
+                                Click="BottomFormatButton_Click" />
+                        <Button x:Name="BottomItalicButton"
+                                Style="{StaticResource NoteBottomBarButtonStyle}"
+                                Content="I" FontStyle="Italic"
+                                ToolTip="Cursiva (Ctrl+I)"
+                                Tag="italic"
+                                Click="BottomFormatButton_Click" />
+                        <Button x:Name="BottomUnderlineButton"
+                                Style="{StaticResource NoteBottomBarButtonStyle}"
+                                ToolTip="Subrayado (Ctrl+U)"
+                                Tag="underline"
+                                Click="BottomFormatButton_Click">
+                            <TextBlock Text="U" TextDecorations="Underline" />
+                        </Button>
+                        <Button x:Name="BottomStrikeButton"
+                                Style="{StaticResource NoteBottomBarButtonStyle}"
+                                ToolTip="Tachado"
+                                Tag="strike"
+                                Click="BottomFormatButton_Click">
+                            <TextBlock Text="S" TextDecorations="Strikethrough" />
+                        </Button>
+
+                        <Button x:Name="BottomBulletButton"
+                                Style="{StaticResource NoteBottomBarButtonStyle}"
+                                ToolTip="Lista con viñetas"
+                                Tag="bulletList"
+                                Click="BottomFormatButton_Click">
+                            <Path Data="M1.2,2.5 A0.8,0.8 0 1 1 1.19,2.5 M4.2,2.5 H11.5 M1.2,6 A0.8,0.8 0 1 1 1.19,6 M4.2,6 H11.5 M1.2,9.5 A0.8,0.8 0 1 1 1.19,9.5 M4.2,9.5 H11.5"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                  StrokeThickness="1.3"
+                                  StrokeStartLineCap="Round"
+                                  StrokeEndLineCap="Round"
+                                  Width="13" Height="12"
+                                  Stretch="Uniform" />
+                        </Button>
+
+                        <Button x:Name="BottomTaskButton"
+                                Style="{StaticResource NoteBottomBarButtonStyle}"
+                                ToolTip="Checklist"
+                                Tag="taskList"
+                                Click="BottomFormatButton_Click">
+                            <Path Data="M2.5,1.5 H9.5 A1,1 0 0 1 10.5,2.5 V9.5 A1,1 0 0 1 9.5,10.5 H2.5 A1,1 0 0 1 1.5,9.5 V2.5 A1,1 0 0 1 2.5,1.5 Z M3.6,6.1 L5.3,7.8 L8.5,4.2"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                  StrokeThickness="1.25"
+                                  StrokeStartLineCap="Round"
+                                  StrokeEndLineCap="Round"
+                                  StrokeLineJoin="Round"
+                                  Width="12.5" Height="12.5"
+                                  Stretch="Uniform" />
+                        </Button>
+
+                        <Button x:Name="BottomImageButton"
+                                Style="{StaticResource NoteBottomBarButtonStyle}"
+                                ToolTip="Insertar imagen"
+                                Click="InsertImageMenu_Click">
+                            <Path Data="M2.2,1.8 H9.8 A1.2,1.2 0 0 1 11,3 V9 A1.2,1.2 0 0 1 9.8,10.2 H2.2 A1.2,1.2 0 0 1 1,9 V3 A1.2,1.2 0 0 1 2.2,1.8 Z M1.5,8.6 L4.2,5.9 L6.6,8.2 L8.3,6.6 L10.5,8.7 M7.9,4.3 A0.7,0.7 0 1 1 7.89,4.3"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                  StrokeThickness="1.2"
+                                  StrokeStartLineCap="Round"
+                                  StrokeEndLineCap="Round"
+                                  StrokeLineJoin="Round"
+                                  Width="13.5" Height="12.5"
+                                  Stretch="Uniform" />
+                        </Button>
+
+                        <Button x:Name="BottomLinkButton"
+                                Style="{StaticResource NoteBottomBarButtonStyle}"
+                                ToolTip="Insertar enlace"
+                                Click="InsertLinkMenu_Click">
+                            <Path Data="M5.2,7.8 L7.8,5.2 M6.8,3.6 L7.9,2.5 A2.1,2.1 0 0 1 10.9,5.5 L9.4,7 A2.1,2.1 0 0 1 6.7,7.2 M6.2,9.4 L5.1,10.5 A2.1,2.1 0 0 1 2.1,7.5 L3.6,6 A2.1,2.1 0 0 1 6.3,5.8"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                  StrokeThickness="1.25"
+                                  StrokeStartLineCap="Round"
+                                  StrokeEndLineCap="Round"
+                                  Width="12.5" Height="12.5"
+                                  Stretch="Uniform" />
+                        </Button>
+                    </StackPanel>
+
+                    <!-- Right: Toggle advanced macOS format & opacity drawer -->
+                    <Button x:Name="FormatToggleButton"
+                            Grid.Column="1"
+                            Style="{StaticResource NoteBottomBarButtonStyle}"
+                            Width="30"
+                            ToolTip="Más formato, tipografía y opacidad"
+                            Opacity="0.68"
+                            Click="FormatToggleButton_Click">
+                        <TextBlock Text="Aa"
+                                   FontFamily="Segoe UI Variable Text, Segoe UI"
+                                   FontSize="11.5"
+                                   FontWeight="SemiBold"
+                                   Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                    </Button>
+                </Grid>
+            </Border>
         </Grid>
     </Border>
 </Window>

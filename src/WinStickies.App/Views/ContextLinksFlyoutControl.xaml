@@ -12,11 +12,15 @@
         <SolidColorBrush x:Key="RemoveHoverForegroundBrush" Color="#C42B1C" />
         <SolidColorBrush x:Key="FlyoutScrollThumbBrush" Color="#38000000" />
         <SolidColorBrush x:Key="FlyoutScrollThumbHoverBrush" Color="#60000000" />
+        <SolidColorBrush x:Key="FlyoutInputBgBrush" Color="#FFFFFF" />
+        <SolidColorBrush x:Key="FlyoutInputBorderBrush" Color="#D1D5DB" />
+        <SolidColorBrush x:Key="FlyoutInputFgBrush" Color="#1B1B1B" />
+        <SolidColorBrush x:Key="FlyoutAccentBrush" Color="#0067C0" />
 
         <Style x:Key="FlyoutOptionButtonStyle" TargetType="Button">
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Padding" Value="7,6" />
+            <Setter Property="Padding" Value="7,5" />
             <Setter Property="Margin" Value="0,0,0,2" />
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
             <Setter Property="Cursor" Value="Hand" />
@@ -26,7 +30,7 @@
                     <ControlTemplate TargetType="Button">
                         <Border x:Name="Bd"
                                 Background="{TemplateBinding Background}"
-                                CornerRadius="6"
+                                CornerRadius="5"
                                 Padding="{TemplateBinding Padding}">
                             <ContentPresenter HorizontalAlignment="Stretch"
                                               VerticalAlignment="Center" />
@@ -48,13 +52,36 @@
             </Setter>
         </Style>
 
-        <Style x:Key="RemoveLinkButtonStyle" TargetType="Button">
+        <Style x:Key="FlyoutIconButtonStyle" TargetType="Button">
             <Setter Property="Width" Value="22" />
             <Setter Property="Height" Value="22" />
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="4">
+                            <ContentPresenter HorizontalAlignment="Center"
+                                              VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource FlyoutHoverBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource FlyoutPressedBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="RemoveLinkButtonStyle" TargetType="Button" BasedOn="{StaticResource FlyoutIconButtonStyle}">
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
@@ -117,12 +144,34 @@
                 </Setter.Value>
             </Setter>
         </Style>
+
+        <Style x:Key="ManualComboItemStyle" TargetType="ComboBoxItem">
+            <Setter Property="Padding" Value="8,5" />
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="Foreground" Value="{DynamicResource FlyoutInputFgBrush}" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBoxItem">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="4" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsHighlighted" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource FlyoutHoverBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </UserControl.Resources>
 
     <Border x:Name="FlyoutSurface"
             Margin="6"
-            Width="292"
-            Padding="11,10"
+            Width="312"
+            Padding="12,10"
             CornerRadius="8"
             Background="#FFFFFF"
             BorderBrush="#D8DCE3"
@@ -131,15 +180,16 @@
             <DropShadowEffect BlurRadius="14"
                               ShadowDepth="3"
                               Direction="270"
-                              Opacity="0.18"
+                              Opacity="0.2"
                               Color="#000000" />
         </Border.Effect>
 
         <StackPanel>
             <!-- Section 1 Header: Current links -->
-            <Grid Margin="1,0,1,7">
+            <Grid Margin="1,0,1,6">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
 
@@ -167,6 +217,7 @@
                         Padding="6,1"
                         CornerRadius="8"
                         Background="#ECEEF2"
+                        Margin="0,0,4,0"
                         VerticalAlignment="Center">
                     <TextBlock x:Name="LinksCountText"
                                Text="0"
@@ -174,11 +225,27 @@
                                FontWeight="SemiBold"
                                Foreground="#4B5563" />
                 </Border>
+
+                <Button x:Name="RefreshButton"
+                        Grid.Column="2"
+                        Style="{StaticResource FlyoutIconButtonStyle}"
+                        Foreground="#5F6368"
+                        ToolTip="Actualizar apps y contexto detectado"
+                        Click="RefreshButton_Click">
+                    <Path Data="M10.5,4 A4.5,4.5 0 1 0 11,8 M10.5,1.5 V4.3 H7.7"
+                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                          StrokeThickness="1.25"
+                          StrokeStartLineCap="Round"
+                          StrokeEndLineCap="Round"
+                          StrokeLineJoin="Round"
+                          Width="11" Height="11"
+                          Stretch="Uniform" />
+                </Button>
             </Grid>
 
             <!-- Current note links list -->
             <ScrollViewer x:Name="ExistingLinksScroll"
-                          MaxHeight="146"
+                          MaxHeight="110"
                           VerticalScrollBarVisibility="Auto"
                           HorizontalScrollBarVisibility="Disabled"
                           Visibility="Collapsed">
@@ -191,9 +258,9 @@
                             <Border Background="{Binding RowBackground}"
                                     BorderBrush="{Binding RowBorderBrush}"
                                     BorderThickness="1"
-                                    CornerRadius="6"
-                                    Padding="8,5,5,5"
-                                    Margin="0,0,0,5"
+                                    CornerRadius="5"
+                                    Padding="8,4,4,4"
+                                    Margin="0,0,0,4"
                                     ToolTip="{Binding TooltipText}">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
@@ -209,19 +276,19 @@
                                           StrokeStartLineCap="Round"
                                           StrokeEndLineCap="Round"
                                           StrokeLineJoin="Round"
-                                          Width="13" Height="13"
+                                          Width="12.5" Height="12.5"
                                           Stretch="Uniform"
                                           Margin="0,0,8,0"
                                           VerticalAlignment="Center" />
 
                                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                         <TextBlock Text="{Binding DisplayLabel}"
-                                                   FontSize="12"
+                                                   FontSize="11.5"
                                                    FontWeight="Medium"
                                                    Foreground="{Binding PrimaryTextBrush}"
                                                    TextTrimming="CharacterEllipsis" />
                                         <TextBlock Text="{Binding KindLabel}"
-                                                   FontSize="10"
+                                                   FontSize="9.5"
                                                    Foreground="{Binding SecondaryTextBrush}"
                                                    TextTrimming="CharacterEllipsis" />
                                     </StackPanel>
@@ -249,7 +316,7 @@
 
             <TextBlock x:Name="EmptyLinksText"
                        Text="Esta nota aún no tiene vínculos."
-                       FontSize="11.5"
+                       FontSize="11"
                        Foreground="#6B7280"
                        Margin="2,1,2,2" />
 
@@ -257,15 +324,15 @@
             <Border x:Name="SectionDivider"
                     Height="1"
                     Background="#E5E7EB"
-                    Margin="0,8,0,8" />
+                    Margin="0,7,0,7" />
 
-            <!-- Section 2: Link to active context -->
+            <!-- Section 2: Active detected context -->
             <TextBlock x:Name="ActiveSectionTitle"
-                       Text="Vincular al contexto activo"
-                       FontSize="11"
+                       Text="Última app / web activa"
+                       FontSize="10.5"
                        FontWeight="SemiBold"
                        Foreground="#6B7280"
-                       Margin="2,0,2,5" />
+                       Margin="2,0,2,4" />
 
             <ItemsControl x:Name="ContextOptionsList" Visibility="Collapsed">
                 <ItemsControl.ItemTemplate>
@@ -289,18 +356,18 @@
                                       StrokeStartLineCap="Round"
                                       StrokeEndLineCap="Round"
                                       StrokeLineJoin="Round"
-                                      Width="13" Height="13"
+                                      Width="12.5" Height="12.5"
                                       Stretch="Uniform"
-                                      Margin="0,0,9,0"
+                                      Margin="0,0,8,0"
                                       VerticalAlignment="Center" />
 
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                     <TextBlock Text="{Binding KindLabel}"
-                                               FontSize="11.5"
+                                               FontSize="11"
                                                FontWeight="SemiBold"
                                                Foreground="{Binding PrimaryTextBrush}" />
                                     <TextBlock Text="{Binding ValuePreview}"
-                                               FontSize="11"
+                                               FontSize="10.5"
                                                Foreground="{Binding SecondaryTextBrush}"
                                                TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
@@ -329,38 +396,198 @@
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
 
-            <!-- Empty active context message -->
-            <Border x:Name="NoActiveContextPanel"
-                    Visibility="Collapsed"
-                    CornerRadius="6"
-                    Background="#F4F5F7"
-                    BorderBrush="#E5E7EB"
-                    BorderThickness="1"
-                    Padding="9,7">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <Path x:Name="NoContextInfoIcon"
+            <TextBlock x:Name="NoActiveContextText"
+                       Visibility="Collapsed"
+                       Text="Ningún cambio reciente aún. Elige una app abierta abajo o añade una manualmente."
+                       FontSize="10.5"
+                       Foreground="#6B7280"
+                       TextWrapping="Wrap"
+                       Margin="2,0,2,2" />
+
+            <!-- Section 3: Open desktop apps (always works even right after startup!) -->
+            <Border x:Name="OpenAppsDivider"
+                    Height="1"
+                    Background="#E5E7EB"
+                    Margin="0,7,0,7" />
+
+            <TextBlock x:Name="OpenAppsSectionTitle"
+                       Text="Apps abiertas ahora"
+                       FontSize="10.5"
+                       FontWeight="SemiBold"
+                       Foreground="#6B7280"
+                       Margin="2,0,2,4" />
+
+            <ScrollViewer x:Name="OpenAppsScroll"
+                          MaxHeight="128"
+                          VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled"
+                          Visibility="Collapsed">
+                <ScrollViewer.Resources>
+                    <Style TargetType="ScrollBar" BasedOn="{StaticResource FlyoutScrollBarStyle}" />
+                </ScrollViewer.Resources>
+                <ItemsControl x:Name="OpenAppsList" Margin="0,0,2,0">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Button Style="{StaticResource FlyoutOptionButtonStyle}"
+                                    Tag="{Binding}"
+                                    IsEnabled="{Binding CanAdd}"
+                                    ToolTip="{Binding TooltipText}"
+                                    Click="AddContextOption_Click">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <Path Grid.Column="0"
+                                          Data="{Binding IconGeometry}"
+                                          Stroke="{Binding IconBrush}"
+                                          StrokeThickness="1.3"
+                                          StrokeStartLineCap="Round"
+                                          StrokeEndLineCap="Round"
+                                          StrokeLineJoin="Round"
+                                          Width="12.5" Height="12.5"
+                                          Stretch="Uniform"
+                                          Margin="0,0,8,0"
+                                          VerticalAlignment="Center" />
+
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding DisplayLabel}"
+                                                   FontSize="11.5"
+                                                   FontWeight="Medium"
+                                                   Foreground="{Binding PrimaryTextBrush}"
+                                                   TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding ValuePreview}"
+                                                   FontSize="10"
+                                                   Foreground="{Binding SecondaryTextBrush}"
+                                                   TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+
+                                    <Grid Grid.Column="2" Margin="8,0,1,0" VerticalAlignment="Center">
+                                        <Path Data="M5,1 V9 M1,5 H9"
+                                              Visibility="{Binding AddIconVisibility}"
+                                              Stroke="{Binding AccentBrush}"
+                                              StrokeThickness="1.5"
+                                              StrokeStartLineCap="Round"
+                                              Width="10" Height="10"
+                                              Stretch="Uniform" />
+                                        <Path Data="M1,5 L3.8,7.8 L9,2"
+                                              Visibility="{Binding LinkedIconVisibility}"
+                                              Stroke="{Binding SecondaryTextBrush}"
+                                              StrokeThickness="1.5"
+                                              StrokeStartLineCap="Round"
+                                              StrokeEndLineCap="Round"
+                                              StrokeLineJoin="Round"
+                                              Width="10" Height="10"
+                                              Stretch="Uniform" />
+                                    </Grid>
+                                </Grid>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+
+            <TextBlock x:Name="NoOpenAppsText"
+                       Visibility="Collapsed"
+                       Text="No se detectaron ventanas externas abiertas."
+                       FontSize="10.5"
+                       Foreground="#6B7280"
+                       Margin="2,0,2,2" />
+
+            <!-- Section 4: Manual Link Entry -->
+            <Border x:Name="ManualDivider"
+                    Height="1"
+                    Background="#E5E7EB"
+                    Margin="0,7,0,7" />
+
+            <TextBlock x:Name="ManualSectionTitle"
+                       Text="Añadir manualmente"
+                       FontSize="10.5"
+                       FontWeight="SemiBold"
+                       Foreground="#6B7280"
+                       Margin="2,0,2,5" />
+
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="82" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <ComboBox x:Name="ManualTypeCombo"
                           Grid.Column="0"
-                          Data="M6,1 A5,5 0 1 0 6,11 A5,5 0 1 0 6,1 Z M6,5.2 V8.3 M6,3.2 V3.7"
-                          Stroke="#6B7280"
-                          StrokeThickness="1.25"
-                          StrokeStartLineCap="Round"
-                          Width="13" Height="13"
-                          Stretch="Uniform"
-                          Margin="0,1,8,0"
-                          VerticalAlignment="Top" />
-                    <TextBlock x:Name="NoActiveContextText"
-                               Grid.Column="1"
-                               Text="Cambia a una app, archivo o web y vuelve a pulsar aquí para vincular esta nota."
-                               FontSize="11.5"
-                               Foreground="#5F6368"
-                               TextWrapping="Wrap"
-                               LineHeight="16" />
+                          Height="28"
+                          FontSize="11"
+                          SelectedIndex="0"
+                          Margin="0,0,5,0"
+                          VerticalContentAlignment="Center"
+                          Background="{DynamicResource FlyoutInputBgBrush}"
+                          Foreground="{DynamicResource FlyoutInputFgBrush}"
+                          BorderBrush="{DynamicResource FlyoutInputBorderBrush}"
+                          ItemContainerStyle="{StaticResource ManualComboItemStyle}"
+                          SelectionChanged="ManualTypeCombo_SelectionChanged">
+                    <ComboBoxItem Content="App" Tag="App" />
+                    <ComboBoxItem Content="Dominio" Tag="Domain" />
+                    <ComboBoxItem Content="URL" Tag="Url" />
+                    <ComboBoxItem Content="Archivo" Tag="FilePath" />
+                    <ComboBoxItem Content="Título" Tag="WindowTitle" />
+                </ComboBox>
+
+                <Grid Grid.Column="1">
+                    <Border Background="{DynamicResource FlyoutInputBgBrush}"
+                            BorderBrush="{DynamicResource FlyoutInputBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="5"
+                            Height="28">
+                        <Grid>
+                            <TextBlock x:Name="ManualPlaceholderText"
+                                       Text="ej. chrome, Code"
+                                       FontSize="11"
+                                       Foreground="#8E95A2"
+                                       Margin="7,0"
+                                       VerticalAlignment="Center"
+                                       IsHitTestVisible="False" />
+                            <TextBox x:Name="ManualValueBox"
+                                     Background="Transparent"
+                                     BorderThickness="0"
+                                     FontSize="11.5"
+                                     Foreground="{DynamicResource FlyoutInputFgBrush}"
+                                     CaretBrush="{DynamicResource FlyoutInputFgBrush}"
+                                     Padding="7,0"
+                                     VerticalContentAlignment="Center"
+                                     TextChanged="ManualValueBox_TextChanged"
+                                     KeyDown="ManualValueBox_KeyDown" />
+                        </Grid>
+                    </Border>
                 </Grid>
-            </Border>
+
+                <Button x:Name="AddManualButton"
+                        Grid.Column="2"
+                        Width="28" Height="28"
+                        Margin="5,0,0,0"
+                        Background="{DynamicResource FlyoutAccentBrush}"
+                        Foreground="#FFFFFF"
+                        BorderThickness="0"
+                        Cursor="Hand"
+                        ToolTip="Añadir vínculo"
+                        Click="AddManualButton_Click">
+                    <Button.Template>
+                        <ControlTemplate TargetType="Button">
+                            <Border Background="{TemplateBinding Background}" CornerRadius="5">
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                        </ControlTemplate>
+                    </Button.Template>
+                    <Path Data="M5,1 V9 M1,5 H9"
+                          Stroke="#FFFFFF"
+                          StrokeThickness="1.6"
+                          StrokeStartLineCap="Round"
+                          Width="10" Height="10"
+                          Stretch="Uniform" />
+                </Button>
+            </Grid>
         </StackPanel>
     </Border>
 </UserControl>

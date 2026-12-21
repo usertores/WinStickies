@@ -1,14 +1,19 @@
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using WinStickies.Core.Models;
+using WinStickies.Core.Services;
+using WinStickies.Interop.Context;
 using MediaColor = System.Windows.Media.Color;
 using MediaGeometry = System.Windows.Media.Geometry;
+using WpfKeyEventArgs = System.Windows.Input.KeyEventArgs;
 
 namespace WinStickies.App.Views;
 
 /// <summary>
-/// Fluent flyout control for viewing, removing, and adding 1-click contextual links on a sticky note.
-/// Designed to be hosted inside a WPF Popup in StickyNoteWindow.
+/// Fluent flyout control for viewing, removing, and adding contextual links on a sticky note
+/// from the last active context, currently open desktop apps, or manual entry.
 /// </summary>
 public partial class ContextLinksFlyoutControl : System.Windows.Controls.UserControl
 {
@@ -22,13 +27,19 @@ public partial class ContextLinksFlyoutControl : System.Windows.Controls.UserCon
 
     public event EventHandler<string>? RemoveLinkRequested;
     public event EventHandler<NoteContextLink>? AddLinkRequested;
+    public event EventHandler? RefreshRequested;
 
     public ContextLinksFlyoutControl()
     {
         InitializeComponent();
+        UpdateManualPlaceholder();
     }
 
-    public void Bind(StickyNote note, ActiveContext activeContext, bool isDark)
+    public void Bind(
+        StickyNote note,
+        ActiveContext activeContext,
+        IReadOnlyList<OpenAppInfo> openApps,
+        bool isDark)
     {
         ArgumentNullException.ThrowIfNull(note);
         _currentNoteId = note.Id;
@@ -38,6 +49,7 @@ public partial class ContextLinksFlyoutControl : System.Windows.Controls.UserCon
 
         LinksCountText.Text = note.ContextLinks.Count.ToString();
 
+        // 1. Existing links
         var existingItems = note.ContextLinks
             .Select(link => new ExistingLinkItem(
                 LinkId: link.Id,
@@ -57,12 +69,19 @@ public partial class ContextLinksFlyoutControl : System.Windows.Controls.UserCon
         ExistingLinksScroll.Visibility = hasLinks ? Visibility.Visible : Visibility.Collapsed;
         EmptyLinksText.Visibility = hasLinks ? Visibility.Collapsed : Visibility.Visible;
 
+        // 2. Active detected context
         var options = BuildActiveContextOptions(note, activeContext, theme);
         ContextOptionsList.ItemsSource = options;
-
         var hasOptions = options.Count > 0;
         ContextOptionsList.Visibility = hasOptions ? Visibility.Visible : Visibility.Collapsed;
-        NoActiveContextPanel.Visibility = hasOptions ? Visibility.Collapsed : Visibility.Visible;
+        NoActiveContextText.Visibility = hasOptions ? Visibility.Collapsed : Visibility.Visible;
+
+        // 3. Currently open desktop apps
+        var appItems = BuildOpenAppOptions(note, openApps ?? [], theme);
+        OpenAppsList.ItemsSource = appItems;
+        var hasApps = appItems.Count > 0;
+        OpenAppsScroll.Visibility = hasApps ? Visibility.Visible : Visibility.Collapsed;
+        NoOpenAppsText.Visibility = hasApps ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private void ApplyTheme(FlyoutPalette theme, bool isDark)
@@ -73,13 +92,16 @@ public partial class ContextLinksFlyoutControl : System.Windows.Controls.UserCon
         HeaderIcon.Stroke = theme.IconBrush;
         LinksCountPill.Background = theme.PillBackground;
         LinksCountText.Foreground = theme.SecondaryText;
+        RefreshButton.Foreground = theme.SecondaryText;
         EmptyLinksText.Foreground = theme.SecondaryText;
         SectionDivider.Background = theme.Divider;
+        OpenAppsDivider.Background = theme.Divider;
+        ManualDivider.Background = theme.Divider;
         ActiveSectionTitle.Foreground = theme.SecondaryText;
-        NoActiveContextPanel.Background = theme.CardBackground;
-        NoActiveContextPanel.BorderBrush = theme.CardBorder;
-        NoContextInfoIcon.Stroke = theme.SecondaryText;
+        OpenAppsSectionTitle.Foreground = theme.SecondaryText;
+        ManualSectionTitle.Foreground = theme.SecondaryText;
         NoActiveContextText.Foreground = theme.SecondaryText;
+        NoOpenAppsText.Foreground = theme.SecondaryText;
 
         Resources["FlyoutHoverBrush"] = FreezeBrush(isDark
             ? MediaColor.FromArgb(0x1E, 0xFF, 0xFF, 0xFF)
@@ -102,6 +124,10 @@ public partial class ContextLinksFlyoutControl : System.Windows.Controls.UserCon
         Resources["FlyoutScrollThumbHoverBrush"] = FreezeBrush(isDark
             ? MediaColor.FromArgb(0x70, 0xFF, 0xFF, 0xFF)
             : MediaColor.FromArgb(0x60, 0x00, 0x00, 0x00));
+        Resources["FlyoutInputBgBrush"] = theme.CardBackground;
+        Resources["FlyoutInputBorderBrush"] = theme.CardBorder;
+        Resources["FlyoutInputFgBrush"] = theme.PrimaryText;
+        Resources["FlyoutAccentBrush"] = theme.AccentBrush;
     }
 
     private static List<ContextOptionItem> BuildActiveContextOptions(
@@ -146,6 +172,37 @@ public partial class ContextLinksFlyoutControl : System.Windows.Controls.UserCon
             var value = context.WindowTitle.Trim();
             var label = Truncate(value, 44);
             items.Add(CreateOption(note, ContextLinkType.WindowTitle, "Título de ventana", value, label, label, theme));
+        }
+
+        return items;
+    }
+
+    private static List<ContextOptionItem> BuildOpenAppOptions(
+        StickyNote note,
+        IReadOnlyList<OpenAppInfo> openApps,
+        FlyoutPalette theme)
+    {
+        var items = new List<ContextOptionItem>(openApps.Count);
+        foreach (var app in openApps)
+        {
+            if (string.IsNullOrWhiteSpace(app.ProcessName))
+            {
+                continue;
+            }
+
+            var display = string.IsNullOrWhiteSpace(app.DisplayName) ? app.ProcessName : app.DisplayName;
+            var subtitle = !string.IsNullOrWhiteSpace(app.WindowTitle)
+                ? $"{app.ProcessName} · {Truncate(app.WindowTitle, 36)}"
+                : app.ProcessName;
+
+            items.Add(CreateOption(
+                note,
+                ContextLinkType.App,
+                "App",
+                app.ProcessName,
+                display,
+                subtitle,
+                theme));
         }
 
         return items;
@@ -201,6 +258,9 @@ public partial class ContextLinksFlyoutControl : System.Windows.Controls.UserCon
         };
     }
 
+    private void RefreshButton_Click(object sender, RoutedEventArgs e) =>
+        RefreshRequested?.Invoke(this, EventArgs.Empty);
+
     private void RemoveLinkButton_Click(object sender, RoutedEventArgs e)
     {
         if (sender is System.Windows.Controls.Button { Tag: string linkId } &&
@@ -225,6 +285,116 @@ public partial class ContextLinksFlyoutControl : System.Windows.Controls.UserCon
 
             AddLinkRequested?.Invoke(this, newLink);
         }
+    }
+
+    private void ManualTypeCombo_SelectionChanged(object sender, SelectionChangedEventArgs e) =>
+        UpdateManualPlaceholder();
+
+    private void ManualValueBox_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (ManualPlaceholderText is not null)
+        {
+            ManualPlaceholderText.Visibility = string.IsNullOrEmpty(ManualValueBox.Text)
+                ? Visibility.Visible
+                : Visibility.Collapsed;
+        }
+    }
+
+    private void ManualValueBox_KeyDown(object sender, WpfKeyEventArgs e)
+    {
+        if (e.Key == Key.Enter)
+        {
+            SubmitManualLink();
+            e.Handled = true;
+        }
+    }
+
+    private void AddManualButton_Click(object sender, RoutedEventArgs e) => SubmitManualLink();
+
+    private void SubmitManualLink()
+    {
+        var raw = ManualValueBox.Text?.Trim();
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            return;
+        }
+
+        var selectedType = GetSelectedManualType();
+        var matchValue = raw;
+        var displayLabel = raw;
+
+        switch (selectedType)
+        {
+            case ContextLinkType.App:
+                if (matchValue.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+                {
+                    matchValue = matchValue[..^4];
+                }
+                displayLabel = matchValue;
+                break;
+
+            case ContextLinkType.Domain:
+                matchValue = ContextMatcher.ExtractDomain(raw) ?? raw.ToLowerInvariant();
+                displayLabel = matchValue;
+                break;
+
+            case ContextLinkType.Url:
+                if (!matchValue.Contains("://", StringComparison.Ordinal))
+                {
+                    matchValue = "https://" + matchValue;
+                }
+                displayLabel = ShortenUrl(matchValue);
+                break;
+
+            case ContextLinkType.FilePath:
+                displayLabel = ExtractFileLabel(matchValue);
+                break;
+
+            case ContextLinkType.WindowTitle:
+                displayLabel = Truncate(matchValue, 44);
+                break;
+        }
+
+        var link = new NoteContextLink
+        {
+            NoteId = _currentNoteId,
+            LinkType = selectedType,
+            MatchValue = matchValue,
+            DisplayLabel = displayLabel,
+            CreatedAtUtc = DateTime.UtcNow
+        };
+
+        ManualValueBox.Clear();
+        AddLinkRequested?.Invoke(this, link);
+    }
+
+    private ContextLinkType GetSelectedManualType()
+    {
+        if (ManualTypeCombo?.SelectedItem is ComboBoxItem { Tag: string tag } &&
+            Enum.TryParse<ContextLinkType>(tag, out var parsed))
+        {
+            return parsed;
+        }
+
+        return ContextLinkType.App;
+    }
+
+    private void UpdateManualPlaceholder()
+    {
+        if (ManualPlaceholderText is null)
+        {
+            return;
+        }
+
+        ManualPlaceholderText.Text = GetSelectedManualType() switch
+        {
+            ContextLinkType.App => "ej. chrome, Code",
+            ContextLinkType.Domain => "ej. github.com",
+            ContextLinkType.Url => "https://...",
+            ContextLinkType.FilePath => "Informe.docx o ruta",
+            ContextLinkType.WindowTitle => "Texto del título",
+            _ => "Valor..."
+        };
     }
 
     private static string GetKindLabel(ContextLinkType linkType) => linkType switch

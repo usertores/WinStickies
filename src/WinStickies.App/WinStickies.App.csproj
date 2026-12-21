@@ -17,6 +17,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Resource Include="Assets\app.ico" />
     <Content Include="Assets\editor\**\*.*" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

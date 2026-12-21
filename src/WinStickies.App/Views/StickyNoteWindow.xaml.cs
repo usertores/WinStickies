@@ -2,28 +2,27 @@ using System.Globalization;
 using System.IO;
 using System.Text.Json;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Shapes;
 using System.Windows.Threading;
 using Microsoft.Web.WebView2.Core;
 using WinStickies.App.Services;
 using WinStickies.Core.Models;
 using WinStickies.Interop.Windowing;
+using MediaBrushes = System.Windows.Media.Brushes;
 using MediaColor = System.Windows.Media.Color;
+using Path = System.IO.Path;
+using WpfButton = System.Windows.Controls.Button;
 using WpfClipboard = System.Windows.Clipboard;
 using WpfKeyEventArgs = System.Windows.Input.KeyEventArgs;
 using WpfMenuItem = System.Windows.Controls.MenuItem;
 using WpfMessageBox = System.Windows.MessageBox;
 using WpfOpenFileDialog = Microsoft.Win32.OpenFileDialog;
+using WpfPath = System.Windows.Shapes.Path;
 
 namespace WinStickies.App.Views;
-
-public sealed record ColorOptionItem(
-    string Key,
-    string DisplayName,
-    SolidColorBrush SwatchBrush,
-    SolidColorBrush TextBrush,
-    Visibility SelectedVisibility);
 
 public partial class StickyNoteWindow : Window
 {
@@ -39,7 +38,7 @@ public partial class StickyNoteWindow : Window
     private bool _formatToolbarVisible;
     private bool _geometryDirty;
     private bool _customTitleLocked;
-    private DateTime _colorPopupClosedUtc = DateTime.MinValue;
+    private DateTime _morePopupClosedUtc = DateTime.MinValue;
     private DateTime _contextPopupClosedUtc = DateTime.MinValue;
 
     public StickyNoteWindow(
@@ -72,8 +71,7 @@ public partial class StickyNoteWindow : Window
         TitleText.Text = _note.Title;
         PinButton.Opacity = _note.AlwaysOnTop ? 1.0 : 0.45;
         UpdateLinkButtonIndicator();
-        EditorContainer.Visibility = _note.IsCollapsed ? Visibility.Collapsed : Visibility.Visible;
-        UpdateCollapsedTitleBarVisuals();
+        ApplyCollapsedVisibility();
 
         FormatToolbar.InitializeState(_note.FontFamily, _note.FontSize, Opacity);
         FormatToolbar.FormatCommandRequested += (_, cmd) => PostToEditor(new { type = "format", command = cmd });
@@ -107,6 +105,11 @@ public partial class StickyNoteWindow : Window
             UpdateLinkButtonIndicator();
             RefreshContextLinksFlyout();
         };
+        ContextLinksFlyout.RefreshRequested += (_, _) =>
+        {
+            _manager.RefreshLastExternalContextIfEmpty();
+            RefreshContextLinksFlyout();
+        };
 
         ApplyTheme(_note.ColorTheme);
 
@@ -132,7 +135,7 @@ public partial class StickyNoteWindow : Window
 
     private void OnSourceInitialized(object? sender, EventArgs e)
     {
-        DwmHelper.ApplyRoundedCorners(this, smallRadius: false);
+        DwmHelper.ApplyRoundedCorners(this, smallRadius: true);
         _snapEngine = new MagneticSnapEngine(this, _manager.GetOpenNoteWindows, snapThresholdPx: _manager.SnapThresholdDip);
         _snapEngine.Attach();
 
@@ -210,6 +213,7 @@ public partial class StickyNoteWindow : Window
                         Blockquote: GetBool(root, "blockquote"),
                         Link: GetBool(root, "link"));
                     FormatToolbar.UpdateSelectionState(state);
+                    UpdateBottomBarActiveStates(state);
                     break;
 
                 case "fontSizeDelta":
@@ -240,6 +244,23 @@ public partial class StickyNoteWindow : Window
         {
             System.Diagnostics.Debug.WriteLine($"[StickyNoteWindow] Bridge message error: {ex.Message}");
         }
+    }
+
+    private void UpdateBottomBarActiveStates(SelectionFormatState state)
+    {
+        var activeBg = (SolidColorBrush)Resources["NoteActiveFmtBrush"];
+        SetBottomButtonActive(BottomBoldButton, state.Bold, activeBg);
+        SetBottomButtonActive(BottomItalicButton, state.Italic, activeBg);
+        SetBottomButtonActive(BottomUnderlineButton, state.Underline, activeBg);
+        SetBottomButtonActive(BottomStrikeButton, state.Strike, activeBg);
+        SetBottomButtonActive(BottomBulletButton, state.BulletList, activeBg);
+        SetBottomButtonActive(BottomTaskButton, state.TaskList, activeBg);
+        SetBottomButtonActive(BottomLinkButton, state.Link, activeBg);
+    }
+
+    private static void SetBottomButtonActive(WpfButton button, bool active, SolidColorBrush activeBg)
+    {
+        button.Background = active ? activeBg : MediaBrushes.Transparent;
     }
 
     private void SaveAndInsertDataUrlImage(string dataUrl, string mime)
@@ -310,19 +331,17 @@ public partial class StickyNoteWindow : Window
         var expanded = _note.ExpandedHeight;
         WindowShadeHelper.ApplyState(this, _note.IsCollapsed, ref expanded);
         _note.ExpandedHeight = expanded;
-        EditorContainer.Visibility = _note.IsCollapsed ? Visibility.Collapsed : Visibility.Visible;
-        FormatToolbar.Visibility = (!_note.IsCollapsed && _formatToolbarVisible)
-            ? Visibility.Visible
-            : Visibility.Collapsed;
-        UpdateCollapsedTitleBarVisuals();
+        ApplyCollapsedVisibility();
         _manager.SaveNote(_note);
     }
 
-    private void UpdateCollapsedTitleBarVisuals()
+    private void ApplyCollapsedVisibility()
     {
-        var secondaryVisibility = _note.IsCollapsed ? Visibility.Collapsed : Visibility.Visible;
-        FormatToggleButton.Visibility = secondaryVisibility;
-        OpacityButton.Visibility = secondaryVisibility;
+        EditorContainer.Visibility = _note.IsCollapsed ? Visibility.Collapsed : Visibility.Visible;
+        BottomFormatBar.Visibility = _note.IsCollapsed ? Visibility.Collapsed : Visibility.Visible;
+        FormatToolbar.Visibility = (!_note.IsCollapsed && _formatToolbarVisible)
+            ? Visibility.Visible
+            : Visibility.Collapsed;
     }
 
     private void ApplyTheme(string themeKey)
@@ -331,36 +350,51 @@ public partial class StickyNoteWindow : Window
         _note.ColorTheme = palette.Key;
 
         TitleBar.Background = palette.HeaderBrush;
+        BottomFormatBar.Background = palette.BodyBrush;
         Background = palette.BodyBrush;
         RootBorder.BorderBrush = palette.BorderBrush;
         TitleText.Foreground = palette.ForegroundBrush;
         TitleEditBox.Foreground = palette.ForegroundBrush;
         TitleEditBox.CaretBrush = palette.ForegroundBrush;
 
-        // Keep all titlebar vector icons readable on both light and Grafito themes
+        // Top bar icons
         NewNoteButton.Foreground = palette.ForegroundBrush;
-        ColorPickerButton.Foreground = palette.ForegroundBrush;
-        FormatToggleButton.Foreground = palette.ForegroundBrush;
         LinkContextButton.Foreground = palette.ForegroundBrush;
         PinButton.Foreground = palette.ForegroundBrush;
-        OpacityButton.Foreground = palette.ForegroundBrush;
+        MoreMenuButton.Foreground = palette.ForegroundBrush;
         CloseButton.Foreground = palette.ForegroundBrush;
+
+        // Bottom bar icons
+        BottomBoldButton.Foreground = palette.ForegroundBrush;
+        BottomItalicButton.Foreground = palette.ForegroundBrush;
+        BottomUnderlineButton.Foreground = palette.ForegroundBrush;
+        BottomStrikeButton.Foreground = palette.ForegroundBrush;
+        BottomBulletButton.Foreground = palette.ForegroundBrush;
+        BottomTaskButton.Foreground = palette.ForegroundBrush;
+        BottomImageButton.Foreground = palette.ForegroundBrush;
+        BottomLinkButton.Foreground = palette.ForegroundBrush;
+        FormatToggleButton.Foreground = palette.ForegroundBrush;
 
         FormatToolbar.ApplyThemeBrushes(palette.HeaderBrush, palette.BorderBrush, palette.ForegroundBrush, palette.IsDark);
 
-        CurrentColorDot.Fill = palette.SwatchBrush;
-        CurrentColorDot.Stroke = palette.IsDark
-            ? new SolidColorBrush(MediaColor.FromArgb(0x66, 0xFF, 0xFF, 0xFF))
-            : new SolidColorBrush(MediaColor.FromArgb(0x40, 0x00, 0x00, 0x00));
+        LinkActiveDot.Fill = FreezeBrush(palette.IsDark
+            ? MediaColor.FromRgb(0x60, 0xCD, 0xFF)
+            : MediaColor.FromRgb(0x00, 0x67, 0xC0));
 
-        Resources["TitleBarHoverBrush"] = palette.IsDark
-            ? new SolidColorBrush(MediaColor.FromArgb(0x26, 0xFF, 0xFF, 0xFF))
-            : new SolidColorBrush(MediaColor.FromArgb(0x18, 0x00, 0x00, 0x00));
-        Resources["TitleBarPressedBrush"] = palette.IsDark
-            ? new SolidColorBrush(MediaColor.FromArgb(0x38, 0xFF, 0xFF, 0xFF))
-            : new SolidColorBrush(MediaColor.FromArgb(0x28, 0x00, 0x00, 0x00));
+        Resources["TitleBarHoverBrush"] = FreezeBrush(palette.IsDark
+            ? MediaColor.FromArgb(0x26, 0xFF, 0xFF, 0xFF)
+            : MediaColor.FromArgb(0x16, 0x00, 0x00, 0x00));
+        Resources["TitleBarPressedBrush"] = FreezeBrush(palette.IsDark
+            ? MediaColor.FromArgb(0x38, 0xFF, 0xFF, 0xFF)
+            : MediaColor.FromArgb(0x26, 0x00, 0x00, 0x00));
+        Resources["NoteActiveFmtBrush"] = FreezeBrush(palette.IsDark
+            ? MediaColor.FromArgb(0x38, 0xFF, 0xFF, 0xFF)
+            : MediaColor.FromArgb(0x24, 0x00, 0x00, 0x00));
+        Resources["NoteBarDividerBrush"] = FreezeBrush(palette.IsDark
+            ? MediaColor.FromArgb(0x1F, 0xFF, 0xFF, 0xFF)
+            : MediaColor.FromArgb(0x16, 0x00, 0x00, 0x00));
 
-        RefreshColorPickerOptions(palette);
+        RefreshMoreMenuTheme(palette);
         if (ContextLinksPopup.IsOpen)
         {
             RefreshContextLinksFlyout();
@@ -368,56 +402,101 @@ public partial class StickyNoteWindow : Window
         PostToEditor(new { type = "setTheme", theme = palette.Key });
     }
 
-    private void RefreshColorPickerOptions(NoteThemeColors activePalette)
+    private void RefreshMoreMenuTheme(NoteThemeColors activePalette)
     {
         var isDarkFlyout = activePalette.IsDark;
-        var textBrush = new SolidColorBrush(isDarkFlyout
+        var textBrush = FreezeBrush(isDarkFlyout
             ? MediaColor.FromRgb(0xF3, 0xF4, 0xF6)
             : MediaColor.FromRgb(0x1B, 0x1B, 0x1B));
-        textBrush.Freeze();
+        var mutedBrush = FreezeBrush(isDarkFlyout
+            ? MediaColor.FromRgb(0xA6, 0xAD, 0xB8)
+            : MediaColor.FromRgb(0x6B, 0x72, 0x80));
+        var dividerBrush = FreezeBrush(isDarkFlyout
+            ? MediaColor.FromRgb(0x3F, 0x42, 0x4C)
+            : MediaColor.FromRgb(0xE5, 0xE7, 0xEB));
 
-        ColorPickerSurface.Background = new SolidColorBrush(isDarkFlyout
+        MoreMenuHeaderDummy.Foreground = textBrush;
+        PopupOpacityTitle.Foreground = mutedBrush;
+        PopupDivider1.Background = dividerBrush;
+        PopupDivider2.Background = dividerBrush;
+        PopupDivider3.Background = dividerBrush;
+        PopupCollapseLabel.Text = _note.IsCollapsed ? "Desplegar nota" : "Colapsar nota";
+
+        MoreMenuSurface.Background = FreezeBrush(isDarkFlyout
             ? MediaColor.FromRgb(0x2C, 0x2E, 0x34)
             : MediaColor.FromRgb(0xFF, 0xFF, 0xFF));
-        ColorPickerSurface.BorderBrush = new SolidColorBrush(isDarkFlyout
+        MoreMenuSurface.BorderBrush = FreezeBrush(isDarkFlyout
             ? MediaColor.FromRgb(0x43, 0x46, 0x50)
             : MediaColor.FromRgb(0xD8, 0xDC, 0xE3));
-        ColorPickerHeader.Foreground = new SolidColorBrush(isDarkFlyout
-            ? MediaColor.FromRgb(0x9C, 0xA3, 0xAF)
-            : MediaColor.FromRgb(0x6B, 0x72, 0x80));
 
-        Resources["PopupHoverBrush"] = isDarkFlyout
-            ? new SolidColorBrush(MediaColor.FromArgb(0x1E, 0xFF, 0xFF, 0xFF))
-            : new SolidColorBrush(MediaColor.FromArgb(0x0E, 0x00, 0x00, 0x00));
-        Resources["PopupPressedBrush"] = isDarkFlyout
-            ? new SolidColorBrush(MediaColor.FromArgb(0x30, 0xFF, 0xFF, 0xFF))
-            : new SolidColorBrush(MediaColor.FromArgb(0x1A, 0x00, 0x00, 0x00));
+        Resources["PopupHoverBrush"] = FreezeBrush(isDarkFlyout
+            ? MediaColor.FromArgb(0x1E, 0xFF, 0xFF, 0xFF)
+            : MediaColor.FromArgb(0x0E, 0x00, 0x00, 0x00));
+        Resources["PopupPressedBrush"] = FreezeBrush(isDarkFlyout
+            ? MediaColor.FromArgb(0x30, 0xFF, 0xFF, 0xFF)
+            : MediaColor.FromArgb(0x1A, 0x00, 0x00, 0x00));
+        Resources["OpacityChipHoverBrush"] = FreezeBrush(isDarkFlyout
+            ? MediaColor.FromArgb(0x22, 0xFF, 0xFF, 0xFF)
+            : MediaColor.FromArgb(0x14, 0x00, 0x00, 0x00));
 
-        ColorOptionsList.ItemsSource = NoteThemePalette.All
-            .Select(t => new ColorOptionItem(
-                Key: t.Key,
-                DisplayName: t.DisplayName,
-                SwatchBrush: t.SwatchBrush,
-                TextBrush: textBrush,
-                SelectedVisibility: t.Key == activePalette.Key ? Visibility.Visible : Visibility.Collapsed))
-            .ToList();
+        // Rebuild the signature Microsoft Sticky Notes 6-color swatch strip across the top of the menu
+        ColorSwatchesBar.Children.Clear();
+        var swatchStyle = (Style)FindResource("ColorBlockSwatchButtonStyle");
+
+        foreach (var theme in NoteThemePalette.All)
+        {
+            var isCurrent = string.Equals(theme.Key, activePalette.Key, StringComparison.OrdinalIgnoreCase);
+            var btn = new WpfButton
+            {
+                Style = swatchStyle,
+                Background = theme.CardAccentBrush,
+                Tag = theme.Key,
+                ToolTip = theme.DisplayName
+            };
+
+            if (isCurrent)
+            {
+                var check = new WpfPath
+                {
+                    Data = Geometry.Parse("M1,5.5 L4,8.5 L10,2"),
+                    Stroke = theme.ForegroundBrush,
+                    StrokeThickness = 1.75,
+                    StrokeStartLineCap = PenLineCap.Round,
+                    StrokeEndLineCap = PenLineCap.Round,
+                    StrokeLineJoin = PenLineJoin.Round,
+                    Width = 12,
+                    Height = 12,
+                    Stretch = Stretch.Uniform
+                };
+                btn.Content = check;
+            }
+
+            btn.Click += ColorOption_Click;
+            ColorSwatchesBar.Children.Add(btn);
+        }
     }
 
     private void UpdateLinkButtonIndicator()
     {
-        LinkContextButton.Opacity = _note.ContextLinks.Count > 0 ? 1.0 : 0.6;
+        var hasLinks = _note.ContextLinks.Count > 0;
+        LinkContextButton.Opacity = hasLinks ? 1.0 : 0.62;
+        LinkActiveDot.Visibility = hasLinks ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void RefreshContextLinksFlyout()
     {
         var palette = NoteThemePalette.Get(_note.ColorTheme);
-        ContextLinksFlyout.Bind(_note, _manager.LastExternalContext, palette.IsDark);
+        var openApps = _manager.GetOpenApplications();
+        ContextLinksFlyout.Bind(_note, _manager.LastExternalContext, openApps, palette.IsDark);
     }
 
     private void NewNoteButton_Click(object sender, RoutedEventArgs e) =>
         _manager.CreateNewNote(_note.ColorTheme);
 
-    private void FormatToggleButton_Click(object sender, RoutedEventArgs e)
+    private void FormatToggleButton_Click(object sender, RoutedEventArgs e) =>
+        ToggleAdvancedFormatToolbar();
+
+    private void ToggleAdvancedFormatToolbar()
     {
         if (_note.IsCollapsed)
         {
@@ -426,47 +505,54 @@ public partial class StickyNoteWindow : Window
 
         _formatToolbarVisible = !_formatToolbarVisible;
         FormatToolbar.Visibility = _formatToolbarVisible ? Visibility.Visible : Visibility.Collapsed;
-        FormatToggleButton.Opacity = _formatToolbarVisible ? 1.0 : 0.65;
+        FormatToggleButton.Opacity = _formatToolbarVisible ? 1.0 : 0.68;
     }
 
-    private void ColorPickerButton_Click(object sender, RoutedEventArgs e)
+    private void BottomFormatButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is WpfButton { Tag: string cmd })
+        {
+            PostToEditor(new { type = "format", command = cmd });
+        }
+    }
+
+    private void MoreMenuButton_Click(object sender, RoutedEventArgs e)
     {
         ContextLinksPopup.IsOpen = false;
-        if (ColorPickerPopup.IsOpen)
+        if (MoreMenuPopup.IsOpen)
         {
-            ColorPickerPopup.IsOpen = false;
+            MoreMenuPopup.IsOpen = false;
             return;
         }
 
-        // Guard against immediate re-open when clicking button while StaysOpen=False closes popup
-        if ((DateTime.UtcNow - _colorPopupClosedUtc).TotalMilliseconds < 180)
+        if ((DateTime.UtcNow - _morePopupClosedUtc).TotalMilliseconds < 180)
         {
             return;
         }
 
-        RefreshColorPickerOptions(NoteThemePalette.Get(_note.ColorTheme));
-        ColorPickerPopup.IsOpen = true;
+        RefreshMoreMenuTheme(NoteThemePalette.Get(_note.ColorTheme));
+        MoreMenuPopup.IsOpen = true;
     }
 
-    private void ColorPickerPopup_Closed(object? sender, EventArgs e)
+    private void MoreMenuPopup_Closed(object? sender, EventArgs e)
     {
-        _colorPopupClosedUtc = DateTime.UtcNow;
+        _morePopupClosedUtc = DateTime.UtcNow;
     }
 
     private void ColorOption_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is System.Windows.Controls.Button { Tag: string themeKey })
+        if (sender is WpfButton { Tag: string themeKey })
         {
             ApplyTheme(themeKey);
             _manager.SaveNote(_note);
         }
 
-        ColorPickerPopup.IsOpen = false;
+        MoreMenuPopup.IsOpen = false;
     }
 
     private void LinkContextButton_Click(object sender, RoutedEventArgs e)
     {
-        ColorPickerPopup.IsOpen = false;
+        MoreMenuPopup.IsOpen = false;
         if (ContextLinksPopup.IsOpen)
         {
             ContextLinksPopup.IsOpen = false;
@@ -478,6 +564,7 @@ public partial class StickyNoteWindow : Window
             return;
         }
 
+        _manager.RefreshLastExternalContextIfEmpty();
         RefreshContextLinksFlyout();
         ContextLinksPopup.IsOpen = true;
     }
@@ -491,9 +578,9 @@ public partial class StickyNoteWindow : Window
     {
         if (e.Key == Key.Escape)
         {
-            if (ColorPickerPopup.IsOpen)
+            if (MoreMenuPopup.IsOpen)
             {
-                ColorPickerPopup.IsOpen = false;
+                MoreMenuPopup.IsOpen = false;
                 e.Handled = true;
             }
             else if (ContextLinksPopup.IsOpen)
@@ -519,11 +606,6 @@ public partial class StickyNoteWindow : Window
         _manager.SaveNote(_note);
     }
 
-    private void OpacityButton_Click(object sender, RoutedEventArgs e)
-    {
-        SetNoteOpacity(_note.Opacity > 0.85 ? 0.78 : 1.0);
-    }
-
     private void SetNoteOpacity(double value)
     {
         _note.Opacity = Math.Clamp(value, 0.35, 1.0);
@@ -534,6 +616,65 @@ public partial class StickyNoteWindow : Window
 
     private void CloseButton_Click(object sender, RoutedEventArgs e) => Close();
 
+    // --- Popup Menu Actions ---
+
+    private void OpenHubFromPopup_Click(object sender, RoutedEventArgs e)
+    {
+        MoreMenuPopup.IsOpen = false;
+        _manager.RequestShowHub();
+    }
+
+    private void RenameFromPopup_Click(object sender, RoutedEventArgs e)
+    {
+        MoreMenuPopup.IsOpen = false;
+        BeginInlineTitleEdit();
+    }
+
+    private void CollapseFromPopup_Click(object sender, RoutedEventArgs e)
+    {
+        MoreMenuPopup.IsOpen = false;
+        ToggleCollapse();
+    }
+
+    private void ToggleAdvancedFormatFromPopup_Click(object sender, RoutedEventArgs e)
+    {
+        MoreMenuPopup.IsOpen = false;
+        ToggleAdvancedFormatToolbar();
+    }
+
+    private void OpacityPresetChip_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is WpfButton { Tag: string raw } &&
+            double.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out var val))
+        {
+            SetNoteOpacity(val);
+        }
+    }
+
+    private void DuplicateFromPopup_Click(object sender, RoutedEventArgs e)
+    {
+        MoreMenuPopup.IsOpen = false;
+        _manager.DuplicateNote(_note);
+    }
+
+    private void ExportFromPopup_Click(object sender, RoutedEventArgs e)
+    {
+        MoreMenuPopup.IsOpen = false;
+        NoteExportHelper.ExportWithDialog(_note, this);
+    }
+
+    private void ArchiveFromPopup_Click(object sender, RoutedEventArgs e)
+    {
+        MoreMenuPopup.IsOpen = false;
+        _manager.SetArchived(_note, isArchived: true);
+    }
+
+    private void DeleteFromPopup_Click(object sender, RoutedEventArgs e)
+    {
+        MoreMenuPopup.IsOpen = false;
+        ConfirmAndDeleteNote();
+    }
+
     // --- Context Menu Actions ---
 
     private void NoteContextMenu_Opened(object sender, RoutedEventArgs e)
@@ -541,6 +682,8 @@ public partial class StickyNoteWindow : Window
         CollapseMenuItem.Header = _note.IsCollapsed ? "Desplegar nota" : "Colapsar nota";
         AlwaysOnTopMenuItem.IsChecked = _note.AlwaysOnTop;
     }
+
+    private void OpenHubMenu_Click(object sender, RoutedEventArgs e) => _manager.RequestShowHub();
 
     private void RenameTitleMenu_Click(object sender, RoutedEventArgs e) => BeginInlineTitleEdit();
 
@@ -695,7 +838,9 @@ public partial class StickyNoteWindow : Window
     private void ArchiveNoteMenu_Click(object sender, RoutedEventArgs e) =>
         _manager.SetArchived(_note, isArchived: true);
 
-    private void DeleteNoteMenu_Click(object sender, RoutedEventArgs e)
+    private void DeleteNoteMenu_Click(object sender, RoutedEventArgs e) => ConfirmAndDeleteNote();
+
+    private void ConfirmAndDeleteNote()
     {
         var result = WpfMessageBox.Show(
             this,
@@ -801,16 +946,30 @@ public partial class StickyNoteWindow : Window
         }
     }
 
+    private static SolidColorBrush FreezeBrush(MediaColor color)
+    {
+        var brush = new SolidColorBrush(color);
+        brush.Freeze();
+        return brush;
+    }
+
     private static string DeriveTitleFromMarkdown(string markdown)
     {
-        foreach (var rawLine in markdown.Split('\n'))
+        if (string.IsNullOrWhiteSpace(markdown))
         {
-            var line = rawLine.Trim().TrimStart('#', '-', '*', '>', ' ');
-            if (!string.IsNullOrWhiteSpace(line))
-            {
-                return line.Length > 48 ? line[..48] + "…" : line;
-            }
+            return "Nueva nota";
         }
-        return "Nueva nota";
+
+        var firstLine = markdown
+            .Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries)
+            .Select(l => l.Trim().TrimStart('#', '-', '*', '>', ' '))
+            .FirstOrDefault(l => !string.IsNullOrWhiteSpace(l));
+
+        if (string.IsNullOrWhiteSpace(firstLine))
+        {
+            return "Nueva nota";
+        }
+
+        return firstLine.Length > 42 ? firstLine[..42] + "…" : firstLine;
     }
 }

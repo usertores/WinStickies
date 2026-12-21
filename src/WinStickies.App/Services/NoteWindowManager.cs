@@ -2,6 +2,7 @@ using System.Windows;
 using WinStickies.App.Views;
 using WinStickies.Core.Models;
 using WinStickies.Core.Persistence;
+using WinStickies.Interop.Context;
 
 namespace WinStickies.App.Services;
 
@@ -14,9 +15,31 @@ public sealed class NoteWindowManager
     private string? _lastActiveNoteId;
 
     public event EventHandler? NotesCatalogChanged;
+    public event EventHandler? ShowHubRequested;
 
     public ActiveContext LastExternalContext { get; set; } = ActiveContext.Empty;
+    public Func<IReadOnlyList<OpenAppInfo>>? OpenAppsProvider { get; set; }
+    public Func<ActiveContext>? ForegroundContextProvider { get; set; }
     public int SnapThresholdDip { get; private set; } = 12;
+
+    public IReadOnlyList<OpenAppInfo> GetOpenApplications() =>
+        OpenAppsProvider?.Invoke() ?? [];
+
+    public void RefreshLastExternalContextIfEmpty()
+    {
+        if (ForegroundContextProvider is null)
+        {
+            return;
+        }
+
+        var current = ForegroundContextProvider();
+        if (!current.IsEmpty)
+        {
+            LastExternalContext = current;
+        }
+    }
+
+    public void RequestShowHub() => ShowHubRequested?.Invoke(this, EventArgs.Empty);
 
     public void UpdateSnapThreshold(int thresholdDip)
     {
