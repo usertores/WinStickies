@@ -1,0 +1,69 @@
+# AGENTS.md — WinStickies
+
+Guía operativa para cualquier agente o desarrollador que trabaje en este repositorio.
+
+## Resumen del producto
+**WinStickies** es una aplicación nativa de notas adhesivas para Windows 11 que combina:
+- **Comportamiento tipo macOS Stickies:** ventanas sin bordes, redimensionables, *always on top*, opacidad ajustable, **Window Shade** (doble clic en la barra superior para colapsar/restaurar), **snapping magnético** a bordes/esquinas de monitor y otras notas, y editor Markdown en vivo con imágenes.
+- **Funciones tipo Windows Sticky Notes:** **Hub** compacto en la esquina inferior derecha con todas las notas en sus colores reales, búsqueda, cierre rápido y **sugerencias contextuales** vinculadas a apps, archivos o webs activas.
+
+## Stack y arquitectura
+- **Runtime:** `.NET 10` (`net10.0` para Core/Tests, `net10.0-windows` para Interop/App).
+- **UI:** `WPF` con diseño nativo Windows 11 (Fluent), `PerMonitorV2` DPI-aware.
+- **Win32 / Contexto:** `Microsoft.Windows.CsWin32` (`NativeMethods.txt`) + `System.Windows.Automation` (UI Automation).
+- **Editor enriquecido:** `TipTap` / `ProseMirror` (Vite + TypeScript) empaquetado localmente en `src/WinStickies.App/Assets/editor` y montado en un **único `CoreWebView2Environment` compartido**.
+- **Persistencia:** `Microsoft.Data.Sqlite` en modo WAL (`%LocalAppData%\WinStickies\winstickies.db`) + imágenes en `%LocalAppData%\WinStickies\attachments\`.
+
+### Capas
+| Proyecto / Carpeta | Responsabilidad |
+| :--- | :--- |
+| `src/WinStickies.Core` | Modelos de dominio (`StickyNote`, `NoteContextLink`, `NoteAttachment`, `ActiveContext`), persistencia SQLite (`DatabaseInitializer`, `NoteRepository`, `AttachmentRepository`, `SettingsRepository`), `ContextMatcher` y `MarkdownPreviewHelper`. Sin dependencias de UI ni Win32. |
+| `src/WinStickies.Interop` | Todo P/Invoke Win32 (vía `CsWin32`), `DwmHelper`, `MagneticSnapEngine`, `WindowShadeHelper`, `VirtualDesktopHelper`, `GlobalHotkeyService`, `ForegroundWindowWatcher` y `BrowserUrlExtractor`. |
+| `src/WinStickies.App` | Aplicación WPF: `App`, `Styles/FluentControls.xaml`, `Services/` (`NoteThemePalette`, `NoteCardItem`, `SharedWebViewEnvironment`, `NoteWindowManager`, `TrayService`), `Views/` (`StickyNoteWindow`, `FormatToolbarControl`, `HubWindow`). |
+| `src/editor-web` | Frontend TypeScript del editor TipTap (Markdown vivo, imágenes arrastrables y redimensionables, color de texto y resaltado). Al modificarlo hay que recompilar con `npm run build` para actualizar `src/WinStickies.App/Assets/editor`. |
+| `tests/WinStickies.Core.Tests` | Tests unitarios `xUnit` (matching contextual, persistencia SQLite/adjuntos/ajustes y vista previa Markdown). |
+
+Documentación adicional:
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — diseño técnico detallado y esquema SQLite.
+- [`docs/ROADMAP.md`](docs/ROADMAP.md) — lista viva de tareas pendientes y mejoras planificadas.
+
+## Comandos habituales
+Ejecutar desde `C:\Dog\WinStickies`:
+
+```powershell
+# Compilar editor local (solo si se toca src/editor-web)
+cd src\editor-web
+npm install
+npm run build
+cd ..\..
+
+# Compilar solución completa
+dotnet build WinStickies.sln
+
+# Ejecutar tests unitarios
+dotnet test WinStickies.sln --no-build
+
+# Arrancar la aplicación
+dotnet run --project src\WinStickies.App
+```
+
+## Convenciones obligatorias
+1. **Un solo `CoreWebView2Environment`:** toda instancia de `WebView2` debe inicializarse mediante `SharedWebViewEnvironment`. Nunca crear entornos separados por nota.
+2. **Temas de color sincronizados:** los 6 temas (`yellow`, `blue`, `green`, `pink`, `purple`, `gray`) viven en `NoteThemePalette.cs` y deben coincidir con los selectores `html[data-theme="..."]` en `src/editor-web/src/styles.css`. Tanto `StickyNoteWindow` como las tarjetas del `HubWindow` deben usar `NoteThemePalette` (nunca hardcodear blanco ni colores sueltos).
+3. **Estética nativa Windows 11:** no dejar controles WPF con apariencia clásica gris/cuadrada. Reutilizar estilos en `src/WinStickies.App/Styles/FluentControls.xaml` y usar iconos vectoriales `Path` (evitar emojis de color inconsistentes en barras de título/botones).
+4. **Win32 centralizado:** cualquier API nativa nueva se declara en `src/WinStickies.Interop/NativeMethods.txt` y se encapsula en `WinStickies.Interop`. No añadir `DllImport` ad-hoc en vistas WPF.
+5. **Detección contextual con 0 % CPU en reposo:** basada en eventos (`SetWinEventHook`), con debounce y manejo seguro de excepciones; nunca sustituir por bucles de polling continuo.
+6. **Multi-monitor y DPI:** `MagneticSnapEngine` y `HubWindow.DockBottomRight` deben respetar `rcWork` / `SystemParameters.WorkArea` y `PerMonitorV2`.
+7. **Seguridad y privacidad del editor:** el editor WebView2 carga únicamente desde hosts virtuales locales (`https://appassets.local/` y `https://attachments.local/`). No cargar scripts remotos.
+8. **Estado de notas y datos locales:** no borrar ni romper compatibilidad de columnas en SQLite (`is_collapsed`, `expanded_height`, `context_links`, etc.). Cualquier cambio de esquema debe ser aditivo/migrable.
+
+## Rutas en tiempo de ejecución
+- Base de datos: `%LocalAppData%\WinStickies\winstickies.db`
+- Adjuntos/imágenes: `%LocalAppData%\WinStickies\attachments\`
+- Datos de WebView2: `%LocalAppData%\WinStickies\WebView2Data\`
+
+## Verificación antes de dar por terminado un cambio
+- `dotnet build WinStickies.sln` sin errores ni advertencias nuevas.
+- `dotnet test WinStickies.sln --no-build` con todos los tests en verde.
+- Si se modificó `src/editor-web`, comprobar que `npm run build` regeneró `src/WinStickies.App/Assets/editor/`.
+- Al añadir lógica pura (parsers, matching, persistencia, helpers de resumen), añadir test en `tests/WinStickies.Core.Tests`.

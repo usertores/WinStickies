@@ -1,0 +1,28 @@
+# .NET / Visual Studio
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.cache
+TestResults/
+*.log
+
+# Node / Frontend editor
+src/editor-web/node_modules/
+src/editor-web/.vite/
+src/WinStickies.App/Assets/editor/*
+!src/WinStickies.App/Assets/editor/.gitkeep
+
+# Local runtime data & SQLite DBs
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+data/
+attachments/
+
+# OS
+Thumbs.db
+Desktop.ini
+.DS_Store

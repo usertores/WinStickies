@@ -1,0 +1,49 @@
+# WinStickies — Arquitectura Técnica
+
+## 1. Principios de diseño
+- **Nativo y ligero:** `.NET 10 + WPF` para ventanas, `CsWin32` para Win32 directo sin dependencias pesadas, `SQLite` en modo WAL para persistencia instantánea.
+- **Un único entorno WebView2 compartido (`CoreWebView2Environment`):** todas las notas comparten el mismo proceso base del motor y cargan el editor desde un host virtual local (`https://appassets.local/`) sin acceso a internet.
+- **0 % CPU en reposo para detección contextual:** basada en eventos Win32 (`SetWinEventHook`), nunca en polling continuo.
+
+## 2. Capas del proyecto
+
+### `WinStickies.Core` (lógica pura y persistencia)
+- **Modelos:** `StickyNote`, `NoteContextLink`, `NoteAttachment`, `ActiveContext`.
+- **SQLite (`%LocalAppData%\WinStickies\winstickies.db`):**
+  - `notes`: contenido Markdown, tema, geometría (`x, y, width, height`), estado `is_collapsed` + `expanded_height`, `always_on_top`, `opacity`, tipografía, orden y archivado.
+  - `context_links`: vínculos de cada nota a `App`, `Domain`, `Url`, `FilePath` o `WindowTitle`.
+  - `attachments`: imágenes locales guardadas en `%LocalAppData%\WinStickies\attachments\` referenciadas de forma segura.
+- **`ContextMatcher`:** puntúa y prioriza sugerencias según especificidad:
+  1. `Url` exacta (100 pts)
+  2. `FilePath` exacto (95 pts)
+  3. `Domain` (70 pts)
+  4. `WindowTitle` parcial (50 pts)
+  5. `App` / proceso `.exe` (30 pts)
+
+### `WinStickies.Interop` (Win32 + UI Automation)
+- **`DwmHelper`:** aplica bordes redondeados de Windows 11 (`DWMWA_WINDOW_CORNER_PREFERENCE`) y estilos de ventana modernos.
+- **`MagneticSnapEngine`:** engancha `WM_WINDOWPOSCHANGING` vía `HwndSource.AddHook` para pegar la nota con un umbral magnético (~10 px físicos escalados por DPI) contra:
+  - Área útil del monitor activo (`MonitorFromRect` + `GetMonitorInfo` -> `rcWork`, respetando la barra de tareas).
+  - Esquinas de pantalla.
+  - Bordes externos e internos de todas las demás notas abiertas.
+- **`WindowShadeHelper`:** gestiona el doble clic en la barra superior guardando `ExpandedHeight` y reduciendo la ventana a ~30 DIPs con el título visible.
+- **`ForegroundWindowWatcher`:** usa `SetWinEventHook(EVENT_SYSTEM_FOREGROUND)` y `EVENT_OBJECT_NAMECHANGE` (con debounce) para notificar cambios de ventana activa.
+- **`BrowserUrlExtractor`:** usa `System.Windows.Automation` (UI Automation) para leer la barra de direcciones de Chrome, Edge, Brave, Arc y Firefox, y heurísticas de título/ventana para detectar archivos activos.
+
+### `WinStickies.App` (interfaz WPF)
+- **`SharedWebViewEnvironment`:** crea una sola vez el `CoreWebView2Environment` y mapea `Assets/editor` a `appassets.local` y `attachments/` a `attachments.local`.
+- **`StickyNoteWindow`:** ventana sin bordes (`WindowStyle=None`), barra superior estilo macOS (color, pin, opacidad, menú de formato/vínculos, doble clic para colapsar), redimensionado suave en todos los bordes y host WebView2.
+- **`HubWindow`:** ventana compacta anclada a la esquina inferior derecha (`SystemParameters.WorkArea`), plegable/desplegable desde la bandeja del sistema o atajo global, con buscador y sección de **Notas sugeridas para el contexto actual**.
+- **`TrayService`:** icono en la bandeja del sistema para nueva nota, abrir Hub, pausar detección contextual o salir.
+
+### `src/editor-web` (Editor Markdown + Rich Text + Imágenes)
+- Basado en **TipTap (ProseMirror)** compilado con Vite a `src/WinStickies.App/Assets/editor`.
+- Puente bidireccional `window.chrome.webview.postMessage` <-> `WebMessageReceived`:
+  - Carga/guardado de Markdown y tema de color.
+  - Comandos de formato (negrita, cursiva, subrayado, resaltado, listas, tareas, fuente/tamaño).
+  - Pegar o arrastrar imágenes -> el host C# las guarda en `attachments/` y devuelve `https://attachments.local/<id>.png`.
+
+## 3. Hoja de ruta
+- **Fase 1 (Base - Actual):** Estructura completa, SQLite, ventana adhesiva, colapsar doble clic, snapping magnético, Hub abajo-derecha y editor TipTap local.
+- **Fase 2 (Formato macOS completo):** Paleta de fuentes/tamaños, estilos avanzados, drag & drop de imágenes con redimensionado, atajos de teclado globales y persistencia de escritorio virtual.
+- **Fase 3 (Motor Contextual Windows):** Vinculación 1-clic con la app/web/archivo actual, sugerencias no intrusivas en el Hub, filtros de privacidad (apps excluidas) y extensión opcional de navegador.

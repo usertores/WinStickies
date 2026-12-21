@@ -1,0 +1,258 @@
+<Window x:Class="WinStickies.App.Views.InsertLinkDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Insertar enlace"
+        Width="344"
+        SizeToContent="Height"
+        WindowStyle="None"
+        AllowsTransparency="False"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner"
+        FontFamily="Segoe UI Variable Text, Segoe UI"
+        Background="#F7F7F8"
+        Loaded="Window_Loaded">
+
+    <Window.Resources>
+        <SolidColorBrush x:Key="DlgSurfaceBrush" Color="#F7F7F8" />
+        <SolidColorBrush x:Key="DlgBorderBrush" Color="#D1D5DB" />
+        <SolidColorBrush x:Key="DlgHeaderBorderBrush" Color="#E5E7EB" />
+        <SolidColorBrush x:Key="DlgInputBgBrush" Color="#FFFFFF" />
+        <SolidColorBrush x:Key="DlgInputBorderBrush" Color="#CFD4DC" />
+        <SolidColorBrush x:Key="DlgInputFocusBorderBrush" Color="#0067C0" />
+        <SolidColorBrush x:Key="DlgTextBrush" Color="#1B1B1B" />
+        <SolidColorBrush x:Key="DlgMutedBrush" Color="#5F6368" />
+        <SolidColorBrush x:Key="DlgAccentBrush" Color="#0067C0" />
+        <SolidColorBrush x:Key="DlgAccentHoverBrush" Color="#1975C5" />
+        <SolidColorBrush x:Key="DlgAccentPressedBrush" Color="#00529B" />
+        <SolidColorBrush x:Key="DlgSecondaryBgBrush" Color="#FFFFFF" />
+        <SolidColorBrush x:Key="DlgSecondaryHoverBrush" Color="#F0F1F4" />
+        <SolidColorBrush x:Key="DlgSecondaryPressedBrush" Color="#E4E6EB" />
+        <SolidColorBrush x:Key="DlgCloseHoverBrush" Color="#14000000" />
+        <SolidColorBrush x:Key="DlgErrorBrush" Color="#C42B1C" />
+
+        <Style x:Key="DlgTextBoxStyle" TargetType="TextBox">
+            <Setter Property="Height" Value="32" />
+            <Setter Property="Padding" Value="9,0" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="Background" Value="{DynamicResource DlgInputBgBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource DlgTextBrush}" />
+            <Setter Property="CaretBrush" Value="{DynamicResource DlgTextBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource DlgInputBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="6">
+                            <ScrollViewer x:Name="PART_ContentHost"
+                                          Margin="{TemplateBinding Padding}"
+                                          VerticalAlignment="Center"
+                                          Focusable="False" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource DlgInputFocusBorderBrush}" />
+                                <Setter TargetName="Bd" Property="BorderThickness" Value="1.5" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="DlgPrimaryButtonStyle" TargetType="Button">
+            <Setter Property="Height" Value="30" />
+            <Setter Property="MinWidth" Value="86" />
+            <Setter Property="Padding" Value="14,0" />
+            <Setter Property="Background" Value="{DynamicResource DlgAccentBrush}" />
+            <Setter Property="Foreground" Value="#FFFFFF" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="6"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource DlgAccentHoverBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource DlgAccentPressedBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="DlgSecondaryButtonStyle" TargetType="Button">
+            <Setter Property="Height" Value="30" />
+            <Setter Property="MinWidth" Value="82" />
+            <Setter Property="Padding" Value="14,0" />
+            <Setter Property="Background" Value="{DynamicResource DlgSecondaryBgBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource DlgTextBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource DlgInputBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="6"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource DlgSecondaryHoverBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource DlgSecondaryPressedBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="DlgCloseButtonStyle" TargetType="Button">
+            <Setter Property="Width" Value="28" />
+            <Setter Property="Height" Value="24" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource DlgMutedBrush}" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="5">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource DlgCloseHoverBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource DlgTextBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Border Background="{DynamicResource DlgSurfaceBrush}"
+            BorderBrush="{DynamicResource DlgBorderBrush}"
+            BorderThickness="1"
+            CornerRadius="8">
+        <StackPanel>
+            <!-- Draggable header -->
+            <Border BorderBrush="{DynamicResource DlgHeaderBorderBrush}"
+                    BorderThickness="0,0,0,1"
+                    Padding="14,10,8,10"
+                    Background="Transparent"
+                    MouseLeftButtonDown="Header_MouseLeftButtonDown">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Path Data="M6.5,8.5 L9.5,5.5 M8,4 L9.2,2.8 A2.4,2.4 0 0 1 12.6,6.2 L10.8,8 A2.4,2.4 0 0 1 7.8,8.3 M7.2,10 L6,11.2 A2.4,2.4 0 0 1 2.6,7.8 L4.4,6 A2.4,2.4 0 0 1 7.4,5.7"
+                              Stroke="{DynamicResource DlgAccentBrush}"
+                              StrokeThickness="1.35"
+                              StrokeStartLineCap="Round"
+                              StrokeEndLineCap="Round"
+                              Width="14"
+                              Height="14"
+                              Stretch="Uniform"
+                              Margin="0,0,8,0"
+                              VerticalAlignment="Center" />
+                        <TextBlock Text="Insertar enlace"
+                                   FontSize="13.5"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource DlgTextBrush}"
+                                   VerticalAlignment="Center" />
+                    </StackPanel>
+
+                    <Button Grid.Column="1"
+                            Style="{StaticResource DlgCloseButtonStyle}"
+                            ToolTip="Cerrar (Esc)"
+                            IsCancel="True">
+                        <Path Data="M1.5,1.5 L8.5,8.5 M8.5,1.5 L1.5,8.5"
+                              Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                              StrokeThickness="1.3"
+                              StrokeStartLineCap="Round"
+                              Width="9"
+                              Height="9"
+                              Stretch="Uniform" />
+                    </Button>
+                </Grid>
+            </Border>
+
+            <!-- Form body -->
+            <StackPanel Margin="14,12,14,14">
+                <TextBlock Text="URL"
+                           FontSize="11.5"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource DlgMutedBrush}"
+                           Margin="0,0,0,4" />
+                <TextBox x:Name="UrlTextBox"
+                         Style="{StaticResource DlgTextBoxStyle}"
+                         ToolTip="Ejemplo: https://ejemplo.com"
+                         TextChanged="UrlTextBox_TextChanged" />
+
+                <TextBlock Text="Texto opcional"
+                           FontSize="11.5"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource DlgMutedBrush}"
+                           Margin="0,10,0,4" />
+                <TextBox x:Name="LinkTextBox"
+                         Style="{StaticResource DlgTextBoxStyle}"
+                         ToolTip="Si se deja vacío se usará la URL" />
+
+                <TextBlock x:Name="ErrorText"
+                           Visibility="Collapsed"
+                           FontSize="11.5"
+                           Foreground="{DynamicResource DlgErrorBrush}"
+                           Margin="0,8,0,0"
+                           TextWrapping="Wrap" />
+
+                <StackPanel Orientation="Horizontal"
+                            HorizontalAlignment="Right"
+                            Margin="0,14,0,0">
+                    <Button Content="Cancelar"
+                            Style="{StaticResource DlgSecondaryButtonStyle}"
+                            IsCancel="True"
+                            Margin="0,0,8,0" />
+                    <Button Content="Aceptar"
+                            Style="{StaticResource DlgPrimaryButtonStyle}"
+                            IsDefault="True"
+                            Click="AcceptButton_Click" />
+                </StackPanel>
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</Window>
