@@ -73,10 +73,34 @@ public sealed class ForegroundWindowWatcher : IDisposable
     private CancellationTokenSource? _debounceCts;
     private ActiveContext? _lastEmittedContext;
     private bool _disposed;
+    private volatile bool _isPaused;
 
     public event EventHandler<ActiveContext>? ActiveContextChanged;
 
-    public bool IsPaused { get; set; }
+    /// <summary>
+    /// Pauses detection. Resuming forgets the last emitted context, so returning to the same app
+    /// as before the pause is detected again.
+    /// </summary>
+    public bool IsPaused
+    {
+        get => _isPaused;
+        set
+        {
+            if (_isPaused == value)
+            {
+                return;
+            }
+
+            _isPaused = value;
+            if (!value)
+            {
+                lock (_sync)
+                {
+                    _lastEmittedContext = null;
+                }
+            }
+        }
+    }
 
     /// <summary>
     /// Optional privacy predicate. When it returns <c>true</c> for a captured context,

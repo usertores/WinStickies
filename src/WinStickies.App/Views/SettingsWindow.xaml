@@ -355,7 +355,7 @@
                                    FontSize="16"
                                    FontWeight="SemiBold"
                                    Foreground="{DynamicResource SettingsTextPrimary}" />
-                        <TextBlock Text="Apariencia, atajos globales, privacidad y sistema"
+                        <TextBlock Text="Apariencia, avisos, atajos globales, privacidad y sistema"
                                    FontSize="11.5"
                                    Foreground="{DynamicResource SettingsTextSecondary}" />
                     </StackPanel>
@@ -497,7 +497,39 @@
                         </StackPanel>
                     </Border>
 
-                    <!-- Section 2: Atajos globales -->
+                    <!-- Section 2: Avisos -->
+                    <Border Style="{StaticResource SettingsCardStyle}">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                                <Path Data="M8,1.5 A4.5,4.5 0 0 0 3.5,6 V9 L2,11.5 H14 L12.5,9 V6 A4.5,4.5 0 0 0 8,1.5 Z M6.3,13.5 A1.8,1.8 0 0 0 9.7,13.5"
+                                      Stroke="{DynamicResource SettingsAccentBrush}"
+                                      StrokeThickness="1"
+                                      StrokeStartLineCap="Round"
+                                      StrokeEndLineCap="Round"
+                                      StrokeLineJoin="Round"
+                                      Width="16" Height="16"
+                                      Stretch="None"
+                                      Margin="0,0,8,0"
+                                      VerticalAlignment="Center" />
+                                <TextBlock Text="Avisos"
+                                           FontSize="13.5"
+                                           FontWeight="SemiBold"
+                                           Foreground="{DynamicResource SettingsTextPrimary}"
+                                           VerticalAlignment="Center" />
+                            </StackPanel>
+
+                            <CheckBox x:Name="ShowContextToastCheckBox"
+                                      Style="{StaticResource SettingsCheckBoxStyle}"
+                                      Content="Mostrar avisos de notas vinculadas" />
+                            <TextBlock Text="El recuadro «1 nota para…» que aparece abajo a la derecha al abrir una app, archivo o web con notas. Si lo desactivas, las notas siguen saliendo en el Hub."
+                                       FontSize="11.5"
+                                       TextWrapping="Wrap"
+                                       Foreground="{DynamicResource SettingsTextSecondary}"
+                                       Margin="28,4,0,0" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Section 3: Atajos globales -->
                     <Border Style="{StaticResource SettingsCardStyle}">
                         <StackPanel>
                             <Grid Margin="0,0,0,12">
@@ -631,7 +663,7 @@
                         </StackPanel>
                     </Border>
 
-                    <!-- Section 3: Contexto y privacidad -->
+                    <!-- Section 4: Contexto y privacidad -->
                     <Border Style="{StaticResource SettingsCardStyle}">
                         <StackPanel>
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
@@ -657,11 +689,6 @@
                                       Content="Capturar fuente automáticamente al crear una nota"
                                       Margin="0,0,0,10" />
 
-                            <CheckBox x:Name="ShowContextToastCheckBox"
-                                      Style="{StaticResource SettingsCheckBoxStyle}"
-                                      Content="Mostrar aviso discreto cuando el Hub está oculto"
-                                      Margin="0,0,0,10" />
-
                             <CheckBox x:Name="IgnorePrivateBrowsingCheckBox"
                                       Style="{StaticResource SettingsCheckBoxStyle}"
                                       Content="Ignorar ventanas privadas / incógnito"
@@ -684,7 +711,7 @@
                         </StackPanel>
                     </Border>
 
-                    <!-- Section 4: Sistema -->
+                    <!-- Section 5: Sistema -->
                     <Border Style="{StaticResource SettingsCardStyle}" Margin="0,0,0,4">
                         <StackPanel>
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,10">

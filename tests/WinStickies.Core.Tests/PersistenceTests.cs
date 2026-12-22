@@ -31,6 +31,48 @@ public sealed class PersistenceTests : IDisposable
     }
 
     [Fact]
+    public void UpdateContentIfChanged_KeepsGeometryAndWindowStateSavedByTheNoteWindow()
+    {
+        var note = new StickyNote { Title = "Uno", ContentMarkdown = "Uno", X = 100, Y = 100, Height = 400, ExpandedHeight = 400 };
+        _notes.Upsert(note);
+        var staleHubCopy = _notes.GetById(note.Id)!;
+
+        note.X = 800;
+        note.Height = 32;
+        note.ExpandedHeight = 510;
+        note.IsCollapsed = true;
+        note.IsOpen = false;
+        _notes.UpdateGeometryAndWindowState(note);
+
+        staleHubCopy.Title = "Dos";
+        staleHubCopy.ContentMarkdown = "Dos";
+        staleHubCopy.FontSize = 18;
+        Assert.True(_notes.UpdateContentIfChanged(staleHubCopy));
+
+        var loaded = _notes.GetById(note.Id)!;
+        Assert.Equal("Dos", loaded.Title);
+        Assert.Equal("Dos", loaded.ContentMarkdown);
+        Assert.Equal(18, loaded.FontSize);
+        Assert.Equal(800, loaded.X);
+        Assert.Equal(32, loaded.Height);
+        Assert.Equal(510, loaded.ExpandedHeight);
+        Assert.True(loaded.IsCollapsed);
+        Assert.False(loaded.IsOpen);
+    }
+
+    [Fact]
+    public void UpdateContentIfChanged_WithoutChanges_DoesNotTouchUpdatedAt()
+    {
+        var note = new StickyNote { Title = "Uno", ContentMarkdown = "Uno" };
+        _notes.Upsert(note);
+        var before = _notes.GetById(note.Id)!;
+
+        Assert.False(_notes.UpdateContentIfChanged(before));
+        Assert.Equal(before.UpdatedAtUtc, _notes.GetById(note.Id)!.UpdatedAtUtc);
+        Assert.False(_notes.UpdateContentIfChanged(new StickyNote { Title = "No existe" }));
+    }
+
+    [Fact]
     public void NoteRepository_PersistsNoteContextLinksArchiveAndVirtualDesktopId()
     {
         var desktopGuid = Guid.NewGuid().ToString();

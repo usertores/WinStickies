@@ -211,11 +211,11 @@ public sealed class NoteWindowManager
             note.ContextLinks.Add(effectiveLink);
         }
 
-        OpenOrFocusNote(note);
+        OpenOrFocusNote(note, focusEditor: true);
         return note;
     }
 
-    public void OpenOrFocusNote(StickyNote note, bool restoreVirtualDesktop = false)
+    public void OpenOrFocusNote(StickyNote note, bool restoreVirtualDesktop = false, bool focusEditor = false)
     {
         if (_openWindows.TryGetValue(note.Id, out var existing))
         {
@@ -246,7 +246,7 @@ public sealed class NoteWindowManager
             _repository.UpdateGeometryAndWindowState(latest);
         }
 
-        var window = new StickyNoteWindow(latest, this, _webViewEnv, restoreVirtualDesktop);
+        var window = new StickyNoteWindow(latest, this, _webViewEnv, restoreVirtualDesktop, focusEditor);
         window.Closed += (_, _) =>
         {
             _openWindows.Remove(latest.Id);
@@ -278,7 +278,9 @@ public sealed class NoteWindowManager
 
     public void SyncFromInlineEditor(StickyNote note)
     {
-        if (!_repository.UpdateIfExists(note, touchUpdatedAt: true))
+        // The inline editor only owns text and typography. Position, size and open/collapsed state belong
+        // to the note window, and the Hub copy of them may be stale.
+        if (!_repository.UpdateContentIfChanged(note))
         {
             return;
         }
@@ -286,6 +288,7 @@ public sealed class NoteWindowManager
         if (_openWindows.TryGetValue(note.Id, out var win))
         {
             win.SyncExternalContent(note.Title, note.ContentMarkdown);
+            win.SyncExternalTypography(note.FontFamily, note.FontSize);
         }
         NotesCatalogChanged?.Invoke(this, EventArgs.Empty);
     }

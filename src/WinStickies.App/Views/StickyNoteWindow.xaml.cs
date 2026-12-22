@@ -32,6 +32,8 @@ public partial class StickyNoteWindow : Window
     private readonly NoteWindowManager _manager;
     private readonly SharedWebViewEnvironment _webViewEnv;
     private readonly bool _restoreVirtualDesktop;
+    private readonly bool _focusEditor;
+    private double? _collapsedAtTop;
     private readonly DispatcherTimer _geometrySaveTimer;
     private DispatcherTimer? _revealFallbackTimer;
     private MagneticSnapEngine? _snapEngine;
@@ -53,13 +55,15 @@ public partial class StickyNoteWindow : Window
         StickyNote note,
         NoteWindowManager manager,
         SharedWebViewEnvironment webViewEnv,
-        bool restoreVirtualDesktop = false)
+        bool restoreVirtualDesktop = false,
+        bool focusEditor = false)
     {
         InitializeComponent();
         _note = note;
         _manager = manager;
         _webViewEnv = webViewEnv;
         _restoreVirtualDesktop = restoreVirtualDesktop;
+        _focusEditor = focusEditor;
 
         _geometrySaveTimer = new DispatcherTimer
         {
@@ -80,7 +84,10 @@ public partial class StickyNoteWindow : Window
         {
             MaxHeight = double.PositiveInfinity;
             MinHeight = MinExpandedHeightDip;
-            Height = Math.Max(_note.Height, MinExpandedHeightDip);
+            // Older versions could save the size of the minimized window; fall back to the last real height.
+            Height = _note.Height >= MinExpandedHeightDip
+                ? _note.Height
+                : Math.Max(_note.ExpandedHeight, MinExpandedHeightDip);
         }
 
         Topmost = _note.AlwaysOnTop;
@@ -91,7 +98,7 @@ public partial class StickyNoteWindow : Window
         Opacity = 1.0;
 
         _customTitleLocked = !MarkdownPreviewHelper.IsAutoDerivedTitle(_note.Title, _note.ContentMarkdown);
-        TitleText.Text = FormatDisplayTitle(_note.Title, _customTitleLocked);
+        SetDisplayTitle(FormatDisplayTitle(_note.Title, _customTitleLocked));
         PinButton.Opacity = _note.AlwaysOnTop ? 1.0 : 0.45;
 
         FormatToolbar.InitializeState(_note.FontFamily, _note.FontSize, _note.Opacity);
@@ -189,7 +196,7 @@ public partial class StickyNoteWindow : Window
         _note.Title = title;
         _note.ContentMarkdown = markdown;
         _customTitleLocked = !MarkdownPreviewHelper.IsAutoDerivedTitle(title, markdown);
-        TitleText.Text = FormatDisplayTitle(title, _customTitleLocked);
+        SetDisplayTitle(FormatDisplayTitle(title, _customTitleLocked));
 
         if (_editorReady && !string.Equals(_lastEditorMarkdown, markdown, StringComparison.Ordinal))
         {
@@ -204,6 +211,29 @@ public partial class StickyNoteWindow : Window
                 fontSize = _note.FontSize
             });
         }
+    }
+
+    public void SyncExternalTypography(string fontFamily, double fontSize)
+    {
+        if (string.Equals(_note.FontFamily, fontFamily, StringComparison.Ordinal) &&
+            Math.Abs(_note.FontSize - fontSize) < 0.01)
+        {
+            return;
+        }
+
+        _note.FontFamily = fontFamily;
+        _note.FontSize = fontSize;
+        FormatToolbar.InitializeState(_note.FontFamily, _note.FontSize, _note.Opacity);
+        PostToEditor(new { type = "setTypography", fontFamily = _note.FontFamily, fontSize = _note.FontSize });
+    }
+
+    /// <summary>
+    /// Keeps the title bar text and the native window title (taskbar, Alt+Tab) in sync.
+    /// </summary>
+    private void SetDisplayTitle(string title)
+    {
+        TitleText.Text = title;
+        Title = title;
     }
 
     private void OnSourceInitialized(object? sender, EventArgs e)
@@ -289,6 +319,11 @@ public partial class StickyNoteWindow : Window
         Dispatcher.BeginInvoke(DispatcherPriority.Render, new Action(() =>
         {
             EditorWebView.Visibility = _note.IsCollapsed ? Visibility.Collapsed : Visibility.Visible;
+            if (_focusEditor && !_note.IsCollapsed && !_isClosing && !_isClosed)
+            {
+                EditorWebView.Focus();
+                PostToEditor(new { type = "focus" });
+            }
         }));
     }
 
@@ -420,7 +455,7 @@ public partial class StickyNoteWindow : Window
         if (!_customTitleLocked)
         {
             _note.Title = MarkdownPreviewHelper.DeriveTitle(md);
-            TitleText.Text = _note.Title;
+            SetDisplayTitle(_note.Title);
         }
 
         _manager.SaveNoteContent(_note);
@@ -466,7 +501,8 @@ public partial class StickyNoteWindow : Window
 
         try
         {
-            var scriptTask = EditorWebView.CoreWebView2.ExecuteScriptAsync("window.flushEditor ? window.flushEditor() : null");
+            var scriptTask = EditorWebView.CoreWebView2.ExecuteScriptAsync(
+                $"window.flushEditor ? window.flushEditor({JsonSerializer.Serialize(_note.Id)}) : null");
             var completed = await Task.WhenAny(scriptTask, Task.Delay(timeoutMs));
             if (completed != scriptTask || _isClosing || _isClosed || _suppressCloseSave)
             {
@@ -526,7 +562,8 @@ public partial class StickyNoteWindow : Window
             type = "load",
             noteId = _note.Id,
             markdown = _note.ContentMarkdown,
-            theme = _note.ColorTheme
+            theme = _note.ColorTheme,
+            focus = _focusEditor
         });
         PostToEditor(new
         {
@@ -574,22 +611,46 @@ public partial class StickyNoteWindow : Window
         }
 
         _note.IsCollapsed = !_note.IsCollapsed;
+
+        // Set Height while both limits still allow it, and tighten the limit last. Raising MinHeight first
+        // makes WPF grow the window to that minimum and raise SizeChanged synchronously, and the geometry
+        // snapshot would then overwrite ExpandedHeight before it is restored.
         if (_note.IsCollapsed)
         {
+            _collapsedAtTop = Top;
             MinHeight = WindowShadeHelper.CollapsedHeightDip;
-            MaxHeight = WindowShadeHelper.CollapsedHeightDip;
             Height = WindowShadeHelper.CollapsedHeightDip;
+            MaxHeight = WindowShadeHelper.CollapsedHeightDip;
         }
         else
         {
             MaxHeight = double.PositiveInfinity;
-            MinHeight = MinExpandedHeightDip;
             Height = Math.Max(_note.ExpandedHeight, MinExpandedHeightDip);
+            MinHeight = MinExpandedHeightDip;
+            KeepExpandedNoteOnScreen();
         }
 
         _note.Height = Height;
         ApplyCollapsedVisibility();
         _manager.SaveNoteWindowState(_note, notifyCatalog: false);
+    }
+
+    /// <summary>
+    /// A note dragged near the bottom edge while collapsed would unfold off-screen, so it is moved up
+    /// just enough to fit. A note that has not moved since it was collapsed keeps its exact position.
+    /// </summary>
+    private void KeepExpandedNoteOnScreen()
+    {
+        if (_collapsedAtTop is { } collapsedTop && Math.Abs(collapsedTop - Top) < 0.5)
+        {
+            return;
+        }
+
+        var safeRect = MonitorBoundsHelper.EnsureVisibleOnMonitor(this, Left, Top, Width, Height);
+        if (safeRect.Top < Top)
+        {
+            Top = safeRect.Top;
+        }
     }
 
     private void ApplyCollapsedVisibility()
@@ -1151,7 +1212,7 @@ public partial class StickyNoteWindow : Window
         if (!string.IsNullOrWhiteSpace(trimmed))
         {
             _note.Title = trimmed.Length > 64 ? trimmed[..64] : trimmed;
-            TitleText.Text = _note.Title;
+            SetDisplayTitle(_note.Title);
             _customTitleLocked = true;
             _manager.SaveNoteContent(_note);
         }
@@ -1413,6 +1474,13 @@ public partial class StickyNoteWindow : Window
 
     private void UpdateGeometrySnapshot()
     {
+        // While a window is minimized or being restored, Windows reports the size of its iconic
+        // placeholder (199x34). Keep the last real geometry instead of saving that.
+        if (WindowState != WindowState.Normal)
+        {
+            return;
+        }
+
         _note.X = Left;
         _note.Y = Top;
         _note.Width = Width;
@@ -1432,6 +1500,7 @@ public partial class StickyNoteWindow : Window
         }
 
         _geometryDirty = false;
+        UpdateGeometrySnapshot(); // The size seen by the last event may be the one from the middle of a restore.
         CaptureVirtualDesktop(saveIfChanged: false);
         _manager.SaveNoteWindowState(_note, notifyCatalog: false);
     }

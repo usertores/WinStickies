@@ -147,6 +147,7 @@ Everything is configurable through a crisp, `PerMonitorV2` DPI-aware Fluent sett
 ### Prerequisites
 - **Windows 11** (64-bit)
 - **[.NET 10 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/10.0)**
+- **[.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)** and **[Node.js 20+](https://nodejs.org/)** to build from source (both options below)
 - **Microsoft Edge WebView2 Runtime** *(pre-installed on Windows 11)*
 
 ### Option 1: Install as a standard Windows 11 app (Recommended)
@@ -164,7 +165,7 @@ This builds `Release (win-x64)`, installs `WinStickies.exe` to `%LocalAppData%\P
 ### Option 2: Run directly from source (Developers)
 
 ```powershell
-# Optional: only needed if you modify the TipTap editor in src/editor-web
+# Required on a fresh clone, and whenever you modify the TipTap editor in src/editor-web
 cd src\editor-web
 npm install
 npm run build

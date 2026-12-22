@@ -1,5 +1,5 @@
 import './styles.css';
-import { Editor } from '@tiptap/core';
+import { Editor, Extension, InputRule } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
 import Image from '@tiptap/extension-image';
 import Link from '@tiptap/extension-link';
@@ -52,7 +52,7 @@ declare global {
         addEventListener(type: 'message', listener: (ev: { data: HostMessage }) => void): void;
       };
     };
-    flushEditor?: () => string;
+    flushEditor?: (expectedNoteId?: string) => string | null;
     getLinkContext?: () => LinkContext;
   }
 }
@@ -388,9 +388,75 @@ const ResizableImage = Image.extend({
   },
 });
 
+// Markdown reads "- a" followed by "- [ ] b" as a single list, and tiptap-markdown then tags all of
+// it as a task list. A task list cannot start with a plain bullet, so ProseMirror would add an empty
+// checkbox every time the note is opened. Split those lists into plain and task runs instead.
+const SplitMixedLists = Extension.create({
+  name: 'splitMixedLists',
+  addStorage() {
+    return {
+      markdown: {
+        parse: {
+          updateDOM(element: HTMLElement) {
+            element.querySelectorAll('ul.contains-task-list').forEach((list) => {
+              const isTask = (item: Element) => item.classList.contains('task-list-item');
+              const items = Array.from(list.children);
+              if (items.every(isTask)) return;
+
+              let run: Element | null = null;
+              let runIsTask = false;
+              for (const item of items) {
+                if (!run || runIsTask !== isTask(item)) {
+                  runIsTask = isTask(item);
+                  run = list.cloneNode(false) as Element;
+                  if (!runIsTask) {
+                    run.classList.remove('contains-task-list');
+                    run.removeAttribute('data-type');
+                  }
+                  list.before(run);
+                }
+                run.append(item);
+              }
+              list.remove();
+            });
+          },
+        },
+      },
+    };
+  },
+});
+
+// Typing "- [ ] " first turns "- " into a bullet item, where the stock "[ ] " rule cannot wrap the
+// paragraph. This rule converts that bullet (or numbered) item into a task item. Inside an existing
+// task item, retyping the prefix out of habit is simply absorbed.
+const MarkdownTaskItem = TaskItem.extend({
+  addInputRules() {
+    return [
+      new InputRule({
+        find: /^\s*(?:[-*+]\s+)?\[([ xX])?\]\s$/,
+        handler: ({ state, range, match, chain }) => {
+          const $from = state.doc.resolve(range.from);
+          const itemType = $from.depth >= 2 && $from.index(-1) === 0 ? $from.node(-1).type.name : '';
+          if (itemType !== 'listItem' && itemType !== 'taskItem') {
+            return null;
+          }
+
+          const checked = match[1]?.toLowerCase() === 'x';
+          const edit = chain().deleteRange(range);
+          (itemType === 'listItem' ? edit.toggleTaskList() : edit)
+            .updateAttributes('taskItem', { checked })
+            .run();
+        },
+      }),
+      ...(this.parent?.() ?? []),
+    ];
+  },
+});
+
 let activeNoteId: string | null = null;
 let hasLoaded = false;
 let isDirty = false;
+let editedSinceLoad = false;
 let suppressUpdate = false;
 let debounceHandle: number | undefined;
 let selectionDebounceHandle: number | undefined;
@@ -470,7 +536,8 @@ const editor = new Editor({
       allowBase64: true,
     }),
     TaskList,
-    TaskItem.configure({ nested: true }),
+    SplitMixedLists,
+    MarkdownTaskItem.configure({ nested: true }),
     Placeholder.configure({
       placeholder:
         document.documentElement.dataset.compact === 'true'
@@ -526,6 +593,7 @@ const editor = new Editor({
   onUpdate: () => {
     if (suppressUpdate) return;
     isDirty = true;
+    editedSinceLoad = true;
     window.clearTimeout(debounceHandle);
     debounceHandle = window.setTimeout(() => {
       flushContent();
@@ -539,25 +607,30 @@ const editor = new Editor({
   },
 });
 
-const flushContent = (force = false): string => {
+const flushContent = () => {
   window.clearTimeout(debounceHandle);
   debounceHandle = undefined;
 
   if (!isDirty || (!activeNoteId && !hasLoaded)) {
-    return force ? serializeMarkdown(editor) : '';
+    return;
   }
 
   isDirty = false;
-  const md = serializeMarkdown(editor);
   postToHost({
     type: 'contentChanged',
     noteId: activeNoteId,
-    markdown: md,
+    markdown: serializeMarkdown(editor),
   });
-  return md;
 };
 
-window.flushEditor = () => flushContent(true);
+// Returns null when the user has not edited the note or the editor still holds another one, so the
+// host never saves an unloaded, unrelated or merely re-serialized document.
+window.flushEditor = (expectedNoteId) => {
+  flushContent();
+  if (!hasLoaded || !editedSinceLoad) return null;
+  if (expectedNoteId && activeNoteId !== expectedNoteId) return null;
+  return serializeMarkdown(editor);
+};
 
 window.getLinkContext = () => {
   const attrs = editor.getAttributes('link') as { href?: string };
@@ -733,6 +806,7 @@ window.chrome?.webview?.addEventListener('message', (event) => {
       }
 
       isDirty = false;
+      editedSinceLoad = false;
 
       if (msg.focus) {
         editor.commands.focus('end');

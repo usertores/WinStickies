@@ -226,6 +226,49 @@ public sealed class NoteRepository
         return affected > 0;
     }
 
+    /// <summary>
+    /// Saves only title, text and typography, leaving geometry and window state untouched.
+    /// Returns <c>false</c>, without touching <c>updated_at_utc</c>, when nothing changed.
+    /// </summary>
+    public bool UpdateContentIfChanged(StickyNote note)
+    {
+        ArgumentNullException.ThrowIfNull(note);
+
+        var updatedAt = DateTime.UtcNow;
+
+        using var conn = _db.CreateConnection();
+        conn.Open();
+
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = """
+            UPDATE notes SET
+                title = $title,
+                content_markdown = $content,
+                font_family = $fontFamily,
+                font_size = $fontSize,
+                updated_at_utc = $updated
+            WHERE id = $id
+              AND (title <> $title
+                   OR content_markdown <> $content
+                   OR font_family <> $fontFamily
+                   OR font_size <> $fontSize);
+            """;
+        cmd.Parameters.AddWithValue("$id", note.Id);
+        cmd.Parameters.AddWithValue("$title", note.Title);
+        cmd.Parameters.AddWithValue("$content", note.ContentMarkdown);
+        cmd.Parameters.AddWithValue("$fontFamily", note.FontFamily);
+        cmd.Parameters.AddWithValue("$fontSize", note.FontSize);
+        cmd.Parameters.AddWithValue("$updated", updatedAt.ToString("O", CultureInfo.InvariantCulture));
+
+        if (cmd.ExecuteNonQuery() == 0)
+        {
+            return false;
+        }
+
+        note.UpdatedAtUtc = updatedAt;
+        return true;
+    }
+
     public bool UpdateColor(string noteId, string colorTheme)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(noteId);

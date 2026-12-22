@@ -803,7 +803,7 @@ public partial class HubWindow : Window
             try
             {
                 var scriptTask = InlineEditorWebView.CoreWebView2.ExecuteScriptAsync(
-                    "window.flushEditor ? window.flushEditor() : null");
+                    $"window.flushEditor ? window.flushEditor({JsonSerializer.Serialize(noteToFlush.Id)}) : null");
                 var completed = await Task.WhenAny(scriptTask, Task.Delay(250));
                 if (completed == scriptTask)
                 {
@@ -1015,7 +1015,7 @@ public partial class HubWindow : Window
                             _isSyncingInlineEdit = true;
                             try
                             {
-                                _manager.SaveNoteContent(_inlineNote);
+                                _manager.SyncFromInlineEditor(_inlineNote);
                             }
                             finally
                             {

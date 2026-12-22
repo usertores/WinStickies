@@ -2,7 +2,7 @@
 param(
     [string]$SourceDir = "",
     [string]$InstallDir = (Join-Path $env:LOCALAPPDATA "Programs\WinStickies"),
-    [string]$AppVersion = "1.0.0",
+    [string]$AppVersion = "1.0.1",
     [switch]$Launch
 )
 
@@ -14,6 +14,30 @@ if ([string]::IsNullOrWhiteSpace($SourceDir)) {
     $csproj = Join-Path $repoRoot "src\WinStickies.App\WinStickies.App.csproj"
     if (-not (Test-Path $csproj)) {
         throw "No se encontro $csproj. Especifica -SourceDir con una carpeta publicada."
+    }
+
+    # The compiled TipTap editor is not versioned: build it when missing or older than its sources,
+    # otherwise notes would open without an editor.
+    $editorIndex = Join-Path $repoRoot "src\WinStickies.App\Assets\editor\index.html"
+    $editorSource = Join-Path $repoRoot "src\editor-web"
+    $newestSource = Get-ChildItem -Path (Join-Path $editorSource "src"), (Join-Path $editorSource "index.html"), (Join-Path $editorSource "package-lock.json") -Recurse -File |
+        Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 1
+    if (-not (Test-Path $editorIndex) -or (Get-Item $editorIndex).LastWriteTimeUtc -lt $newestSource.LastWriteTimeUtc) {
+        if (-not (Get-Command npm.cmd -ErrorAction SilentlyContinue)) {
+            throw "Falta compilar el editor (src\editor-web) y no se encontro npm. Instala Node.js 20 o posterior y vuelve a ejecutar el instalador."
+        }
+
+        Write-Host "Compilando el editor (src\editor-web)..."
+        Push-Location $editorSource
+        try {
+            & npm.cmd ci --no-audit --no-fund
+            if ($LASTEXITCODE -ne 0) { throw "Error en npm ci (codigo $LASTEXITCODE)." }
+            & npm.cmd run build
+            if ($LASTEXITCODE -ne 0) { throw "Error al compilar el editor (codigo $LASTEXITCODE)." }
+        }
+        finally {
+            Pop-Location
+        }
     }
 
     Write-Host "Publicando WinStickies (Release win-x64)..."

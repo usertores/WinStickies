@@ -21,6 +21,12 @@ public sealed class SharedWebViewEnvironment
     public const string EditorHostName = "appassets.local";
     public const string AttachmentsHostName = "attachments.local";
 
+    // Both hosts are folder mappings, but Chromium still looks ".local" names up on the network first,
+    // which delays every note by about two seconds. The names are kept because notes store
+    // attachments.local URLs, so skip that lookup instead.
+    private const string BrowserArguments =
+        $"--host-resolver-rules=\"MAP {EditorHostName} ~NOTFOUND, MAP {AttachmentsHostName} ~NOTFOUND\"";
+
     private static readonly object HookSentinel = new();
 
     private readonly string _userDataFolder;
@@ -54,7 +60,8 @@ public sealed class SharedWebViewEnvironment
         {
             _environment ??= await CoreWebView2Environment.CreateAsync(
                 browserExecutableFolder: null,
-                userDataFolder: _userDataFolder);
+                userDataFolder: _userDataFolder,
+                options: new CoreWebView2EnvironmentOptions(BrowserArguments));
             return _environment;
         }
         finally
