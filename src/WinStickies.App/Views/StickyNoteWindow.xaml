@@ -284,26 +284,26 @@
                     Cursor="SizeAll">
                 <Border.ContextMenu>
                     <ContextMenu x:Name="NoteContextMenu" Opened="NoteContextMenu_Opened">
-                        <MenuItem Header="Lista de notas (Hub)" Click="OpenHubMenu_Click" />
-                        <MenuItem Header="Renombrar título" Click="RenameTitleMenu_Click" />
-                        <MenuItem Header="Pegar sin formato" Click="PastePlainTextMenu_Click" />
-                        <MenuItem Header="Insertar enlace…" Click="InsertLinkMenu_Click" />
-                        <MenuItem Header="Insertar imagen desde archivo…" Click="InsertImageMenu_Click" />
+                        <MenuItem Header="Notes list (Hub)" Click="OpenHubMenu_Click" />
+                        <MenuItem Header="Rename title" Click="RenameTitleMenu_Click" />
+                        <MenuItem Header="Paste as plain text" Click="PastePlainTextMenu_Click" />
+                        <MenuItem Header="Insert link…" Click="InsertLinkMenu_Click" />
+                        <MenuItem Header="Insert image from file…" Click="InsertImageMenu_Click" />
                         <Separator />
-                        <MenuItem x:Name="CollapseMenuItem" Header="Colapsar nota" Click="CollapseMenu_Click" />
-                        <MenuItem x:Name="AlwaysOnTopMenuItem" Header="Siempre visible" IsCheckable="True" Click="AlwaysOnTopMenu_Click" />
-                        <MenuItem Header="Opacidad">
-                            <MenuItem Header="100 %" Tag="1.0" Click="OpacityPresetMenu_Click" />
-                            <MenuItem Header="85 %" Tag="0.85" Click="OpacityPresetMenu_Click" />
-                            <MenuItem Header="70 %" Tag="0.70" Click="OpacityPresetMenu_Click" />
-                            <MenuItem Header="55 %" Tag="0.55" Click="OpacityPresetMenu_Click" />
+                        <MenuItem x:Name="CollapseMenuItem" Header="Collapse note" Click="CollapseMenu_Click" />
+                        <MenuItem x:Name="AlwaysOnTopMenuItem" Header="Always on top" IsCheckable="True" Click="AlwaysOnTopMenu_Click" />
+                        <MenuItem Header="Opacity">
+                            <MenuItem Header="100%" Tag="1.0" Click="OpacityPresetMenu_Click" />
+                            <MenuItem Header="85%" Tag="0.85" Click="OpacityPresetMenu_Click" />
+                            <MenuItem Header="70%" Tag="0.70" Click="OpacityPresetMenu_Click" />
+                            <MenuItem Header="55%" Tag="0.55" Click="OpacityPresetMenu_Click" />
                         </MenuItem>
                         <Separator />
-                        <MenuItem Header="Duplicar nota" Click="DuplicateNoteMenu_Click" />
-                        <MenuItem Header="Exportar (.md / .txt)…" Click="ExportNoteMenu_Click" />
-                        <MenuItem Header="Archivar nota" Click="ArchiveNoteMenu_Click" />
+                        <MenuItem Header="Duplicate note" Click="DuplicateNoteMenu_Click" />
+                        <MenuItem Header="Export (.md / .txt)…" Click="ExportNoteMenu_Click" />
+                        <MenuItem Header="Archive note" Click="ArchiveNoteMenu_Click" />
                         <Separator />
-                        <MenuItem Header="Eliminar nota" Tag="Danger" Click="DeleteNoteMenu_Click" />
+                        <MenuItem Header="Delete note" Tag="Danger" Click="DeleteNoteMenu_Click" />
                     </ContextMenu>
                 </Border.ContextMenu>
 
@@ -319,7 +319,7 @@
                             Grid.Column="0"
                             Style="{StaticResource NoteTitleBarButtonStyle}"
                             Width="28" Height="26"
-                            ToolTip="Nueva nota"
+                            ToolTip="New note"
                             Click="NewNoteButton_Click">
                         <Path Data="M5.5,0.5 V10.5 M0.5,5.5 H10.5"
                               Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
@@ -333,7 +333,7 @@
                     <!-- Center: Subtle note title + inline rename TextBox -->
                     <Grid Grid.Column="1" Margin="6,0" VerticalAlignment="Center">
                         <TextBlock x:Name="TitleText"
-                                   Text="Nueva nota"
+                                   Text="New note"
                                    VerticalAlignment="Center"
                                    HorizontalAlignment="Center"
                                    TextTrimming="CharacterEllipsis"
@@ -360,7 +360,7 @@
                         <Button x:Name="LinkContextButton"
                                 Style="{StaticResource NoteTitleBarButtonStyle}"
                                 Width="26" Height="26"
-                                ToolTip="Vincular con la aplicación activa"
+                                ToolTip="Link to active app"
                                 Click="LinkContextButton_Click">
                             <Grid Width="14" Height="14">
                                 <Path Data="M5.5,8.5 L8.5,5.5 M4.2,6.2 L2.8,7.6 A2.5,2.5 0 0 0 6.3,11.1 L7.7,9.7 M9.8,7.8 L11.2,6.4 A2.5,2.5 0 0 0 7.7,2.9 L6.3,4.3"
@@ -382,7 +382,7 @@
                         <Button x:Name="PinButton"
                                 Style="{StaticResource NoteTitleBarButtonStyle}"
                                 Width="26" Height="26"
-                                ToolTip="Mantener siempre visible (Always on Top)"
+                                ToolTip="Keep always on top"
                                 Opacity="0.45"
                                 Click="PinButton_Click">
                             <Path Data="M3.5,1.5 H9.5 L8.5,5.5 L10.5,7.5 H2.5 L4.5,5.5 Z M6.5,7.5 V11.5"
@@ -399,7 +399,7 @@
                         <Button x:Name="MoreMenuButton"
                                 Style="{StaticResource NoteTitleBarButtonStyle}"
                                 Width="26" Height="26"
-                                ToolTip="Color y opciones de la nota"
+                                ToolTip="Note color &amp; options"
                                 Click="MoreMenuButton_Click">
                             <Path Data="M1,6 A1,1 0 1 0 3,6 A1,1 0 1 0 1,6 M6,6 A1,1 0 1 0 8,6 A1,1 0 1 0 6,6 M11,6 A1,1 0 1 0 13,6 A1,1 0 1 0 11,6"
                                   Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
@@ -457,7 +457,7 @@
                                                           Width="12" Height="12"
                                                           Stretch="Uniform"
                                                           Margin="0,0,9,0" />
-                                                    <TextBlock Text="Lista de notas" VerticalAlignment="Center" />
+                                                    <TextBlock Text="Notes list" VerticalAlignment="Center" />
                                                 </StackPanel>
                                             </Button>
 
@@ -472,7 +472,7 @@
                                                           Width="12" Height="12"
                                                           Stretch="Uniform"
                                                           Margin="0,0,9,0" />
-                                                    <TextBlock Text="Renombrar título" VerticalAlignment="Center" />
+                                                    <TextBlock Text="Rename title" VerticalAlignment="Center" />
                                                 </StackPanel>
                                             </Button>
 
@@ -489,7 +489,7 @@
                                                           Width="12" Height="12"
                                                           Stretch="Uniform"
                                                           Margin="0,0,9,0" />
-                                                    <TextBlock x:Name="PopupCollapseLabel" Text="Colapsar nota" VerticalAlignment="Center" />
+                                                    <TextBlock x:Name="PopupCollapseLabel" Text="Collapse note" VerticalAlignment="Center" />
                                                 </StackPanel>
                                             </Button>
 
@@ -502,7 +502,7 @@
                                                                FontSize="11"
                                                                Width="14"
                                                                Margin="0,0,7,0" />
-                                                    <TextBlock Text="Tipografía y formato avanzado" VerticalAlignment="Center" />
+                                                    <TextBlock Text="Typography &amp; advanced formatting" VerticalAlignment="Center" />
                                                 </StackPanel>
                                             </Button>
 
@@ -516,7 +516,7 @@
                                                 </Grid.ColumnDefinitions>
                                                 <TextBlock x:Name="PopupOpacityTitle"
                                                            Grid.Column="0"
-                                                           Text="Opacidad"
+                                                           Text="Opacity"
                                                            FontSize="11"
                                                            Foreground="#6B7280"
                                                            VerticalAlignment="Center"
@@ -534,19 +534,19 @@
                                             <Button Style="{StaticResource FluentFlyoutItemButtonStyle}"
                                                     Foreground="{Binding Foreground, ElementName=MoreMenuHeaderDummy}"
                                                     Click="DuplicateFromPopup_Click">
-                                                <TextBlock Text="Duplicar nota" Margin="21,0,0,0" VerticalAlignment="Center" />
+                                                <TextBlock Text="Duplicate note" Margin="21,0,0,0" VerticalAlignment="Center" />
                                             </Button>
 
                                             <Button Style="{StaticResource FluentFlyoutItemButtonStyle}"
                                                     Foreground="{Binding Foreground, ElementName=MoreMenuHeaderDummy}"
                                                     Click="ExportFromPopup_Click">
-                                                <TextBlock Text="Exportar (.md / .txt)…" Margin="21,0,0,0" VerticalAlignment="Center" />
+                                                <TextBlock Text="Export (.md / .txt)…" Margin="21,0,0,0" VerticalAlignment="Center" />
                                             </Button>
 
                                             <Button Style="{StaticResource FluentFlyoutItemButtonStyle}"
                                                     Foreground="{Binding Foreground, ElementName=MoreMenuHeaderDummy}"
                                                     Click="ArchiveFromPopup_Click">
-                                                <TextBlock Text="Archivar nota" Margin="21,0,0,0" VerticalAlignment="Center" />
+                                                <TextBlock Text="Archive note" Margin="21,0,0,0" VerticalAlignment="Center" />
                                             </Button>
 
                                             <Border x:Name="PopupDivider3" Height="1" Background="#E5E7EB" Margin="4,4" />
@@ -564,7 +564,7 @@
                                                           Width="12" Height="12"
                                                           Stretch="Uniform"
                                                           Margin="0,0,9,0" />
-                                                    <TextBlock Text="Eliminar nota" VerticalAlignment="Center" />
+                                                    <TextBlock Text="Delete note" VerticalAlignment="Center" />
                                                 </StackPanel>
                                             </Button>
                                         </StackPanel>
@@ -580,7 +580,7 @@
                         <Button x:Name="MinimizeButton"
                                 Style="{StaticResource NoteTitleBarButtonStyle}"
                                 Width="26" Height="26"
-                                ToolTip="Minimizar nota"
+                                ToolTip="Minimize note"
                                 Click="MinimizeButton_Click">
                             <Path Data="M0.5,5.5 H10.5"
                                   Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
@@ -594,7 +594,7 @@
                         <Button x:Name="CloseButton"
                                 Style="{StaticResource NoteTitleBarButtonStyle}"
                                 Width="26" Height="26"
-                                ToolTip="Ocultar nota (permanece guardada en la lista)"
+                                ToolTip="Hide note (remains saved in list)"
                                 Click="CloseButton_Click">
                             <Path Data="M1,1 L10,10 M10,1 L1,10"
                                   Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
@@ -664,7 +664,7 @@
                             <Button x:Name="RemoveSourceButton"
                                     Style="{StaticResource SourceRemoveButtonStyle}"
                                     Margin="4,0,0,0"
-                                    ToolTip="Quitar fuente"
+                                    ToolTip="Remove source"
                                     Click="RemoveSourceButton_Click">
                                 <Path Data="M2.5,2.5 L7.5,7.5 M7.5,2.5 L2.5,7.5"
                                       Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
@@ -703,7 +703,7 @@
                         <Button x:Name="BottomBoldButton"
                                 Style="{StaticResource NoteBottomBarButtonStyle}"
                                 Content="B" FontWeight="Bold"
-                                ToolTip="Negrita (Ctrl+B)"
+                                ToolTip="Bold (Ctrl+B)"
                                 Tag="bold"
                                 Click="BottomFormatButton_Click" />
                         <Button x:Name="BottomItalicButton"
@@ -711,19 +711,19 @@
                                 Content="I"
                                 FontFamily="Georgia, Segoe UI"
                                 FontStyle="Italic"
-                                ToolTip="Cursiva (Ctrl+I)"
+                                ToolTip="Italic (Ctrl+I)"
                                 Tag="italic"
                                 Click="BottomFormatButton_Click" />
                         <Button x:Name="BottomUnderlineButton"
                                 Style="{StaticResource NoteBottomBarButtonStyle}"
-                                ToolTip="Subrayado (Ctrl+U)"
+                                ToolTip="Underline (Ctrl+U)"
                                 Tag="underline"
                                 Click="BottomFormatButton_Click">
                             <TextBlock Text="U" TextDecorations="Underline" />
                         </Button>
                         <Button x:Name="BottomStrikeButton"
                                 Style="{StaticResource NoteBottomBarButtonStyle}"
-                                ToolTip="Tachado"
+                                ToolTip="Strikethrough"
                                 Tag="strike"
                                 Click="BottomFormatButton_Click">
                             <TextBlock Text="S" TextDecorations="Strikethrough" />
@@ -731,7 +731,7 @@
 
                         <Button x:Name="BottomBulletButton"
                                 Style="{StaticResource NoteBottomBarButtonStyle}"
-                                ToolTip="Lista con viñetas"
+                                ToolTip="Bulleted list"
                                 Tag="bulletList"
                                 Click="BottomFormatButton_Click">
                             <Grid Width="14" Height="12">
@@ -764,7 +764,7 @@
 
                         <Button x:Name="BottomImageButton"
                                 Style="{StaticResource NoteBottomBarButtonStyle}"
-                                ToolTip="Insertar imagen"
+                                ToolTip="Insert image"
                                 Click="InsertImageMenu_Click">
                             <Path Data="M2.5,1.5 H11.5 A1,1 0 0 1 12.5,2.5 V9.5 A1,1 0 0 1 11.5,10.5 H2.5 A1,1 0 0 1 1.5,9.5 V2.5 A1,1 0 0 1 2.5,1.5 Z M2,9 L5,6 L7.5,8.5 L9.5,6.5 L12,9 M9,4 A0.6,0.6 0 1 1 8.99,4"
                                   Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
@@ -778,7 +778,7 @@
 
                         <Button x:Name="BottomLinkButton"
                                 Style="{StaticResource NoteBottomBarButtonStyle}"
-                                ToolTip="Insertar enlace"
+                                ToolTip="Insert link"
                                 Click="InsertLinkMenu_Click">
                             <Path Data="M5,8 L8,5 M3.8,5.8 L2.5,7.1 A2.4,2.4 0 0 0 5.9,10.5 L7.2,9.2 M9.2,7.2 L10.5,5.9 A2.4,2.4 0 0 0 7.1,2.5 L5.8,3.8"
                                   Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
@@ -795,7 +795,7 @@
                             Grid.Column="1"
                             Style="{StaticResource NoteBottomBarButtonStyle}"
                             Width="30"
-                            ToolTip="Más formato, tipografía y opacidad"
+                            ToolTip="More formatting, typography &amp; opacity"
                             Click="FormatToggleButton_Click">
                         <TextBlock Text="Aa"
                                    FontFamily="Segoe UI Variable Text, Segoe UI"

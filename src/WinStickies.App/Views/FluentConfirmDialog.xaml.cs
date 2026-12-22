@@ -140,8 +140,8 @@ public partial class FluentConfirmDialog : Window
         Window? owner,
         string title,
         string message,
-        string confirmText = "Eliminar",
-        string cancelText = "Cancelar",
+        string confirmText = "Delete",
+        string cancelText = "Cancel",
         bool isDanger = true,
         bool isDark = false)
     {
@@ -180,8 +180,8 @@ public partial class FluentConfirmDialog : Window
         Window? owner,
         string title,
         string message,
-        string confirmText = "Eliminar",
-        string cancelText = "Cancelar",
+        string confirmText = "Delete",
+        string cancelText = "Cancel",
         bool isDanger = true,
         bool isDark = false)
     {

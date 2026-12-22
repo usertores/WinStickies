@@ -117,7 +117,7 @@ public sealed class ContextMatcherTests
         Assert.DoesNotContain("**", preview);
         Assert.Contains("Leche y pan", preview);
         Assert.Contains("Visitar GitHub", preview);
-        Assert.Contains("[Imagen]", preview);
+        Assert.Contains("[Image]", preview);
     }
 
     [Theory]

@@ -3,7 +3,7 @@ namespace WinStickies.Core.Models;
 public sealed class StickyNote
 {
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
-    public string Title { get; set; } = "Nueva nota";
+    public string Title { get; set; } = "New note";
     public string ContentMarkdown { get; set; } = string.Empty;
     public string ColorTheme { get; set; } = "yellow";
 

@@ -279,7 +279,7 @@ const ResizableImage = Image.extend({
 
       const handle = document.createElement('span');
       handle.className = 'image-resize-handle';
-      handle.title = 'Arrastra para redimensionar';
+      handle.title = 'Drag to resize';
 
       const toolbar = document.createElement('div');
       toolbar.className = 'image-size-toolbar';
@@ -541,8 +541,8 @@ const editor = new Editor({
     Placeholder.configure({
       placeholder:
         document.documentElement.dataset.compact === 'true'
-          ? 'Escribe algo para recordar…'
-          : 'Escribe una nota… soporta Markdown, listas, enlaces e imágenes',
+          ? 'Write something to remember…'
+          : 'Write a note… supports Markdown, lists, links, and images',
     }),
     Markdown.configure({
       html: true,

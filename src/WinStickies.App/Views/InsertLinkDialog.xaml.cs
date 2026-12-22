@@ -27,8 +27,8 @@ public partial class InsertLinkDialog : Window
 
         if (_hasExistingLink)
         {
-            Title = "Editar enlace";
-            DialogTitleText.Text = "Editar enlace";
+            Title = "Edit link";
+            DialogTitleText.Text = "Edit link";
             RemoveLinkButton.Visibility = Visibility.Visible;
         }
 
@@ -90,7 +90,7 @@ public partial class InsertLinkDialog : Window
         if (!TryNormalizeUrl(rawUrl, out var normalizedUrl))
         {
             UrlTextBox.Tag = "Invalid";
-            ErrorText.Text = "Introduce una URL válida (por ejemplo, https://ejemplo.com).";
+            ErrorText.Text = "Enter a valid URL (for example, https://example.com).";
             ErrorText.Visibility = Visibility.Visible;
             UrlTextBox.Focus();
             UrlTextBox.SelectAll();

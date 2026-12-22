@@ -296,15 +296,15 @@ public partial class App : System.Windows.Application
         _registeredHotkeyIds.Clear();
         _failedHotkeys.Clear();
 
-        TryRegisterHotkey("Nueva nota", settings.HotkeyNewNote, () =>
+        TryRegisterHotkey("New note", settings.HotkeyNewNote, () =>
             Dispatcher.Invoke(() => _windowManager.CreateNewNote()));
-        TryRegisterHotkey("Mostrar u ocultar Hub", settings.HotkeyToggleHub, () =>
+        TryRegisterHotkey("Show or hide Hub", settings.HotkeyToggleHub, () =>
             Dispatcher.Invoke(() => _hubWindow.ToggleVisibility()));
-        TryRegisterHotkey("Traer todas al frente", settings.HotkeyBringAllToFront, () =>
+        TryRegisterHotkey("Bring all notes to front", settings.HotkeyBringAllToFront, () =>
             Dispatcher.Invoke(() => _windowManager.BringAllOpenNotesToFront()));
-        TryRegisterHotkey("Nueva nota contextual", settings.HotkeyNewContextNote, () =>
+        TryRegisterHotkey("New contextual note", settings.HotkeyNewContextNote, () =>
             Dispatcher.Invoke(() => _windowManager.CreateNoteLinkedToCurrentContext()));
-        TryRegisterHotkey("Colapsar o expandir nota activa", settings.HotkeyToggleCollapseActive, () =>
+        TryRegisterHotkey("Collapse or expand active note", settings.HotkeyToggleCollapseActive, () =>
             Dispatcher.Invoke(() => _windowManager.ToggleCollapseActiveNote()));
     }
 

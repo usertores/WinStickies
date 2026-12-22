@@ -585,4 +585,24 @@ public sealed class PersistenceTests : IDisposable
         Assert.False(_notes.UpdateGeometryAndWindowState(staleCopy));
         Assert.Null(_notes.GetById(note.Id));
     }
+
+    [Fact]
+    public void NewNoteDefaults_UseEnglishTitleInModelAndDatabaseSchema()
+    {
+        var model = new StickyNote();
+        Assert.Equal("New note", model.Title);
+
+        using var conn = _db.CreateConnection();
+        conn.Open();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = """
+            INSERT INTO notes (id, created_at_utc, updated_at_utc)
+            VALUES ('default-title-check', '2026-01-01T00:00:00.0000000Z', '2026-01-01T00:00:00.0000000Z');
+            """;
+        cmd.ExecuteNonQuery();
+
+        var loaded = _notes.GetById("default-title-check");
+        Assert.NotNull(loaded);
+        Assert.Equal("New note", loaded.Title);
+    }
 }

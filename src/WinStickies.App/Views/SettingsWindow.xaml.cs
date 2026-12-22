@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -16,6 +18,8 @@ namespace WinStickies.App.Views;
 /// </summary>
 public partial class SettingsWindow : Window
 {
+    private const string PrivacyPolicyUrl = "https://winstickies.pages.dev/privacy";
+
     private readonly AppSettingsService _settingsService;
     private readonly bool _isReady;
 
@@ -26,6 +30,7 @@ public partial class SettingsWindow : Window
         _settingsService = settingsService ?? throw new ArgumentNullException(nameof(settingsService));
         InitializeComponent();
 
+        AppVersionText.Text = GetAppVersionLabel();
         LoadSettingsIntoControls(_settingsService.Load());
         SetFailedHotkeys(failedHotkeys);
         ApplyThemeResources(ResolveSelectedDarkTheme());
@@ -59,8 +64,8 @@ public partial class SettingsWindow : Window
 
         var list = string.Join(", ", failedHotkeys);
         HotkeyWarningText.Text = failedHotkeys.Count == 1
-            ? $"No se pudo registrar el atajo {list} porque ya está en uso por otra aplicación."
-            : $"No se pudieron registrar los siguientes atajos porque ya están en uso por otra aplicación: {list}.";
+            ? $"Could not register the shortcut {list} because it is already in use by another app."
+            : $"Could not register the following shortcuts because they are already in use by another app: {list}.";
         HotkeyWarningBanner.Visibility = Visibility.Visible;
     }
 
@@ -235,11 +240,11 @@ public partial class SettingsWindow : Window
     {
         var fields = new (WpfTextBox Box, string Label)[]
         {
-            (HotkeyNewNoteBox, "Nueva nota"),
-            (HotkeyToggleHubBox, "Mostrar u ocultar Hub"),
-            (HotkeyBringAllToFrontBox, "Traer todas al frente"),
-            (HotkeyNewContextNoteBox, "Nueva nota contextual"),
-            (HotkeyToggleCollapseActiveBox, "Colapsar o expandir nota activa")
+            (HotkeyNewNoteBox, "New note"),
+            (HotkeyToggleHubBox, "Show or hide Hub"),
+            (HotkeyBringAllToFrontBox, "Bring all notes to front"),
+            (HotkeyNewContextNoteBox, "New contextual note"),
+            (HotkeyToggleCollapseActiveBox, "Collapse or expand active note")
         };
 
         var errors = new List<string>();
@@ -251,7 +256,7 @@ public partial class SettingsWindow : Window
             if (!AppSettings.TryParseHotkey(box.Text, out var modifiers, out var vk))
             {
                 box.Tag = "Invalid";
-                errors.Add($"«{label}»: formato de atajo no válido.");
+                errors.Add($"\"{label}\": invalid shortcut format.");
                 continue;
             }
 
@@ -259,7 +264,7 @@ public partial class SettingsWindow : Window
             {
                 box.Tag = "Invalid";
                 conflict.Box.Tag = "Invalid";
-                errors.Add($"«{label}» y «{conflict.Label}» usan el mismo atajo.");
+                errors.Add($"\"{label}\" and \"{conflict.Label}\" use the same shortcut.");
             }
             else
             {
@@ -330,6 +335,47 @@ public partial class SettingsWindow : Window
         HotkeyNewContextNoteBox.Text = AppSettings.DefaultHotkeyNewContextNote;
         HotkeyToggleCollapseActiveBox.Text = AppSettings.DefaultHotkeyToggleCollapseActive;
         ValidateHotkeys();
+    }
+
+    private void PrivacyPolicyButton_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(PrivacyPolicyUrl)
+            {
+                UseShellExecute = true
+            });
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"[SettingsWindow] Failed to open Privacy Policy URL: {ex.Message}");
+        }
+    }
+
+    private static string GetAppVersionLabel()
+    {
+        var assembly = typeof(SettingsWindow).Assembly;
+        var informational = assembly
+            .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?
+            .InformationalVersion;
+
+        if (!string.IsNullOrWhiteSpace(informational))
+        {
+            var plusIdx = informational.IndexOf('+');
+            var clean = (plusIdx >= 0 ? informational[..plusIdx] : informational).Trim();
+            if (!string.IsNullOrWhiteSpace(clean))
+            {
+                return $"WinStickies v{clean}";
+            }
+        }
+
+        var version = assembly.GetName().Version;
+        if (version is not null)
+        {
+            return $"WinStickies v{version.Major}.{version.Minor}.{Math.Max(0, version.Build)}";
+        }
+
+        return "WinStickies";
     }
 
     private void CancelButton_Click(object sender, RoutedEventArgs e) =>

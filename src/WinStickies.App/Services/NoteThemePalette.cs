@@ -27,12 +27,12 @@ public static class NoteThemePalette
     // Body hex values stay synchronized with html[data-theme="..."] in src/editor-web/src/styles.css.
     public static readonly IReadOnlyList<NoteThemeColors> All =
     [
-        Make("yellow", "Amarillo", "#FFF2AB", "#FFF7D1", "#FFE66D", "#EEDB85", "#D8BA2E", "#242117", "#635B3A", "#F7E89C", "#FFE66D", isDark: false),
-        Make("green",  "Verde",    "#CBF1C4", "#E4F9E0", "#A1EF9B", "#B5E0AE", "#6EC968", "#162618", "#436146", "#C5EDC0", "#A1EF9B", isDark: false),
-        Make("pink",   "Rosa",     "#FFCCE5", "#FFE4F1", "#FFBBDD", "#EEB6D2", "#E086B4", "#2B1620", "#6E485B", "#FAC6DE", "#FFBBDD", isDark: false),
-        Make("purple", "Morado",   "#E7CFFF", "#F2E6FF", "#D8AEFF", "#D4B9F0", "#AE78E8", "#221830", "#5C4978", "#E2C8FC", "#D8AEFF", isDark: false),
-        Make("blue",   "Azul",     "#CDE9FF", "#E2F1FF", "#9EDFFF", "#B3D5EE", "#62B5EA", "#15222E", "#445E75", "#C4E3FC", "#9EDFFF", isDark: false),
-        Make("gray",   "Grafito",  "#444444", "#333333", "#696969", "#4C4C4C", "#737373", "#F5F5F5", "#BDBDBD", "#4A4A4A", "#696969", isDark: true)
+        Make("yellow", "Yellow",   "#FFF2AB", "#FFF7D1", "#FFE66D", "#EEDB85", "#D8BA2E", "#242117", "#635B3A", "#F7E89C", "#FFE66D", isDark: false),
+        Make("green",  "Green",    "#CBF1C4", "#E4F9E0", "#A1EF9B", "#B5E0AE", "#6EC968", "#162618", "#436146", "#C5EDC0", "#A1EF9B", isDark: false),
+        Make("pink",   "Pink",     "#FFCCE5", "#FFE4F1", "#FFBBDD", "#EEB6D2", "#E086B4", "#2B1620", "#6E485B", "#FAC6DE", "#FFBBDD", isDark: false),
+        Make("purple", "Purple",   "#E7CFFF", "#F2E6FF", "#D8AEFF", "#D4B9F0", "#AE78E8", "#221830", "#5C4978", "#E2C8FC", "#D8AEFF", isDark: false),
+        Make("blue",   "Blue",     "#CDE9FF", "#E2F1FF", "#9EDFFF", "#B3D5EE", "#62B5EA", "#15222E", "#445E75", "#C4E3FC", "#9EDFFF", isDark: false),
+        Make("gray",   "Charcoal", "#444444", "#333333", "#696969", "#4C4C4C", "#737373", "#F5F5F5", "#BDBDBD", "#4A4A4A", "#696969", isDark: true)
     ];
 
     public static readonly IReadOnlyList<string> Keys = All.Select(t => t.Key).ToArray();

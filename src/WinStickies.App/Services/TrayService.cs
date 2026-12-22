@@ -8,7 +8,7 @@ namespace WinStickies.App.Services;
 public sealed class TrayService : IDisposable
 {
     private const int MaxNotifyIconTextLength = 63;
-    private const string DefaultTooltip = "WinStickies — Notas adhesivas nativas";
+    private const string DefaultTooltip = "WinStickies — Native sticky notes";
 
     private readonly WinForms.NotifyIcon _notifyIcon;
     private readonly WinForms.ContextMenuStrip _menu;
@@ -26,11 +26,11 @@ public sealed class TrayService : IDisposable
     public TrayService()
     {
         _menu = new WinForms.ContextMenuStrip();
-        _menu.Items.Add("Nueva nota adhesiva", null, (_, _) => NewNoteRequested?.Invoke(this, EventArgs.Empty));
-        _menu.Items.Add("Mostrar / Ocultar Hub", null, (_, _) => ToggleHubRequested?.Invoke(this, EventArgs.Empty));
+        _menu.Items.Add("New sticky note", null, (_, _) => NewNoteRequested?.Invoke(this, EventArgs.Empty));
+        _menu.Items.Add("Show / Hide Hub", null, (_, _) => ToggleHubRequested?.Invoke(this, EventArgs.Empty));
         _menu.Items.Add(new WinForms.ToolStripSeparator());
 
-        _pauseContextItem = new WinForms.ToolStripMenuItem("Pausar detección contextual")
+        _pauseContextItem = new WinForms.ToolStripMenuItem("Pause context detection")
         {
             CheckOnClick = true
         };
@@ -43,7 +43,7 @@ public sealed class TrayService : IDisposable
 
             if (_pauseContextItem.Checked)
             {
-                SetTooltipSafe("WinStickies · Detección contextual en pausa");
+                SetTooltipSafe("WinStickies · Context detection paused");
             }
             else
             {
@@ -54,9 +54,9 @@ public sealed class TrayService : IDisposable
         };
         _menu.Items.Add(_pauseContextItem);
 
-        _menu.Items.Add("Ajustes…", null, (_, _) => SettingsRequested?.Invoke(this, EventArgs.Empty));
+        _menu.Items.Add("Settings…", null, (_, _) => SettingsRequested?.Invoke(this, EventArgs.Empty));
         _menu.Items.Add(new WinForms.ToolStripSeparator());
-        _menu.Items.Add("Salir de WinStickies", null, (_, _) => ExitRequested?.Invoke(this, EventArgs.Empty));
+        _menu.Items.Add("Exit WinStickies", null, (_, _) => ExitRequested?.Invoke(this, EventArgs.Empty));
 
         _icon = LoadAppIcon();
 
@@ -96,7 +96,7 @@ public sealed class TrayService : IDisposable
             _suppressPauseEvent = false;
         }
 
-        SetTooltipSafe(paused ? "WinStickies · Detección contextual en pausa" : DefaultTooltip);
+        SetTooltipSafe(paused ? "WinStickies · Context detection paused" : DefaultTooltip);
     }
 
     public void UpdateContextIndicator(int suggestedCount, string? contextLabel)
@@ -108,7 +108,7 @@ public sealed class TrayService : IDisposable
 
         if (_pauseContextItem.Checked)
         {
-            SetTooltipSafe("WinStickies · Detección contextual en pausa");
+            SetTooltipSafe("WinStickies · Context detection paused");
             return;
         }
 
@@ -118,13 +118,13 @@ public sealed class TrayService : IDisposable
             return;
         }
 
-        var noun = suggestedCount == 1 ? "nota" : "notas";
+        var noun = suggestedCount == 1 ? "note" : "notes";
         var cleanedLabel = contextLabel?.Trim();
         var rawText = !string.IsNullOrWhiteSpace(cleanedLabel)
-            ? $"WinStickies · {suggestedCount} {noun} para {cleanedLabel}"
+            ? $"WinStickies · {suggestedCount} {noun} for {cleanedLabel}"
             : suggestedCount == 1
-                ? "WinStickies · 1 nota sugerida"
-                : $"WinStickies · {suggestedCount} notas sugeridas";
+                ? "WinStickies · 1 suggested note"
+                : $"WinStickies · {suggestedCount} suggested notes";
 
         SetTooltipSafe(rawText);
     }

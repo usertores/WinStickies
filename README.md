@@ -13,17 +13,21 @@
   <img src="https://img.shields.io/badge/.NET%2010-512BD4?style=flat-square&logo=dotnet&logoColor=white" alt=".NET 10" />
   <img src="https://img.shields.io/badge/WPF%20%2B%20Win32-0EA5E9?style=flat-square" alt="WPF + Win32" />
   <img src="https://img.shields.io/badge/SQLite%20WAL-Local--First-059669?style=flat-square&logo=sqlite&logoColor=white" alt="Local SQLite WAL" />
-  <img src="https://img.shields.io/badge/Tests-227%20passing-16A34A?style=flat-square" alt="227 unit tests passing" />
+  <img src="https://img.shields.io/badge/Tests-233%20passing-16A34A?style=flat-square" alt="233 unit tests passing" />
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue?style=flat-square" alt="MIT License" /></a>
+  <a href="https://winstickies.pages.dev"><img src="https://img.shields.io/badge/Website-winstickies.pages.dev-0078D4?style=flat-square" alt="WinStickies Website" /></a>
   <a href="https://github.com/usertores/WinStickies/stargazers"><img src="https://img.shields.io/github/stars/usertores/WinStickies?style=flat-square&color=F59E0B" alt="GitHub Stars" /></a>
 </p>
 
 <p>
+  <a href="https://winstickies.pages.dev">Website</a> •
   <a href="#-why-winstickies">Why WinStickies</a> •
   <a href="#-visual-tour">Screenshots</a> •
   <a href="#-keyboard-shortcuts">Shortcuts</a> •
   <a href="#-installation">Installation</a> •
   <a href="#-architecture">Architecture</a> •
-  <a href="#-privacy-first">Privacy</a>
+  <a href="#-privacy-first">Privacy</a> •
+  <a href="docs/PUBLISHING.md">Publishing</a>
 </p>
 
 <br />
@@ -73,7 +77,7 @@ Never lose track of *where* a note came from. WinStickies listens to foreground 
 
 - **Automatic 1-click capture:** create a note while working in VS Code, GitHub, Figma, or a local file, and WinStickies attaches a clean `Source: [icon] Title ×` pill with the app's native high-DPI icon.
 - **Jump back instantly:** click any `Source:` pill to focus the original window or reopen the linked URL/file.
-- **Contextual recall:** when you return to a linked app, document, or website, matching notes surface right at the top of the Hub under *"Tus notas de [App]"* (or via a subtle non-intrusive toast when the Hub is hidden).
+- **Contextual recall:** when you return to a linked app, document, or website, matching notes surface right at the top of the Hub under *"Your notes for [App]"* (or via a subtle non-intrusive toast when the Hub is hidden).
 
 ---
 
@@ -189,7 +193,7 @@ WinStickies is structured into clean, decoupled layers with zero UI or Win32 dep
 | **`src/WinStickies.Interop`** | Centralized Win32 via **`CsWin32`** (`NativeMethods.txt`): `DwmHelper` (Mica/Acrylic & rounded corners), `AppBarDockHelper`, `MagneticSnapEngine`, `WindowShadeHelper`, `WindowOpacityHelper`, `VirtualDesktopHelper`, `ForegroundWindowWatcher`, `BrowserUrlExtractor`, and `WindowIconExtractor`. |
 | **`src/WinStickies.App`** | Native WPF Fluent UI (`PerMonitorV2` DPI-aware), `SharedWebViewEnvironment`, `HubWindow`, `StickyNoteWindow`, `FormatToolbarControl`, `SettingsWindow`, `TrayService`, and Markdown export. |
 | **`src/editor-web`** | Local TipTap / ProseMirror editor (TypeScript + Vite), compiled offline into `src/WinStickies.App/Assets/editor`. |
-| **`tests/WinStickies.Core.Tests`** | **227 xUnit tests** covering context matching, persistence, privacy filtering, settings, and Markdown preview parsing. |
+| **`tests/WinStickies.Core.Tests`** | **233 xUnit tests** covering context matching, persistence, privacy filtering, settings, and Markdown preview parsing. |
 
 <details>
 <summary><strong>📂 Project layout & runtime data paths</strong></summary>
@@ -199,9 +203,12 @@ WinStickies/
 ├── WinStickies.sln
 ├── docs/
 │   ├── ARCHITECTURE.md            # Detailed technical design & SQLite schema
+│   ├── PUBLISHING.md              # Packaging, MSIX & Microsoft Store release guide
 │   ├── ROADMAP.md                 # Feature checklist & upcoming V2 ideas
 │   └── images/                    # README showcase assets
+├── packaging/msix/                # AppxManifest.xml & Store visual assets
 ├── scripts/
+│   ├── Build-Msix.ps1             # CLI MSIX packager (x64 / arm64)
 │   ├── Install-WinStickies.ps1    # User-level Windows 11 installer
 │   └── Uninstall-WinStickies.ps1  # Clean uninstaller
 ├── src/
@@ -209,8 +216,9 @@ WinStickies/
 │   ├── WinStickies.Interop/       # CsWin32, AppBar, snapping, hooks & UIA
 │   ├── WinStickies.App/           # WPF Fluent UI, Hub, notes & shared WebView2
 │   └── editor-web/                # Offline TipTap + Vite frontend
-└── tests/
-    └── WinStickies.Core.Tests/    # 227 xUnit unit tests
+├── tests/
+│   └── WinStickies.Core.Tests/    # 233 xUnit unit tests
+└── website/                       # Static landing site & /privacy for Cloudflare Pages
 ```
 
 **Runtime storage (100% local):**
@@ -220,7 +228,7 @@ WinStickies/
 
 </details>
 
-See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the full technical design and [`docs/ROADMAP.md`](docs/ROADMAP.md) for planned V2 features.
+See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the full technical design, [`docs/PUBLISHING.md`](docs/PUBLISHING.md) for packaging and distribution details, and [`docs/ROADMAP.md`](docs/ROADMAP.md) for planned V2 features.
 
 ---
 
@@ -231,6 +239,7 @@ See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the full technical design
 > - **100% offline & local:** stored in a standard SQLite database under `%LocalAppData%\WinStickies` — no Microsoft account, no cloud sync lock-in, no analytics or telemetry.
 > - **Sandboxed editor:** WebView2 serves assets strictly from local virtual hosts (`https://appassets.local/` and `https://attachments.local/`). External navigations and browser accelerators are blocked, and zero remote scripts are loaded.
 > - **Context privacy controls:** exclude sensitive apps or domains in Settings, pause context detection anytime from the system tray, and automatically skip private/incognito browser windows.
+> - **Privacy policy:** read the full policy at [winstickies.pages.dev/privacy](https://winstickies.pages.dev/privacy).
 
 ---
 
@@ -245,6 +254,12 @@ Contributions, bug reports, and feature ideas are welcome!
    dotnet test WinStickies.sln -c Release --no-build
    ```
 3. Open a pull request describing what changed and why.
+
+---
+
+## 📄 License
+
+WinStickies is released under the [MIT License](LICENSE). Visit [winstickies.pages.dev](https://winstickies.pages.dev) for downloads, documentation, and privacy details.
 
 ---
 

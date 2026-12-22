@@ -152,7 +152,7 @@
             </Setter>
         </Style>
 
-        <!-- Clean Fluent "+ Nota" button -->
+        <!-- Clean Fluent "+ Note" button -->
         <Style x:Key="HubNewNoteButtonStyle" TargetType="Button">
             <Setter Property="Height" Value="36" />
             <Setter Property="Background" Value="{DynamicResource HubNewNoteBgBrush}" />
@@ -408,7 +408,7 @@
                     ContextMenuOpening="CardBorder_ContextMenuOpening">
                 <Border.ContextMenu>
                     <ContextMenu>
-                        <MenuItem Header="Editar aquí"
+                        <MenuItem Header="Edit here"
                                   Click="CardEditInlineMenu_Click"
                                   CommandParameter="{Binding Note}">
                             <MenuItem.Icon>
@@ -420,7 +420,7 @@
                                       Stretch="Uniform" />
                             </MenuItem.Icon>
                         </MenuItem>
-                        <MenuItem Header="Abrir en ventana"
+                        <MenuItem Header="Open in window"
                                   Click="CardPopOutMenu_Click"
                                   CommandParameter="{Binding Note}">
                             <MenuItem.Icon>
@@ -434,7 +434,7 @@
                                       Stretch="Uniform" />
                             </MenuItem.Icon>
                         </MenuItem>
-                        <MenuItem Header="Cambiar color" Tag="ChangeColorSubmenu">
+                        <MenuItem Header="Change color" Tag="ChangeColorSubmenu">
                             <MenuItem.Icon>
                                 <Path Data="M7.5,1.5 A6,6 0 1 0 13.5,7.5 C13.5,6.2 12.5,5.5 11.3,5.5 H10 C9.2,5.5 8.6,4.9 8.6,4.1 V2.9 C8.6,2.1 8.1,1.5 7.5,1.5 Z"
                                       Stroke="{DynamicResource FluentMenuTextBrush}"
@@ -459,7 +459,7 @@
                             </MenuItem.Icon>
                         </MenuItem>
                         <Separator />
-                        <MenuItem Header="Eliminar nota"
+                        <MenuItem Header="Delete note"
                                   Tag="Danger"
                                   Click="CardDeleteMenu_Click"
                                   CommandParameter="{Binding Note}">
@@ -579,7 +579,7 @@
                                 <Button x:Name="CardPopOutBtn"
                                         Style="{StaticResource CardActionButtonStyle}"
                                         Foreground="{Binding Theme.ForegroundBrush}"
-                                        ToolTip="Abrir en ventana independiente"
+                                        ToolTip="Open in separate window"
                                         Click="CardPopOutButton_Click">
                                     <Path Data="M5.5,2.5 H2.5 A1,1 0 0 0 1.5,3.5 V11.5 A1,1 0 0 0 2.5,12.5 H10.5 A1,1 0 0 0 11.5,11.5 V8.5 M8,1.5 H12.5 V6 M12.5,1.5 L6.5,7.5"
                                           Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
@@ -594,7 +594,7 @@
                                         Style="{StaticResource CardActionButtonStyle}"
                                         Foreground="{Binding Theme.ForegroundBrush}"
                                         Margin="1,0,0,0"
-                                        ToolTip="Más opciones"
+                                        ToolTip="More options"
                                         Click="CardMoreButton_Click">
                                     <Path Data="M1,6 A1,1 0 1 0 3,6 A1,1 0 1 0 1,6 Z M5,6 A1,1 0 1 0 7,6 A1,1 0 1 0 5,6 Z M9,6 A1,1 0 1 0 11,6 A1,1 0 1 0 9,6 Z"
                                           Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
@@ -699,7 +699,7 @@
                             Margin="0,0,6,0">
                     <Button x:Name="HubMenuButton"
                             Style="{StaticResource HubCaptionButtonStyle}"
-                            ToolTip="Más opciones"
+                            ToolTip="More options"
                             Click="HubMenuButton_Click">
                         <Path Data="M1,7 A1,1 0 1 0 3,7 A1,1 0 1 0 1,7 Z M6,7 A1,1 0 1 0 8,7 A1,1 0 1 0 6,7 Z M11,7 A1,1 0 1 0 13,7 A1,1 0 1 0 11,7 Z"
                               Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
@@ -707,7 +707,7 @@
                               Stretch="None" />
                         <Button.ContextMenu>
                             <ContextMenu x:Name="HubMoreMenu">
-                                <MenuItem Header="Ajustes" Click="Settings_Click">
+                                <MenuItem Header="Settings" Click="Settings_Click">
                                     <MenuItem.Icon>
                                         <Path Data="M6.8,1.5 H9.2 L9.7,3.7 L10.8,4.4 L13.0,3.8 L14.1,5.8 L12.6,7.4 V8.6 L14.1,10.2 L13.0,12.2 L10.8,11.6 L9.7,12.3 L9.2,14.5 H6.8 L6.3,12.3 L5.2,11.6 L3.0,12.2 L1.9,10.2 L3.4,8.6 V7.4 L1.9,5.8 L3.0,3.8 L5.2,4.4 L6.3,3.7 Z M8,5.75 A2.25,2.25 0 1 0 8,10.25 A2.25,2.25 0 1 0 8,5.75 Z"
                                               Stroke="{DynamicResource FluentMenuTextBrush}"
@@ -717,7 +717,7 @@
                                               Stretch="None" />
                                     </MenuItem.Icon>
                                 </MenuItem>
-                                <MenuItem Header="Traer notas abiertas al frente" Click="BringAllToFront_Click">
+                                <MenuItem Header="Bring open notes to front" Click="BringAllToFront_Click">
                                     <MenuItem.Icon>
                                         <Path Data="M4.5,1.5 H12.5 V9.5 H10.5 M1.5,4.5 H9.5 V12.5 H1.5 Z"
                                               Stroke="{DynamicResource FluentMenuTextBrush}"
@@ -729,7 +729,7 @@
                                 </MenuItem>
                                 <Separator />
                                 <MenuItem x:Name="DockMenuItem"
-                                          Header="Acoplar al escritorio"
+                                          Header="Dock to desktop"
                                           Click="ToggleDock_Click">
                                     <MenuItem.Icon>
                                         <Path Data="M1.5,2.5 H12.5 V11.5 H1.5 Z M8.5,2.5 V11.5"
@@ -741,7 +741,7 @@
                                     </MenuItem.Icon>
                                 </MenuItem>
                                 <Separator />
-                                <MenuItem Header="Salir de WinStickies" Click="ExitAppMenu_Click">
+                                <MenuItem Header="Exit WinStickies" Click="ExitAppMenu_Click">
                                     <MenuItem.Icon>
                                         <Path Data="M6,2 H2.5 A1,1 0 0 0 1.5,3 V11 A1,1 0 0 0 2.5,12 H6 M9.2,4.5 L12.5,7 L9.2,9.5 M5.5,7 H12.2"
                                               Stroke="{DynamicResource FluentMenuTextBrush}"
@@ -766,7 +766,7 @@
 
                     <Button x:Name="MinimizeHubButton"
                             Style="{StaticResource HubCaptionButtonStyle}"
-                            ToolTip="Minimizar"
+                            ToolTip="Minimize"
                             Click="MinimizeHub_Click">
                         <Path Data="M0.5,5.5 H10.5"
                               Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
@@ -779,7 +779,7 @@
 
                     <Button x:Name="CloseHubButton"
                             Style="{StaticResource HubCloseCaptionButtonStyle}"
-                            ToolTip="Ocultar lista (las notas abiertas siguen visibles)"
+                            ToolTip="Hide list (open notes stay visible)"
                             Click="HideHub_Click">
                         <Path Data="M1,1 L10,10 M10,1 L1,10"
                               Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
@@ -792,12 +792,12 @@
                 </StackPanel>
             </Grid>
 
-            <!-- Row 1: "+ Nota" Button OR Inline Editor Card -->
+            <!-- Row 1: "+ Note" Button OR Inline Editor Card -->
             <Grid Grid.Row="1" Margin="14,4,14,10">
-                <!-- Clean "+ Nota" Button (shown when no inline note is open) -->
+                <!-- Clean "+ Note" Button (shown when no inline note is open) -->
                 <Button x:Name="NewNoteActionButton"
                         Style="{StaticResource HubNewNoteButtonStyle}"
-                        ToolTip="Crear una nueva nota aquí"
+                        ToolTip="Create a new note here"
                         Click="NewInlineNote_Click">
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                         <Path Data="M5.5,0.5 V10.5 M0.5,5.5 H10.5"
@@ -808,7 +808,7 @@
                               Width="11" Height="11"
                               Stretch="None"
                               VerticalAlignment="Center" />
-                        <TextBlock Text="Nota"
+                        <TextBlock Text="Note"
                                    FontSize="13"
                                    FontWeight="SemiBold"
                                    Margin="7,0,0,0"
@@ -890,7 +890,7 @@
                                                 Width="16" Height="16"
                                                 Margin="4,0,0,0"
                                                 Style="{StaticResource InlineIconButtonStyle}"
-                                                ToolTip="Quitar fuente"
+                                                ToolTip="Remove source"
                                                 Click="InlineClearSource_Click">
                                             <Path Data="M1.5,1.5 L6.5,6.5 M6.5,1.5 L1.5,6.5"
                                                   Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
@@ -912,7 +912,7 @@
                                     VerticalAlignment="Center"
                                     MaxWidth="220"
                                     Margin="0,0,6,0"
-                                    ToolTip="Vincular esta nota con la aplicación activa"
+                                    ToolTip="Link this note to the active app"
                                     Click="InlineLinkCurrent_Click">
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                     <Image x:Name="InlineLinkCurrentIcon"
@@ -934,7 +934,7 @@
                                         VerticalAlignment="Center">
                                 <Button x:Name="InlineMoreButton"
                                         Style="{StaticResource InlineIconButtonStyle}"
-                                        ToolTip="Más opciones de la nota"
+                                        ToolTip="More note options"
                                         Click="InlineMoreButton_Click">
                                     <Path Data="M1,6 A1,1 0 1 0 3,6 A1,1 0 1 0 1,6 Z M5,6 A1,1 0 1 0 7,6 A1,1 0 1 0 5,6 Z M9,6 A1,1 0 1 0 11,6 A1,1 0 1 0 9,6 Z"
                                           Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
@@ -1000,7 +1000,7 @@
                                                               Margin="0,0,10,0"
                                                               VerticalAlignment="Center" />
                                                         <TextBlock x:Name="InlineArchivePopupText"
-                                                                   Text="Archivar nota"
+                                                                   Text="Archive note"
                                                                    VerticalAlignment="Center" />
                                                     </StackPanel>
                                                 </Button>
@@ -1018,7 +1018,7 @@
                                                               Stretch="Uniform"
                                                               Margin="0,0,10,0"
                                                               VerticalAlignment="Center" />
-                                                        <TextBlock Text="Eliminar nota"
+                                                        <TextBlock Text="Delete note"
                                                                    VerticalAlignment="Center" />
                                                     </StackPanel>
                                                 </Button>
@@ -1030,7 +1030,7 @@
                                 <Button x:Name="InlinePopOutButton"
                                         Style="{StaticResource InlineIconButtonStyle}"
                                         Margin="2,0,0,0"
-                                        ToolTip="Abrir en ventana independiente"
+                                        ToolTip="Open in separate window"
                                         Click="InlinePopOut_Click">
                                     <Path Data="M5.5,2.5 H2.5 A1,1 0 0 0 1.5,3.5 V11.5 A1,1 0 0 0 2.5,12.5 H10.5 A1,1 0 0 0 11.5,11.5 V8.5 M8,1.5 H12.5 V6 M12.5,1.5 L6.5,7.5"
                                           Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
@@ -1064,35 +1064,35 @@
                                     <Button x:Name="InlineBoldBtn"
                                             Style="{StaticResource InlineIconButtonStyle}"
                                             Tag="bold"
-                                            ToolTip="Negrita (Ctrl+B)"
+                                            ToolTip="Bold (Ctrl+B)"
                                             Click="InlineFormat_Click">
                                         <TextBlock Text="B" FontWeight="Bold" FontSize="12.5" />
                                     </Button>
                                     <Button x:Name="InlineItalicBtn"
                                             Style="{StaticResource InlineIconButtonStyle}"
                                             Tag="italic"
-                                            ToolTip="Cursiva (Ctrl+I)"
+                                            ToolTip="Italic (Ctrl+I)"
                                             Click="InlineFormat_Click">
                                         <TextBlock Text="I" FontStyle="Italic" FontFamily="Georgia, Segoe UI" FontSize="13" />
                                     </Button>
                                     <Button x:Name="InlineUnderlineBtn"
                                             Style="{StaticResource InlineIconButtonStyle}"
                                             Tag="underline"
-                                            ToolTip="Subrayado (Ctrl+U)"
+                                            ToolTip="Underline (Ctrl+U)"
                                             Click="InlineFormat_Click">
                                         <TextBlock Text="U" TextDecorations="Underline" FontSize="12.5" />
                                     </Button>
                                     <Button x:Name="InlineStrikeBtn"
                                             Style="{StaticResource InlineIconButtonStyle}"
                                             Tag="strike"
-                                            ToolTip="Tachado"
+                                            ToolTip="Strikethrough"
                                             Click="InlineFormat_Click">
                                         <TextBlock Text="S" TextDecorations="Strikethrough" FontSize="12.5" />
                                     </Button>
                                     <Button x:Name="InlineBulletBtn"
                                             Style="{StaticResource InlineIconButtonStyle}"
                                             Tag="bulletList"
-                                            ToolTip="Lista con viñetas"
+                                            ToolTip="Bulleted list"
                                             Click="InlineFormat_Click">
                                         <Path Data="M1.5,3 H2.5 M5,3 H12.5 M1.5,7 H2.5 M5,7 H12.5 M1.5,11 H2.5 M5,11 H12.5"
                                               Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
@@ -1104,7 +1104,7 @@
                                     <Button x:Name="InlineTaskBtn"
                                             Style="{StaticResource InlineIconButtonStyle}"
                                             Tag="taskList"
-                                            ToolTip="Lista de tareas"
+                                            ToolTip="Checklist"
                                             Click="InlineFormat_Click">
                                         <Path Data="M1.5,3.2 L2.8,4.5 L5,2.2 M7,3.5 H12.5 M1.5,9.2 L2.8,10.5 L5,8.2 M7,9.5 H12.5"
                                               Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
@@ -1122,7 +1122,7 @@
                                         Width="28" Height="26"
                                         HorizontalAlignment="Right"
                                         VerticalAlignment="Center"
-                                        ToolTip="Terminar edición"
+                                        ToolTip="Done editing"
                                         Click="InlineDone_Click">
                                     <Path Data="M2,6.5 L5.2,9.8 L11.5,3"
                                           Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
@@ -1152,7 +1152,7 @@
                 <StackPanel x:Name="MainScrollContentStack"
                             Margin="0,0,0,12"
                             RenderOptions.ClearTypeHint="Enabled">
-                    <!-- Section A: "Tus notas de [icon] <App>" (visible only when context matches exist) -->
+                    <!-- Section A: "Your notes for [icon] <App>" (visible only when context matches exist) -->
                     <StackPanel x:Name="RelatedNotesPanel"
                                 Visibility="Collapsed"
                                 Margin="0,0,0,10">
@@ -1163,7 +1163,7 @@
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
                             <TextBlock Grid.Column="0"
-                                       Text="Tus notas de "
+                                       Text="Your notes for "
                                        FontSize="12.5"
                                        Foreground="{DynamicResource HubSubtleTextBrush}"
                                        VerticalAlignment="Center" />
@@ -1187,7 +1187,7 @@
                                       ItemTemplate="{StaticResource NoteCardTemplate}" />
                     </StackPanel>
 
-                    <!-- Section B: "Notas recientes" Header + Toggleable Search & Filters -->
+                    <!-- Section B: "Recent notes" Header + Toggleable Search & Filters -->
                     <Grid Margin="2,2,0,8">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
@@ -1196,7 +1196,7 @@
 
                         <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
                             <TextBlock x:Name="RecentSectionTitle"
-                                       Text="Notas recientes"
+                                       Text="Recent notes"
                                        FontSize="12.5"
                                        FontWeight="SemiBold"
                                        Foreground="{DynamicResource HubPrimaryTextBrush}"
@@ -1220,7 +1220,7 @@
                         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                             <Button x:Name="SearchToggleButton"
                                     Style="{StaticResource HubSectionIconButtonStyle}"
-                                    ToolTip="Buscar notas (Ctrl+F)"
+                                    ToolTip="Search notes (Ctrl+F)"
                                     Click="SearchToggle_Click">
                                 <Path Data="M6.2,1 A5.2,5.2 0 1 0 6.2,11.4 A5.2,5.2 0 1 0 6.2,1 Z M10,10 L13.2,13.2"
                                       Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
@@ -1234,7 +1234,7 @@
                             <Button x:Name="FilterToggleButton"
                                     Style="{StaticResource HubSectionIconButtonStyle}"
                                     Margin="2,0,0,0"
-                                    ToolTip="Filtrar por estado o color"
+                                    ToolTip="Filter by status or color"
                                     Click="FilterToggle_Click">
                                 <Grid>
                                     <Path Data="M1.5,3 H12.5 M3.5,7 H10.5 M5.5,11 H8.5"
@@ -1284,7 +1284,7 @@
 
                             <Grid Grid.Column="0" VerticalAlignment="Center" Margin="10,0,4,0">
                                 <TextBlock x:Name="SearchPlaceholder"
-                                           Text="Buscar notas..."
+                                           Text="Search notes..."
                                            Foreground="{DynamicResource HubSubtleTextBrush}"
                                            FontSize="12.5"
                                            VerticalAlignment="Center"
@@ -1306,7 +1306,7 @@
                                     Width="24" Height="24"
                                     Margin="0,0,4,0"
                                     Visibility="Collapsed"
-                                    ToolTip="Limpiar búsqueda"
+                                    ToolTip="Clear search"
                                     Click="ClearSearch_Click">
                                 <Path Data="M2,2 L8,8 M8,2 L2,8"
                                       Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
@@ -1331,19 +1331,19 @@
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
                                 <Button x:Name="FilterAllButton"
                                         Style="{StaticResource HubFilterChipStyle}"
-                                        Content="Todas"
+                                        Content="All"
                                         Tag="All"
                                         Margin="0,0,4,0"
                                         Click="StatusFilter_Click" />
                                 <Button x:Name="FilterLinkedButton"
                                         Style="{StaticResource HubFilterChipStyle}"
-                                        Content="Vinculadas"
+                                        Content="Linked"
                                         Tag="Linked"
                                         Margin="0,0,4,0"
                                         Click="StatusFilter_Click" />
                                 <Button x:Name="FilterArchivedButton"
                                         Style="{StaticResource HubFilterChipStyle}"
-                                        Content="Archivadas"
+                                        Content="Archived"
                                         Tag="Archived"
                                         Click="StatusFilter_Click" />
                             </StackPanel>
@@ -1376,13 +1376,13 @@
                               HorizontalAlignment="Center"
                               Margin="0,0,0,10" />
                         <TextBlock x:Name="EmptyStateTitle"
-                                   Text="No hay notas todavía"
+                                   Text="No notes yet"
                                    FontSize="13.5"
                                    FontWeight="SemiBold"
                                    Foreground="{DynamicResource HubPrimaryTextBrush}"
                                    HorizontalAlignment="Center" />
                         <TextBlock x:Name="EmptyStateSubtitle"
-                                   Text="Pulsa «+ Nota» arriba para crear la primera."
+                                   Text="Click &quot;+ Note&quot; above to create your first one."
                                    FontSize="12"
                                    Foreground="{DynamicResource HubSubtleTextBrush}"
                                    TextWrapping="Wrap"
