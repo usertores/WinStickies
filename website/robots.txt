@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://winstickies.pages.dev/sitemap.xml

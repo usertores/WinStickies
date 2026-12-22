@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Page Not Found — WinStickies</title>
+  <meta name="robots" content="noindex, follow">
+  <link rel="icon" href="/assets/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" href="/assets/app-icon.png" sizes="512x512">
+  <script>
+    (() => {
+      try {
+        const saved = localStorage.getItem("winstickies-theme");
+        if (saved === "dark" || saved === "light") {
+          document.documentElement.dataset.theme = saved;
+        }
+      } catch {}
+    })();
+  </script>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a class="brand" href="/">
+        <img src="/assets/app-icon.png" alt="WinStickies app icon" width="30" height="30">
+        <span>WinStickies</span>
+      </a>
+      <div class="nav-actions">
+        <a class="btn btn-secondary btn-sm" href="/">Back to Home</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="section">
+    <div class="container">
+      <div class="final-cta">
+        <span class="eyebrow">404</span>
+        <h1>This sticky note isn't here</h1>
+        <p>The page you requested doesn't exist or may have moved. Head back to the WinStickies homepage or Privacy Policy.</p>
+        <div class="hero-cta-row">
+          <a class="btn btn-primary" href="/">Go to WinStickies Home</a>
+          <a class="btn btn-secondary" href="/privacy">Privacy Policy</a>
+        </div>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

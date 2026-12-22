@@ -1,0 +1,11 @@
+{
+  // Cloudflare Workers Static Assets configuration for WinStickies
+  // Deploy from website/ with: npx wrangler deploy
+  "name": "winstickies-web",
+  "compatibility_date": "2026-12-22",
+  "assets": {
+    "directory": "./",
+    "html_handling": "drop-trailing-slash",
+    "not_found_handling": "404-page"
+  }
+}
