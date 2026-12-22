@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Text.Json;
@@ -10,15 +11,14 @@ using System.Windows.Threading;
 using Microsoft.Web.WebView2.Core;
 using WinStickies.App.Services;
 using WinStickies.Core.Models;
+using WinStickies.Core.Services;
 using WinStickies.Interop.Windowing;
-using MediaBrushes = System.Windows.Media.Brushes;
 using MediaColor = System.Windows.Media.Color;
 using Path = System.IO.Path;
 using WpfButton = System.Windows.Controls.Button;
 using WpfClipboard = System.Windows.Clipboard;
 using WpfKeyEventArgs = System.Windows.Input.KeyEventArgs;
 using WpfMenuItem = System.Windows.Controls.MenuItem;
-using WpfMessageBox = System.Windows.MessageBox;
 using WpfOpenFileDialog = Microsoft.Win32.OpenFileDialog;
 using WpfPath = System.Windows.Shapes.Path;
 
@@ -26,20 +26,28 @@ namespace WinStickies.App.Views;
 
 public partial class StickyNoteWindow : Window
 {
+    private const double MinExpandedHeightDip = 136.0;
+
     private readonly StickyNote _note;
     private readonly NoteWindowManager _manager;
     private readonly SharedWebViewEnvironment _webViewEnv;
     private readonly bool _restoreVirtualDesktop;
     private readonly DispatcherTimer _geometrySaveTimer;
+    private DispatcherTimer? _revealFallbackTimer;
     private MagneticSnapEngine? _snapEngine;
     private bool _suppressCloseSave;
     private bool _isShutdownClose;
+    private bool _isClosing;
+    private bool _isClosed;
+    private bool _hasFlushedBeforeClose;
     private bool _editorReady;
+    private bool _editorRevealed;
     private bool _formatToolbarVisible;
     private bool _geometryDirty;
     private bool _customTitleLocked;
+    private string? _lastEditorMarkdown;
+    private SelectionFormatState? _lastSelectionState;
     private DateTime _morePopupClosedUtc = DateTime.MinValue;
-    private DateTime _contextPopupClosedUtc = DateTime.MinValue;
 
     public StickyNoteWindow(
         StickyNote note,
@@ -62,21 +70,39 @@ public partial class StickyNoteWindow : Window
         Left = _note.X;
         Top = _note.Y;
         Width = Math.Max(_note.Width, MinWidth);
-        Height = _note.IsCollapsed
-            ? WindowShadeHelper.CollapsedHeightDip
-            : Math.Max(_note.Height, WindowShadeHelper.DefaultMinExpandedHeightDip);
+        if (_note.IsCollapsed)
+        {
+            MinHeight = WindowShadeHelper.CollapsedHeightDip;
+            MaxHeight = WindowShadeHelper.CollapsedHeightDip;
+            Height = WindowShadeHelper.CollapsedHeightDip;
+        }
+        else
+        {
+            MaxHeight = double.PositiveInfinity;
+            MinHeight = MinExpandedHeightDip;
+            Height = Math.Max(_note.Height, MinExpandedHeightDip);
+        }
+
         Topmost = _note.AlwaysOnTop;
-        Opacity = Math.Clamp(_note.Opacity, 0.35, 1.0);
+        _note.Opacity = Math.Clamp(
+            double.IsFinite(_note.Opacity) ? _note.Opacity : 1.0,
+            WindowOpacityHelper.MinOpacity,
+            1.0);
+        Opacity = 1.0;
 
-        TitleText.Text = _note.Title;
+        _customTitleLocked = !MarkdownPreviewHelper.IsAutoDerivedTitle(_note.Title, _note.ContentMarkdown);
+        TitleText.Text = FormatDisplayTitle(_note.Title, _customTitleLocked);
         PinButton.Opacity = _note.AlwaysOnTop ? 1.0 : 0.45;
-        UpdateLinkButtonIndicator();
-        ApplyCollapsedVisibility();
 
-        FormatToolbar.InitializeState(_note.FontFamily, _note.FontSize, Opacity);
+        FormatToolbar.InitializeState(_note.FontFamily, _note.FontSize, _note.Opacity);
         FormatToolbar.FormatCommandRequested += (_, cmd) => PostToEditor(new { type = "format", command = cmd });
         FormatToolbar.TypographyChanged += (_, typo) =>
         {
+            if (_isClosing || _isClosed)
+            {
+                return;
+            }
+
             _note.FontFamily = typo.FontFamily;
             _note.FontSize = typo.FontSize;
             PostToEditor(new { type = "setTypography", fontFamily = _note.FontFamily, fontSize = _note.FontSize });
@@ -86,32 +112,21 @@ public partial class StickyNoteWindow : Window
         FormatToolbar.HighlightColorRequested += (_, color) => PostToEditor(new { type = "setHighlightColor", color });
         FormatToolbar.OpacityChanged += (_, val) =>
         {
-            _note.Opacity = Math.Clamp(val, 0.35, 1.0);
-            Opacity = _note.Opacity;
-            ScheduleGeometrySave();
-        };
-        FormatToolbar.InsertLinkRequested += (_, _) => OpenInsertLinkDialog();
-        FormatToolbar.InsertImageRequested += (_, _) => InsertImageFromFile();
+            if (_isClosing || _isClosed)
+            {
+                return;
+            }
 
-        ContextLinksFlyout.AddLinkRequested += (_, link) =>
-        {
-            _manager.AddContextLink(_note, link);
-            UpdateLinkButtonIndicator();
-            RefreshContextLinksFlyout();
-        };
-        ContextLinksFlyout.RemoveLinkRequested += (_, linkId) =>
-        {
-            _manager.RemoveContextLink(_note, linkId);
-            UpdateLinkButtonIndicator();
-            RefreshContextLinksFlyout();
-        };
-        ContextLinksFlyout.RefreshRequested += (_, _) =>
-        {
-            _manager.RefreshLastExternalContextIfEmpty();
-            RefreshContextLinksFlyout();
+            _note.Opacity = Math.Clamp(val, WindowOpacityHelper.MinOpacity, 1.0);
+            WindowOpacityHelper.ApplyOpacity(this, _note.Opacity);
+            ScheduleGeometrySave();
         };
 
         ApplyTheme(_note.ColorTheme);
+        _webViewEnv.ApplyWebViewBackground(EditorWebView, _note.ColorTheme);
+        ApplyCollapsedVisibility();
+
+        _manager.LastExternalContextChanged += OnLastExternalContextChanged;
 
         SourceInitialized += OnSourceInitialized;
         Loaded += OnLoaded;
@@ -123,6 +138,7 @@ public partial class StickyNoteWindow : Window
             CaptureVirtualDesktop();
         };
         Closing += OnClosing;
+        Closed += OnClosed;
     }
 
     public void UpdateSnapThreshold(int thresholdDip)
@@ -133,9 +149,74 @@ public partial class StickyNoteWindow : Window
         }
     }
 
+    public void ApplyExternalColorChange(string colorTheme)
+    {
+        if (!Dispatcher.CheckAccess())
+        {
+            Dispatcher.Invoke(() => ApplyExternalColorChange(colorTheme));
+            return;
+        }
+
+        _note.ColorTheme = colorTheme;
+        ApplyTheme(colorTheme);
+    }
+
+    public void SyncExternalSource(IReadOnlyList<NoteContextLink> links)
+    {
+        if (!Dispatcher.CheckAccess())
+        {
+            Dispatcher.Invoke(() => SyncExternalSource(links));
+            return;
+        }
+
+        if (!ReferenceEquals(_note.ContextLinks, links))
+        {
+            _note.ContextLinks.Clear();
+            _note.ContextLinks.AddRange(links);
+        }
+
+        UpdateSourceUi();
+    }
+
+    public void SyncExternalContent(string title, string markdown)
+    {
+        if (!Dispatcher.CheckAccess())
+        {
+            Dispatcher.Invoke(() => SyncExternalContent(title, markdown));
+            return;
+        }
+
+        _note.Title = title;
+        _note.ContentMarkdown = markdown;
+        _customTitleLocked = !MarkdownPreviewHelper.IsAutoDerivedTitle(title, markdown);
+        TitleText.Text = FormatDisplayTitle(title, _customTitleLocked);
+
+        if (_editorReady && !string.Equals(_lastEditorMarkdown, markdown, StringComparison.Ordinal))
+        {
+            _lastEditorMarkdown = markdown;
+            PostToEditor(new
+            {
+                type = "load",
+                noteId = _note.Id,
+                markdown = _note.ContentMarkdown,
+                theme = _note.ColorTheme,
+                fontFamily = _note.FontFamily,
+                fontSize = _note.FontSize
+            });
+        }
+    }
+
     private void OnSourceInitialized(object? sender, EventArgs e)
     {
-        DwmHelper.ApplyRoundedCorners(this, smallRadius: true);
+        DwmHelper.ApplyRoundedCorners(this, smallRadius: false);
+        WindowOpacityHelper.ApplyOpacity(this, _note.Opacity);
+
+        var safeRect = MonitorBoundsHelper.EnsureVisibleOnMonitor(this, Left, Top, Width, Height);
+        Left = safeRect.Left;
+        Top = safeRect.Top;
+        _note.X = Left;
+        _note.Y = Top;
+
         _snapEngine = new MagneticSnapEngine(this, _manager.GetOpenNoteWindows, snapThresholdPx: _manager.SnapThresholdDip);
         _snapEngine.Attach();
 
@@ -153,17 +234,71 @@ public partial class StickyNoteWindow : Window
     {
         try
         {
-            await _webViewEnv.InitializeWebViewAsync(EditorWebView);
-            EditorWebView.CoreWebView2.WebMessageReceived += OnWebMessageReceived;
+            _revealFallbackTimer = new DispatcherTimer
+            {
+                Interval = TimeSpan.FromMilliseconds(1200)
+            };
+            _revealFallbackTimer.Tick += (_, _) => RevealEditor();
+            _revealFallbackTimer.Start();
+
+            await _webViewEnv.InitializeWebViewAsync(EditorWebView, _note.ColorTheme, compact: false);
+
+            if (_isClosing || _isClosed)
+            {
+                try
+                {
+                    EditorWebView.Dispose();
+                }
+                catch
+                {
+                }
+
+                return;
+            }
+
+            if (EditorWebView.CoreWebView2 is not null)
+            {
+                EditorWebView.CoreWebView2.WebMessageReceived += OnWebMessageReceived;
+                EditorWebView.CoreWebView2.NavigationCompleted += OnNavigationCompleted;
+            }
         }
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"[StickyNoteWindow] WebView2 init failed: {ex.Message}");
+            RevealEditor();
         }
+    }
+
+    private void OnNavigationCompleted(object? sender, CoreWebView2NavigationCompletedEventArgs e)
+    {
+        if (!e.IsSuccess)
+        {
+            RevealEditor();
+        }
+    }
+
+    private void RevealEditor()
+    {
+        _revealFallbackTimer?.Stop();
+        if (_editorRevealed)
+        {
+            return;
+        }
+
+        _editorRevealed = true;
+        Dispatcher.BeginInvoke(DispatcherPriority.Render, new Action(() =>
+        {
+            EditorWebView.Visibility = _note.IsCollapsed ? Visibility.Collapsed : Visibility.Visible;
+        }));
     }
 
     private void OnWebMessageReceived(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
     {
+        if (_isClosing || _isClosed)
+        {
+            return;
+        }
+
         try
         {
             using var doc = JsonDocument.Parse(e.WebMessageAsJson);
@@ -178,19 +313,19 @@ public partial class StickyNoteWindow : Window
                 case "ready":
                     _editorReady = true;
                     SendLoadPayload();
+                    RevealEditor();
                     break;
 
                 case "contentChanged":
+                    if (!MatchesNoteIdIfPresent(doc.RootElement))
+                    {
+                        break;
+                    }
+
                     if (doc.RootElement.TryGetProperty("markdown", out var mdProp))
                     {
                         var md = mdProp.GetString() ?? string.Empty;
-                        _note.ContentMarkdown = md;
-                        if (!_customTitleLocked)
-                        {
-                            _note.Title = DeriveTitleFromMarkdown(md);
-                            TitleText.Text = _note.Title;
-                        }
-                        _manager.SaveNote(_note);
+                        ApplyEditorContentChange(md);
                     }
                     break;
 
@@ -212,6 +347,7 @@ public partial class StickyNoteWindow : Window
                         Heading3: GetBool(root, "heading3"),
                         Blockquote: GetBool(root, "blockquote"),
                         Link: GetBool(root, "link"));
+                    _lastSelectionState = state;
                     FormatToolbar.UpdateSelectionState(state);
                     UpdateBottomBarActiveStates(state);
                     break;
@@ -223,19 +359,33 @@ public partial class StickyNoteWindow : Window
                         if (Math.Abs(nextSize - _note.FontSize) > 0.01)
                         {
                             _note.FontSize = nextSize;
-                            FormatToolbar.InitializeState(_note.FontFamily, _note.FontSize, Opacity);
+                            FormatToolbar.InitializeState(_note.FontFamily, _note.FontSize, _note.Opacity);
                             PostToEditor(new { type = "setTypography", fontFamily = _note.FontFamily, fontSize = _note.FontSize });
-                            ScheduleGeometrySave();
+                            _manager.SaveNote(_note);
                         }
                     }
                     break;
 
                 case "saveImageDataUrl":
-                    var dataUrl = doc.RootElement.GetProperty("dataUrl").GetString();
-                    var mime = doc.RootElement.GetProperty("mimeType").GetString() ?? "image/png";
+                    if (!MatchesNoteIdIfPresent(doc.RootElement))
+                    {
+                        break;
+                    }
+
+                    var dataUrl = doc.RootElement.TryGetProperty("dataUrl", out var dProp) ? dProp.GetString() : null;
+                    var mime = doc.RootElement.TryGetProperty("mimeType", out var mProp)
+                        ? mProp.GetString() ?? "image/png"
+                        : "image/png";
                     if (!string.IsNullOrWhiteSpace(dataUrl))
                     {
                         SaveAndInsertDataUrlImage(dataUrl, mime);
+                    }
+                    break;
+
+                case "openExternalUrl":
+                    if (doc.RootElement.TryGetProperty("url", out var urlProp))
+                    {
+                        TryOpenExternalUrl(urlProp.GetString());
                     }
                     break;
             }
@@ -246,21 +396,110 @@ public partial class StickyNoteWindow : Window
         }
     }
 
-    private void UpdateBottomBarActiveStates(SelectionFormatState state)
+    private bool MatchesNoteIdIfPresent(JsonElement root)
     {
-        var activeBg = (SolidColorBrush)Resources["NoteActiveFmtBrush"];
-        SetBottomButtonActive(BottomBoldButton, state.Bold, activeBg);
-        SetBottomButtonActive(BottomItalicButton, state.Italic, activeBg);
-        SetBottomButtonActive(BottomUnderlineButton, state.Underline, activeBg);
-        SetBottomButtonActive(BottomStrikeButton, state.Strike, activeBg);
-        SetBottomButtonActive(BottomBulletButton, state.BulletList, activeBg);
-        SetBottomButtonActive(BottomTaskButton, state.TaskList, activeBg);
-        SetBottomButtonActive(BottomLinkButton, state.Link, activeBg);
+        if (!root.TryGetProperty("noteId", out var idProp) || idProp.ValueKind != JsonValueKind.String)
+        {
+            return true;
+        }
+
+        var messageNoteId = idProp.GetString();
+        return string.IsNullOrWhiteSpace(messageNoteId) ||
+               string.Equals(messageNoteId, _note.Id, StringComparison.Ordinal);
     }
 
-    private static void SetBottomButtonActive(WpfButton button, bool active, SolidColorBrush activeBg)
+    private void ApplyEditorContentChange(string md)
     {
-        button.Background = active ? activeBg : MediaBrushes.Transparent;
+        if (_suppressCloseSave || _isClosing || _isClosed)
+        {
+            return;
+        }
+
+        _lastEditorMarkdown = md;
+        _note.ContentMarkdown = md;
+        if (!_customTitleLocked)
+        {
+            _note.Title = MarkdownPreviewHelper.DeriveTitle(md);
+            TitleText.Text = _note.Title;
+        }
+
+        _manager.SaveNoteContent(_note);
+    }
+
+    private static void TryOpenExternalUrl(string? rawUrl)
+    {
+        if (string.IsNullOrWhiteSpace(rawUrl))
+        {
+            return;
+        }
+
+        if (!Uri.TryCreate(rawUrl.Trim(), UriKind.Absolute, out var uri))
+        {
+            return;
+        }
+
+        if (!string.Equals(uri.Scheme, Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        try
+        {
+            Process.Start(new ProcessStartInfo(uri.AbsoluteUri)
+            {
+                UseShellExecute = true
+            });
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[StickyNoteWindow] Open external URL failed: {ex.Message}");
+        }
+    }
+
+    private async Task FlushEditorAsync(int timeoutMs = 200)
+    {
+        if (!_editorReady || _isClosing || _isClosed || _suppressCloseSave || EditorWebView.CoreWebView2 is null)
+        {
+            return;
+        }
+
+        try
+        {
+            var scriptTask = EditorWebView.CoreWebView2.ExecuteScriptAsync("window.flushEditor ? window.flushEditor() : null");
+            var completed = await Task.WhenAny(scriptTask, Task.Delay(timeoutMs));
+            if (completed != scriptTask || _isClosing || _isClosed || _suppressCloseSave)
+            {
+                return;
+            }
+
+            var json = await scriptTask;
+            if (string.IsNullOrWhiteSpace(json) || string.Equals(json, "null", StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            var flushedMd = JsonSerializer.Deserialize<string>(json);
+            if (flushedMd is not null && !string.Equals(_note.ContentMarkdown, flushedMd, StringComparison.Ordinal))
+            {
+                ApplyEditorContentChange(flushedMd);
+            }
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[StickyNoteWindow] FlushEditorAsync failed: {ex.Message}");
+        }
+    }
+
+    private void UpdateBottomBarActiveStates(SelectionFormatState state)
+    {
+        FormatButtonState.SetIsActive(BottomBoldButton, state.Bold);
+        FormatButtonState.SetIsActive(BottomItalicButton, state.Italic);
+        FormatButtonState.SetIsActive(BottomUnderlineButton, state.Underline);
+        FormatButtonState.SetIsActive(BottomStrikeButton, state.Strike);
+        FormatButtonState.SetIsActive(BottomBulletButton, state.BulletList);
+        FormatButtonState.SetIsActive(BottomTaskButton, state.TaskList);
+        FormatButtonState.SetIsActive(BottomLinkButton, state.Link);
     }
 
     private void SaveAndInsertDataUrlImage(string dataUrl, string mime)
@@ -281,9 +520,11 @@ public partial class StickyNoteWindow : Window
 
     private void SendLoadPayload()
     {
+        _lastEditorMarkdown = _note.ContentMarkdown;
         PostToEditor(new
         {
             type = "load",
+            noteId = _note.Id,
             markdown = _note.ContentMarkdown,
             theme = _note.ColorTheme
         });
@@ -297,7 +538,7 @@ public partial class StickyNoteWindow : Window
 
     private void PostToEditor(object payload)
     {
-        if (!_editorReady || EditorWebView.CoreWebView2 is null)
+        if (!_editorReady || _isClosing || _isClosed || EditorWebView.CoreWebView2 is null)
         {
             return;
         }
@@ -327,21 +568,52 @@ public partial class StickyNoteWindow : Window
 
     public void ToggleCollapse()
     {
+        if (!_note.IsCollapsed && Height > WindowShadeHelper.CollapsedHeightDip + 8)
+        {
+            _note.ExpandedHeight = Height;
+        }
+
         _note.IsCollapsed = !_note.IsCollapsed;
-        var expanded = _note.ExpandedHeight;
-        WindowShadeHelper.ApplyState(this, _note.IsCollapsed, ref expanded);
-        _note.ExpandedHeight = expanded;
+        if (_note.IsCollapsed)
+        {
+            MinHeight = WindowShadeHelper.CollapsedHeightDip;
+            MaxHeight = WindowShadeHelper.CollapsedHeightDip;
+            Height = WindowShadeHelper.CollapsedHeightDip;
+        }
+        else
+        {
+            MaxHeight = double.PositiveInfinity;
+            MinHeight = MinExpandedHeightDip;
+            Height = Math.Max(_note.ExpandedHeight, MinExpandedHeightDip);
+        }
+
+        _note.Height = Height;
         ApplyCollapsedVisibility();
-        _manager.SaveNote(_note);
+        _manager.SaveNoteWindowState(_note, notifyCatalog: false);
     }
 
     private void ApplyCollapsedVisibility()
     {
+        TitleBar.CornerRadius = _note.IsCollapsed
+            ? new CornerRadius(7)
+            : new CornerRadius(7, 7, 0, 0);
         EditorContainer.Visibility = _note.IsCollapsed ? Visibility.Collapsed : Visibility.Visible;
         BottomFormatBar.Visibility = _note.IsCollapsed ? Visibility.Collapsed : Visibility.Visible;
         FormatToolbar.Visibility = (!_note.IsCollapsed && _formatToolbarVisible)
             ? Visibility.Visible
             : Visibility.Collapsed;
+        SourceBar.Visibility = (!_note.IsCollapsed && _note.ContextLinks.Count > 0)
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+
+        if (_note.IsCollapsed)
+        {
+            EditorWebView.Visibility = Visibility.Collapsed;
+        }
+        else if (_editorRevealed)
+        {
+            EditorWebView.Visibility = Visibility.Visible;
+        }
     }
 
     private void ApplyTheme(string themeKey)
@@ -350,10 +622,13 @@ public partial class StickyNoteWindow : Window
         _note.ColorTheme = palette.Key;
 
         TitleBar.Background = palette.HeaderBrush;
+        SourceBar.Background = palette.BodyBrush;
+        EditorContainer.Background = palette.BodyBrush;
         BottomFormatBar.Background = palette.BodyBrush;
         Background = palette.BodyBrush;
+        RootBorder.Background = palette.BodyBrush;
         RootBorder.BorderBrush = palette.BorderBrush;
-        TitleText.Foreground = palette.ForegroundBrush;
+        TitleText.Foreground = palette.MutedForegroundBrush;
         TitleEditBox.Foreground = palette.ForegroundBrush;
         TitleEditBox.CaretBrush = palette.ForegroundBrush;
 
@@ -362,6 +637,7 @@ public partial class StickyNoteWindow : Window
         LinkContextButton.Foreground = palette.ForegroundBrush;
         PinButton.Foreground = palette.ForegroundBrush;
         MoreMenuButton.Foreground = palette.ForegroundBrush;
+        MinimizeButton.Foreground = palette.ForegroundBrush;
         CloseButton.Foreground = palette.ForegroundBrush;
 
         // Bottom bar icons
@@ -373,7 +649,15 @@ public partial class StickyNoteWindow : Window
         BottomTaskButton.Foreground = palette.ForegroundBrush;
         BottomImageButton.Foreground = palette.ForegroundBrush;
         BottomLinkButton.Foreground = palette.ForegroundBrush;
-        FormatToggleButton.Foreground = palette.ForegroundBrush;
+        FormatToggleButton.Foreground = _formatToolbarVisible
+            ? palette.ForegroundBrush
+            : palette.MutedForegroundBrush;
+
+        // Source pill theme brushes
+        SourcePrefixText.Foreground = palette.MutedForegroundBrush;
+        RemoveSourceButton.Foreground = palette.MutedForegroundBrush;
+        Resources["SourcePillBgBrush"] = palette.SourcePillBrush;
+        Resources["SourcePillHoverBgBrush"] = palette.SourcePillHoverBrush;
 
         FormatToolbar.ApplyThemeBrushes(palette.HeaderBrush, palette.BorderBrush, palette.ForegroundBrush, palette.IsDark);
 
@@ -388,17 +672,29 @@ public partial class StickyNoteWindow : Window
             ? MediaColor.FromArgb(0x38, 0xFF, 0xFF, 0xFF)
             : MediaColor.FromArgb(0x26, 0x00, 0x00, 0x00));
         Resources["NoteActiveFmtBrush"] = FreezeBrush(palette.IsDark
-            ? MediaColor.FromArgb(0x38, 0xFF, 0xFF, 0xFF)
-            : MediaColor.FromArgb(0x24, 0x00, 0x00, 0x00));
+            ? MediaColor.FromArgb(0x44, 0x60, 0xCD, 0xFF)
+            : MediaColor.FromArgb(0x30, 0x00, 0x67, 0xC0));
+        Resources["NoteActiveFmtHoverBrush"] = FreezeBrush(palette.IsDark
+            ? MediaColor.FromArgb(0x58, 0x60, 0xCD, 0xFF)
+            : MediaColor.FromArgb(0x42, 0x00, 0x67, 0xC0));
+        Resources["NoteActiveFmtBorderBrush"] = FreezeBrush(palette.IsDark
+            ? MediaColor.FromArgb(0xAA, 0x60, 0xCD, 0xFF)
+            : MediaColor.FromArgb(0x99, 0x00, 0x67, 0xC0));
         Resources["NoteBarDividerBrush"] = FreezeBrush(palette.IsDark
             ? MediaColor.FromArgb(0x1F, 0xFF, 0xFF, 0xFF)
             : MediaColor.FromArgb(0x16, 0x00, 0x00, 0x00));
 
-        RefreshMoreMenuTheme(palette);
-        if (ContextLinksPopup.IsOpen)
+        if (_lastSelectionState is not null)
         {
-            RefreshContextLinksFlyout();
+            UpdateBottomBarActiveStates(_lastSelectionState);
         }
+
+        _webViewEnv.ApplyWebViewBackground(EditorWebView, palette.Key);
+        FluentThemeResources.Apply(this, palette.IsDark);
+        FluentThemeResources.Apply(NoteContextMenu, palette.IsDark);
+
+        UpdateSourceUi();
+        RefreshMoreMenuTheme(palette);
         PostToEditor(new { type = "setTheme", theme = palette.Key });
     }
 
@@ -442,13 +738,23 @@ public partial class StickyNoteWindow : Window
         // Rebuild the signature Microsoft Sticky Notes 6-color swatch strip across the top of the menu
         ColorSwatchesBar.Children.Clear();
         var swatchStyle = (Style)FindResource("ColorBlockSwatchButtonStyle");
+        var firstSwatchStyle = (Style)FindResource("ColorBlockSwatchFirstStyle");
+        var lastSwatchStyle = (Style)FindResource("ColorBlockSwatchLastStyle");
 
-        foreach (var theme in NoteThemePalette.All)
+        var themes = NoteThemePalette.All;
+        for (var i = 0; i < themes.Count; i++)
         {
+            var theme = themes[i];
             var isCurrent = string.Equals(theme.Key, activePalette.Key, StringComparison.OrdinalIgnoreCase);
+            var style = i == 0
+                ? firstSwatchStyle
+                : i == themes.Count - 1
+                    ? lastSwatchStyle
+                    : swatchStyle;
+
             var btn = new WpfButton
             {
-                Style = swatchStyle,
+                Style = style,
                 Background = theme.CardAccentBrush,
                 Tag = theme.Key,
                 ToolTip = theme.DisplayName
@@ -476,18 +782,125 @@ public partial class StickyNoteWindow : Window
         }
     }
 
-    private void UpdateLinkButtonIndicator()
+    private void OnLastExternalContextChanged(object? sender, ActiveContext context)
     {
-        var hasLinks = _note.ContextLinks.Count > 0;
-        LinkContextButton.Opacity = hasLinks ? 1.0 : 0.62;
-        LinkActiveDot.Visibility = hasLinks ? Visibility.Visible : Visibility.Collapsed;
+        if (!Dispatcher.CheckAccess())
+        {
+            Dispatcher.BeginInvoke(UpdateLinkContextButtonUi);
+            return;
+        }
+
+        UpdateLinkContextButtonUi();
     }
 
-    private void RefreshContextLinksFlyout()
+    private void UpdateSourceUi()
     {
         var palette = NoteThemePalette.Get(_note.ColorTheme);
-        var openApps = _manager.GetOpenApplications();
-        ContextLinksFlyout.Bind(_note, _manager.LastExternalContext, openApps, palette.IsDark);
+        var source = _note.ContextLinks.FirstOrDefault();
+
+        UpdateLinkContextButtonUi();
+
+        if (source is null)
+        {
+            SourceBar.Visibility = Visibility.Collapsed;
+            SourceIconImage.Source = null;
+            SourceIconImage.Visibility = Visibility.Collapsed;
+            SourceTitleText.Text = string.Empty;
+            SourceLinkButton.ToolTip = null;
+            return;
+        }
+
+        SourceBar.Visibility = _note.IsCollapsed ? Visibility.Collapsed : Visibility.Visible;
+
+        var icon = SourceIconHelper.DecodeIcon(source.IconBase64);
+        SourceIconImage.Source = icon;
+        SourceIconImage.Visibility = icon is not null ? Visibility.Visible : Visibility.Collapsed;
+
+        var displayText = SourceIconHelper.GetSourceDisplayText(source);
+        SourceTitleText.Text = displayText;
+
+        if (SourceIconHelper.IsWebUrl(source))
+        {
+            SourceTitleText.TextDecorations = TextDecorations.Underline;
+            Resources["SourceLinkActiveBrush"] = palette.SourceLinkBrush;
+            Resources["SourceLinkActiveHoverBrush"] = palette.SourceLinkHoverBrush;
+            SourceLinkButton.ToolTip = string.Equals(displayText, source.MatchValue, StringComparison.OrdinalIgnoreCase)
+                ? source.MatchValue
+                : $"{displayText}\n{source.MatchValue}";
+        }
+        else
+        {
+            SourceTitleText.TextDecorations = null;
+            Resources["SourceLinkActiveBrush"] = palette.ForegroundBrush;
+            Resources["SourceLinkActiveHoverBrush"] = palette.MutedForegroundBrush;
+            SourceLinkButton.ToolTip = !string.IsNullOrWhiteSpace(source.MatchValue) &&
+                                       !string.Equals(displayText, source.MatchValue, StringComparison.OrdinalIgnoreCase)
+                ? $"{displayText}\n{source.MatchValue}"
+                : displayText;
+        }
+    }
+
+    private void UpdateLinkContextButtonUi()
+    {
+        var existing = _note.ContextLinks.FirstOrDefault();
+        var hasLinks = existing is not null;
+        LinkContextButton.Opacity = hasLinks ? 1.0 : 0.62;
+        LinkActiveDot.Visibility = hasLinks ? Visibility.Visible : Visibility.Collapsed;
+
+        var ctx = _manager.LastExternalContext;
+        if (ctx.IsEmpty)
+        {
+            LinkContextButton.ToolTip = existing is not null
+                ? $"Fuente vinculada: {SourceIconHelper.GetSourceDisplayText(existing)}"
+                : "Sin aplicación activa detectada";
+            return;
+        }
+
+        var candidate = ContextMatcher.BuildSourceLink(_note.Id, ctx);
+        var targetName = SourceIconHelper.GetSourceDisplayText(candidate);
+
+        if (existing is not null && IsSameSource(existing, candidate))
+        {
+            LinkContextButton.ToolTip = $"Fuente vinculada: {targetName} (clic para quitar)";
+        }
+        else
+        {
+            LinkContextButton.ToolTip = $"Vincular con {targetName}";
+        }
+    }
+
+    private static bool IsSameSource(NoteContextLink existing, NoteContextLink candidate)
+    {
+        if (existing.LinkType != candidate.LinkType)
+        {
+            return false;
+        }
+
+        var a = existing.MatchValue.Trim();
+        var b = candidate.MatchValue.Trim();
+
+        if (existing.LinkType == ContextLinkType.Url)
+        {
+            a = a.TrimEnd('/');
+            b = b.TrimEnd('/');
+        }
+
+        return string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private void SourceLinkButton_Click(object sender, RoutedEventArgs e)
+    {
+        var source = _note.ContextLinks.FirstOrDefault();
+        if (source is not null)
+        {
+            SourceIconHelper.TryActivateSource(source);
+        }
+    }
+
+    private void RemoveSourceButton_Click(object sender, RoutedEventArgs e)
+    {
+        _manager.ClearNoteSource(_note);
+        UpdateSourceUi();
     }
 
     private void NewNoteButton_Click(object sender, RoutedEventArgs e) =>
@@ -505,7 +918,11 @@ public partial class StickyNoteWindow : Window
 
         _formatToolbarVisible = !_formatToolbarVisible;
         FormatToolbar.Visibility = _formatToolbarVisible ? Visibility.Visible : Visibility.Collapsed;
-        FormatToggleButton.Opacity = _formatToolbarVisible ? 1.0 : 0.68;
+        var palette = NoteThemePalette.Get(_note.ColorTheme);
+        FormatToggleButton.Foreground = _formatToolbarVisible
+            ? palette.ForegroundBrush
+            : palette.MutedForegroundBrush;
+        FormatButtonState.SetIsActive(FormatToggleButton, _formatToolbarVisible);
     }
 
     private void BottomFormatButton_Click(object sender, RoutedEventArgs e)
@@ -518,7 +935,6 @@ public partial class StickyNoteWindow : Window
 
     private void MoreMenuButton_Click(object sender, RoutedEventArgs e)
     {
-        ContextLinksPopup.IsOpen = false;
         if (MoreMenuPopup.IsOpen)
         {
             MoreMenuPopup.IsOpen = false;
@@ -543,8 +959,7 @@ public partial class StickyNoteWindow : Window
     {
         if (sender is WpfButton { Tag: string themeKey })
         {
-            ApplyTheme(themeKey);
-            _manager.SaveNote(_note);
+            _manager.UpdateNoteColor(_note, themeKey);
         }
 
         MoreMenuPopup.IsOpen = false;
@@ -553,25 +968,28 @@ public partial class StickyNoteWindow : Window
     private void LinkContextButton_Click(object sender, RoutedEventArgs e)
     {
         MoreMenuPopup.IsOpen = false;
-        if (ContextLinksPopup.IsOpen)
-        {
-            ContextLinksPopup.IsOpen = false;
-            return;
-        }
-
-        if ((DateTime.UtcNow - _contextPopupClosedUtc).TotalMilliseconds < 180)
-        {
-            return;
-        }
-
         _manager.RefreshLastExternalContextIfEmpty();
-        RefreshContextLinksFlyout();
-        ContextLinksPopup.IsOpen = true;
-    }
 
-    private void ContextLinksPopup_Closed(object? sender, EventArgs e)
-    {
-        _contextPopupClosedUtc = DateTime.UtcNow;
+        var ctx = _manager.LastExternalContext;
+        if (ctx.IsEmpty)
+        {
+            UpdateSourceUi();
+            return;
+        }
+
+        var existing = _note.ContextLinks.FirstOrDefault();
+        var candidate = ContextMatcher.BuildSourceLink(_note.Id, ctx);
+
+        if (existing is not null && _note.ContextLinks.Count == 1 && IsSameSource(existing, candidate))
+        {
+            _manager.ClearNoteSource(_note);
+        }
+        else
+        {
+            _manager.LinkNoteToCurrentContext(_note);
+        }
+
+        UpdateSourceUi();
     }
 
     private void Window_PreviewKeyDown(object sender, WpfKeyEventArgs e)
@@ -581,11 +999,6 @@ public partial class StickyNoteWindow : Window
             if (MoreMenuPopup.IsOpen)
             {
                 MoreMenuPopup.IsOpen = false;
-                e.Handled = true;
-            }
-            else if (ContextLinksPopup.IsOpen)
-            {
-                ContextLinksPopup.IsOpen = false;
                 e.Handled = true;
             }
             else if (TitleEditBox.Visibility == Visibility.Visible)
@@ -603,18 +1016,37 @@ public partial class StickyNoteWindow : Window
         _note.AlwaysOnTop = !_note.AlwaysOnTop;
         Topmost = _note.AlwaysOnTop;
         PinButton.Opacity = _note.AlwaysOnTop ? 1.0 : 0.45;
-        _manager.SaveNote(_note);
+        _manager.SaveNoteWindowState(_note, notifyCatalog: false);
     }
 
     private void SetNoteOpacity(double value)
     {
-        _note.Opacity = Math.Clamp(value, 0.35, 1.0);
-        Opacity = _note.Opacity;
-        FormatToolbar.InitializeState(_note.FontFamily, _note.FontSize, Opacity);
-        _manager.SaveNote(_note);
+        _note.Opacity = Math.Clamp(value, WindowOpacityHelper.MinOpacity, 1.0);
+        WindowOpacityHelper.ApplyOpacity(this, _note.Opacity);
+        FormatToolbar.InitializeState(_note.FontFamily, _note.FontSize, _note.Opacity);
+        ScheduleGeometrySave();
     }
 
-    private void CloseButton_Click(object sender, RoutedEventArgs e) => Close();
+    private void MinimizeButton_Click(object sender, RoutedEventArgs e)
+    {
+        MoreMenuPopup.IsOpen = false;
+        WindowState = WindowState.Minimized;
+    }
+
+    private async void CloseButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_isClosing || _isClosed || _hasFlushedBeforeClose)
+        {
+            return;
+        }
+
+        _hasFlushedBeforeClose = true;
+        await FlushEditorAsync();
+        if (!_isClosing && !_isClosed)
+        {
+            Close();
+        }
+    }
 
     // --- Popup Menu Actions ---
 
@@ -651,22 +1083,34 @@ public partial class StickyNoteWindow : Window
         }
     }
 
-    private void DuplicateFromPopup_Click(object sender, RoutedEventArgs e)
+    private async void DuplicateFromPopup_Click(object sender, RoutedEventArgs e)
     {
         MoreMenuPopup.IsOpen = false;
-        _manager.DuplicateNote(_note);
+        await FlushEditorAsync();
+        if (!_isClosing && !_isClosed)
+        {
+            _manager.DuplicateNote(_note);
+        }
     }
 
-    private void ExportFromPopup_Click(object sender, RoutedEventArgs e)
+    private async void ExportFromPopup_Click(object sender, RoutedEventArgs e)
     {
         MoreMenuPopup.IsOpen = false;
-        NoteExportHelper.ExportWithDialog(_note, this);
+        await FlushEditorAsync();
+        if (!_isClosing && !_isClosed)
+        {
+            NoteExportHelper.ExportWithDialog(_note, this);
+        }
     }
 
-    private void ArchiveFromPopup_Click(object sender, RoutedEventArgs e)
+    private async void ArchiveFromPopup_Click(object sender, RoutedEventArgs e)
     {
         MoreMenuPopup.IsOpen = false;
-        _manager.SetArchived(_note, isArchived: true);
+        await FlushEditorAsync();
+        if (!_isClosing && !_isClosed)
+        {
+            _manager.SetArchived(_note, isArchived: true);
+        }
     }
 
     private void DeleteFromPopup_Click(object sender, RoutedEventArgs e)
@@ -709,7 +1153,7 @@ public partial class StickyNoteWindow : Window
             _note.Title = trimmed.Length > 64 ? trimmed[..64] : trimmed;
             TitleText.Text = _note.Title;
             _customTitleLocked = true;
-            _manager.SaveNote(_note);
+            _manager.SaveNoteContent(_note);
         }
 
         TitleEditBox.Visibility = Visibility.Collapsed;
@@ -760,17 +1204,57 @@ public partial class StickyNoteWindow : Window
         }
     }
 
-    private void InsertLinkMenu_Click(object sender, RoutedEventArgs e) => OpenInsertLinkDialog();
+    private async void InsertLinkMenu_Click(object sender, RoutedEventArgs e) =>
+        await OpenInsertLinkDialogAsync();
 
-    private void OpenInsertLinkDialog()
+    private async Task OpenInsertLinkDialogAsync()
     {
+        string? initialHref = null;
+        string? initialText = null;
+
+        if (_editorReady && !_isClosing && !_isClosed && EditorWebView.CoreWebView2 is not null)
+        {
+            try
+            {
+                var json = await EditorWebView.CoreWebView2.ExecuteScriptAsync(
+                    "window.getLinkContext ? window.getLinkContext() : null");
+                if (!string.IsNullOrWhiteSpace(json) && !string.Equals(json, "null", StringComparison.Ordinal))
+                {
+                    using var doc = JsonDocument.Parse(json);
+                    if (doc.RootElement.ValueKind == JsonValueKind.Object)
+                    {
+                        if (doc.RootElement.TryGetProperty("href", out var hrefProp) &&
+                            hrefProp.ValueKind == JsonValueKind.String)
+                        {
+                            initialHref = hrefProp.GetString();
+                        }
+
+                        if (doc.RootElement.TryGetProperty("text", out var textProp) &&
+                            textProp.ValueKind == JsonValueKind.String)
+                        {
+                            initialText = textProp.GetString();
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[StickyNoteWindow] getLinkContext failed: {ex.Message}");
+            }
+        }
+
+        if (_isClosing || _isClosed)
+        {
+            return;
+        }
+
         var palette = NoteThemePalette.Get(_note.ColorTheme);
-        var dialog = new InsertLinkDialog(isDark: palette.IsDark)
+        var dialog = new InsertLinkDialog(palette.IsDark, initialHref, initialText)
         {
             Owner = this
         };
 
-        if (dialog.ShowDialog() == true && !string.IsNullOrWhiteSpace(dialog.ResultUrl))
+        if (dialog.ShowDialog() == true)
         {
             PostToEditor(new
             {
@@ -829,28 +1313,47 @@ public partial class StickyNoteWindow : Window
         }
     }
 
-    private void DuplicateNoteMenu_Click(object sender, RoutedEventArgs e) =>
-        _manager.DuplicateNote(_note);
+    private async void DuplicateNoteMenu_Click(object sender, RoutedEventArgs e)
+    {
+        await FlushEditorAsync();
+        if (!_isClosing && !_isClosed)
+        {
+            _manager.DuplicateNote(_note);
+        }
+    }
 
-    private void ExportNoteMenu_Click(object sender, RoutedEventArgs e) =>
-        NoteExportHelper.ExportWithDialog(_note, this);
+    private async void ExportNoteMenu_Click(object sender, RoutedEventArgs e)
+    {
+        await FlushEditorAsync();
+        if (!_isClosing && !_isClosed)
+        {
+            NoteExportHelper.ExportWithDialog(_note, this);
+        }
+    }
 
-    private void ArchiveNoteMenu_Click(object sender, RoutedEventArgs e) =>
-        _manager.SetArchived(_note, isArchived: true);
+    private async void ArchiveNoteMenu_Click(object sender, RoutedEventArgs e)
+    {
+        await FlushEditorAsync();
+        if (!_isClosing && !_isClosed)
+        {
+            _manager.SetArchived(_note, isArchived: true);
+        }
+    }
 
     private void DeleteNoteMenu_Click(object sender, RoutedEventArgs e) => ConfirmAndDeleteNote();
 
     private void ConfirmAndDeleteNote()
     {
-        var result = WpfMessageBox.Show(
+        var confirmed = FluentConfirmDialog.Show(
             this,
-            $"¿Eliminar permanentemente la nota «{_note.Title}»?",
             "Eliminar nota",
-            MessageBoxButton.YesNo,
-            MessageBoxImage.Warning,
-            MessageBoxResult.No);
+            "¿Seguro que quieres eliminar esta nota? Esta acción no se puede deshacer.",
+            confirmText: "Eliminar",
+            cancelText: "Cancelar",
+            isDanger: true,
+            isDark: NoteThemePalette.Get(_note.ColorTheme).IsDark);
 
-        if (result == MessageBoxResult.Yes)
+        if (confirmed)
         {
             _manager.DeleteNote(_note.Id);
         }
@@ -859,12 +1362,25 @@ public partial class StickyNoteWindow : Window
     public void CloseWithoutSavingOpenFlag()
     {
         _suppressCloseSave = true;
+        _isClosing = true;
         Close();
     }
 
     public void CloseForShutdown()
     {
+        if (_editorReady && !_isClosing && !_isClosed && EditorWebView.CoreWebView2 is not null)
+        {
+            try
+            {
+                _ = EditorWebView.CoreWebView2.ExecuteScriptAsync("window.flushEditor && window.flushEditor()");
+            }
+            catch
+            {
+            }
+        }
+
         _isShutdownClose = true;
+        _isClosing = true;
         Close();
     }
 
@@ -875,16 +1391,16 @@ public partial class StickyNoteWindow : Window
             !string.Equals(desktopId, _note.VirtualDesktopId, StringComparison.OrdinalIgnoreCase))
         {
             _note.VirtualDesktopId = desktopId;
-            if (saveIfChanged && IsLoaded)
+            if (saveIfChanged && IsLoaded && !_isClosing && !_isClosed && !_suppressCloseSave)
             {
-                _manager.SaveNote(_note);
+                _manager.SaveNoteWindowState(_note, notifyCatalog: false);
             }
         }
     }
 
     private void ScheduleGeometrySave()
     {
-        if (!IsLoaded)
+        if (!IsLoaded || _isClosing || _isClosed || _suppressCloseSave)
         {
             return;
         }
@@ -910,20 +1426,50 @@ public partial class StickyNoteWindow : Window
     private void FlushGeometrySave()
     {
         _geometrySaveTimer.Stop();
-        if (!_geometryDirty)
+        if (!_geometryDirty || _isClosing || _isClosed || _suppressCloseSave)
         {
             return;
         }
 
         _geometryDirty = false;
         CaptureVirtualDesktop(saveIfChanged: false);
-        _manager.SaveNote(_note);
+        _manager.SaveNoteWindowState(_note, notifyCatalog: false);
+    }
+
+    private async Task FlushAndCloseAsync()
+    {
+        await FlushEditorAsync();
+        if (!_isClosing && !_isClosed)
+        {
+            try
+            {
+                Close();
+            }
+            catch (InvalidOperationException)
+            {
+            }
+        }
     }
 
     private void OnClosing(object? sender, System.ComponentModel.CancelEventArgs e)
     {
+        if (!_suppressCloseSave &&
+            !_isShutdownClose &&
+            !_hasFlushedBeforeClose &&
+            _editorReady &&
+            EditorWebView.CoreWebView2 is not null)
+        {
+            e.Cancel = true;
+            _hasFlushedBeforeClose = true;
+            _ = FlushAndCloseAsync();
+            return;
+        }
+
+        _isClosing = true;
         _geometrySaveTimer.Stop();
+        _revealFallbackTimer?.Stop();
         _snapEngine?.Dispose();
+        _snapEngine = null;
 
         if (!_suppressCloseSave)
         {
@@ -936,13 +1482,46 @@ public partial class StickyNoteWindow : Window
             if (!_isShutdownClose)
             {
                 _note.IsOpen = false;
-                _manager.SaveNote(_note);
+                _manager.SaveNoteWindowState(_note, notifyCatalog: true);
             }
             else if (_geometryDirty || !string.IsNullOrWhiteSpace(_note.VirtualDesktopId))
             {
                 _geometryDirty = false;
-                _manager.SaveNote(_note);
+                _manager.SaveNoteWindowState(_note, notifyCatalog: false);
             }
+        }
+    }
+
+    private void OnClosed(object? sender, EventArgs e)
+    {
+        _isClosing = true;
+        _isClosed = true;
+        _geometrySaveTimer.Stop();
+        _revealFallbackTimer?.Stop();
+        _snapEngine?.Dispose();
+        _snapEngine = null;
+        _manager.LastExternalContextChanged -= OnLastExternalContextChanged;
+
+        try
+        {
+            if (EditorWebView.CoreWebView2 is { } coreWebView)
+            {
+                coreWebView.WebMessageReceived -= OnWebMessageReceived;
+                coreWebView.NavigationCompleted -= OnNavigationCompleted;
+            }
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[StickyNoteWindow] WebView2 event unsubscribe failed: {ex.Message}");
+        }
+
+        try
+        {
+            EditorWebView.Dispose();
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[StickyNoteWindow] WebView2 dispose failed: {ex.Message}");
         }
     }
 
@@ -953,23 +1532,19 @@ public partial class StickyNoteWindow : Window
         return brush;
     }
 
-    private static string DeriveTitleFromMarkdown(string markdown)
+    private static string FormatDisplayTitle(string? title, bool isCustomLocked)
     {
-        if (string.IsNullOrWhiteSpace(markdown))
+        if (string.IsNullOrWhiteSpace(title))
         {
-            return "Nueva nota";
+            return MarkdownPreviewHelper.DefaultTitle;
         }
 
-        var firstLine = markdown
-            .Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries)
-            .Select(l => l.Trim().TrimStart('#', '-', '*', '>', ' '))
-            .FirstOrDefault(l => !string.IsNullOrWhiteSpace(l));
-
-        if (string.IsNullOrWhiteSpace(firstLine))
+        if (isCustomLocked)
         {
-            return "Nueva nota";
+            return title.Trim();
         }
 
-        return firstLine.Length > 42 ? firstLine[..42] + "…" : firstLine;
+        var cleaned = MarkdownPreviewHelper.StripMarkdownLine(title);
+        return string.IsNullOrWhiteSpace(cleaned) ? MarkdownPreviewHelper.DefaultTitle : cleaned;
     }
 }

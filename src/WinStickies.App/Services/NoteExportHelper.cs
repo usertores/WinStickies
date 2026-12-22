@@ -104,23 +104,140 @@ public static partial class NoteExportHelper
 
         try
         {
+            if (!asPlainText)
+            {
+                content = ExportAttachmentsAndRewriteMarkdown(content, dialog.FileName);
+            }
+
             File.WriteAllText(dialog.FileName, content, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
             return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
         {
             var message = $"No se pudo exportar la nota:\n{ex.Message}";
-            if (owner is not null)
-            {
-                System.Windows.MessageBox.Show(owner, message, "Exportar nota", MessageBoxButton.OK, MessageBoxImage.Error);
-            }
-            else
-            {
-                System.Windows.MessageBox.Show(message, "Exportar nota", MessageBoxButton.OK, MessageBoxImage.Error);
-            }
+            Views.FluentConfirmDialog.Show(
+                owner,
+                "Exportar nota",
+                message,
+                confirmText: "Aceptar",
+                cancelText: string.Empty,
+                isDanger: false,
+                isDark: WinStickies.Interop.Windowing.DwmHelper.IsWindowsDarkTheme());
 
             return false;
         }
+    }
+
+    private static string ExportAttachmentsAndRewriteMarkdown(
+        string markdown,
+        string exportFilePath,
+        string? attachmentsDirectory = null)
+    {
+        if (string.IsNullOrWhiteSpace(markdown) ||
+            !markdown.Contains(SharedWebViewEnvironment.AttachmentsHostName, StringComparison.OrdinalIgnoreCase))
+        {
+            return markdown;
+        }
+
+        var sourceRoot = !string.IsNullOrWhiteSpace(attachmentsDirectory)
+            ? attachmentsDirectory
+            : Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "WinStickies",
+                "attachments");
+
+        if (!Directory.Exists(sourceRoot))
+        {
+            return markdown;
+        }
+
+        var sourceRootFull = Path.GetFullPath(sourceRoot);
+        var sourceRootWithSep = sourceRootFull.EndsWith(Path.DirectorySeparatorChar)
+            ? sourceRootFull
+            : sourceRootFull + Path.DirectorySeparatorChar;
+
+        var exportDir = Path.GetDirectoryName(exportFilePath);
+        if (string.IsNullOrWhiteSpace(exportDir))
+        {
+            return markdown;
+        }
+
+        var exportBaseName = Path.GetFileNameWithoutExtension(exportFilePath);
+        if (string.IsNullOrWhiteSpace(exportBaseName))
+        {
+            exportBaseName = "nota";
+        }
+
+        var folderName = $"{exportBaseName}_attachments";
+        var destFolder = Path.Combine(exportDir, folderName);
+        var encodedFolderName = Uri.EscapeDataString(folderName);
+        var copiedBySource = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var usedDestNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        return LocalAttachmentUrlRegex().Replace(markdown, match =>
+        {
+            var rawRel = match.Groups[1].Value;
+            string unescapedRel;
+            try
+            {
+                unescapedRel = Uri.UnescapeDataString(rawRel).Replace('/', Path.DirectorySeparatorChar);
+            }
+            catch (UriFormatException)
+            {
+                return match.Value;
+            }
+
+            if (string.IsNullOrWhiteSpace(unescapedRel) || Path.IsPathRooted(unescapedRel))
+            {
+                return match.Value;
+            }
+
+            string sourceFullPath;
+            try
+            {
+                sourceFullPath = Path.GetFullPath(Path.Combine(sourceRootFull, unescapedRel));
+            }
+            catch (ArgumentException)
+            {
+                return match.Value;
+            }
+
+            if (!sourceFullPath.StartsWith(sourceRootWithSep, StringComparison.OrdinalIgnoreCase) ||
+                !File.Exists(sourceFullPath))
+            {
+                return match.Value;
+            }
+
+            if (!copiedBySource.TryGetValue(sourceFullPath, out var destFileName))
+            {
+                var candidateName = Path.GetFileName(sourceFullPath);
+                if (string.IsNullOrWhiteSpace(candidateName))
+                {
+                    return match.Value;
+                }
+
+                destFileName = candidateName;
+                if (!usedDestNames.Add(destFileName))
+                {
+                    var stem = Path.GetFileNameWithoutExtension(candidateName);
+                    var ext = Path.GetExtension(candidateName);
+                    var index = 2;
+                    do
+                    {
+                        destFileName = $"{stem}_{index}{ext}";
+                        index++;
+                    }
+                    while (!usedDestNames.Add(destFileName));
+                }
+
+                Directory.CreateDirectory(destFolder);
+                var destFilePath = Path.Combine(destFolder, destFileName);
+                File.Copy(sourceFullPath, destFilePath, overwrite: true);
+                copiedBySource[sourceFullPath] = destFileName;
+            }
+
+            return $"{encodedFolderName}/{Uri.EscapeDataString(destFileName)}";
+        });
     }
 
     private static string ConvertMarkdownToPlainText(string markdown)
@@ -263,6 +380,9 @@ public static partial class NoteExportHelper
 
     [GeneratedRegex(@"(?<!\w)(\*|_)(.+?)\1(?!\w)", RegexOptions.Compiled)]
     private static partial Regex EmphasisRegex();
+
+    [GeneratedRegex(@"https://attachments\.local/([^\s)""'<>]+)", RegexOptions.IgnoreCase | RegexOptions.Compiled)]
+    private static partial Regex LocalAttachmentUrlRegex();
 
     [GeneratedRegex(@"\s{2,}", RegexOptions.Compiled)]
     private static partial Regex MultiWhitespaceRegex();

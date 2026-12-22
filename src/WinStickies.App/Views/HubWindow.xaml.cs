@@ -1,4 +1,6 @@
 using System.ComponentModel;
+using System.Diagnostics;
+using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -7,39 +9,54 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Shapes;
+using System.Windows.Threading;
+using Microsoft.Web.WebView2.Core;
 using WinStickies.App.Services;
 using WinStickies.Core.Models;
 using WinStickies.Core.Services;
+using WinStickies.Interop.Input;
 using WinStickies.Interop.Windowing;
 using MediaBrushes = System.Windows.Media.Brushes;
 using MediaColor = System.Windows.Media.Color;
 using WpfButton = System.Windows.Controls.Button;
+using WpfContextMenu = System.Windows.Controls.ContextMenu;
 using WpfKeyEventArgs = System.Windows.Input.KeyEventArgs;
 using WpfMenuItem = System.Windows.Controls.MenuItem;
-using WpfMessageBox = System.Windows.MessageBox;
+using WpfMouseEventArgs = System.Windows.Input.MouseEventArgs;
 
 namespace WinStickies.App.Views;
 
 /// <summary>
-/// Official Windows Sticky Notes-styled notes hub docked near the bottom-right corner.
-/// Closing the Hub (X or Alt+F4) hides it while keeping all open sticky notes alive.
+/// Microsoft OneNote Sticky Notes-styled Hub with inline note editing, Source linking,
+/// contextual "Tus notas de ..." recommendations, and Dock to Desktop via AppBarDockHelper.
+/// Closing the Hub hides it to tray while keeping all open floating sticky notes alive.
 /// </summary>
 public partial class HubWindow : Window
 {
     private enum HubStatusFilter
     {
         All,
-        Open,
         Linked,
         Archived
     }
 
     private sealed record ColorChangeRequest(StickyNote Note, string ColorTheme);
 
+    private readonly record struct InlineSelectionState(
+        bool Bold,
+        bool Italic,
+        bool Underline,
+        bool Strike,
+        bool BulletList,
+        bool TaskList);
+
     private readonly NoteWindowManager _manager;
+    private readonly AppSettingsService? _settingsService;
+    private readonly AppBarDockHelper _dockHelper;
     private readonly ContextMatcher _matcher = new();
     private readonly Dictionary<string, (Border Ring, Ellipse Dot)> _colorSwatches =
         new(StringComparer.OrdinalIgnoreCase);
+    private readonly DispatcherTimer _singleClickTimer;
 
     private ActiveContext _currentContext = ActiveContext.Empty;
     private HubStatusFilter _statusFilter = HubStatusFilter.All;
@@ -47,15 +64,48 @@ public partial class HubWindow : Window
     private bool _isDark;
     private WindowBackdropKind _desiredBackdrop = WindowBackdropKind.None;
     private bool _sourceInitialized;
+    private bool _initialPositionApplied;
     private bool _isShutdownClose;
+    private bool _suppressDockPersist;
+    private bool _refreshPendingOnShow;
+    private int _hideGeneration;
+
+    // Inline editor state
+    private StickyNote? _inlineNote;
+    private bool _inlineWebViewInitialized;
+    private bool _inlineWebViewInitializing;
+    private bool _inlineEditorReady;
+    private bool _pendingInlineFocus;
+    private bool _inlineHasCustomTitle;
+    private bool _isSyncingInlineEdit;
+    private int _openInlineSequence;
+    private string _lastSyncedInlineMarkdown = string.Empty;
+    private NoteThemeColors _inlineTheme = NoteThemePalette.Get("yellow");
+    private InlineSelectionState _lastInlineSelectionState;
+    private DateTime _inlineMorePopupClosedUtc = DateTime.MinValue;
+
+    // Card single vs double click disambiguation
+    private StickyNote? _pendingSingleClickNote;
 
     public event EventHandler? ExitAppRequested;
     public event EventHandler? SettingsRequested;
 
-    public HubWindow(NoteWindowManager manager)
+    public HubWindow(NoteWindowManager manager, AppSettingsService? settingsService = null)
     {
         InitializeComponent();
         _manager = manager;
+        _settingsService = settingsService;
+
+        var defaultDockWidth = _settingsService?.Current.HubDockedWidth ?? AppSettings.DefaultHubDockedWidth;
+        _dockHelper = new AppBarDockHelper(this, defaultDockWidth);
+        _dockHelper.DockedStateChanged += OnDockedStateChanged;
+        _dockHelper.DockedWidthChanged += OnDockedWidthChanged;
+
+        _singleClickTimer = new DispatcherTimer
+        {
+            Interval = TimeSpan.FromMilliseconds(InputMetricsHelper.GetDoubleClickTimeMs())
+        };
+        _singleClickTimer.Tick += SingleClickTimer_Tick;
 
         BuildColorFilterSwatches();
         ApplyAppearance(isDark: false, backdropActive: false);
@@ -63,23 +113,127 @@ public partial class HubWindow : Window
         SourceInitialized += (_, _) =>
         {
             _sourceInitialized = true;
-            DwmHelper.ApplyRoundedCorners(this, smallRadius: false);
+            DwmHelper.SetCornerPreference(this, rounded: !_dockHelper.IsDocked, smallRadius: false);
             ApplyDwmAndAppearance();
         };
-        Loaded += (_, _) => DockBottomRight();
-        Closing += OnHubClosing;
-        _manager.NotesCatalogChanged += (_, _) => Dispatcher.Invoke(RefreshView);
 
-        SearchBox.GotKeyboardFocus += (_, _) => UpdateSearchFocusVisual(focused: true);
-        SearchBox.LostKeyboardFocus += (_, _) => UpdateSearchFocusVisual(focused: false);
+        Loaded += OnHubLoaded;
+        StateChanged += OnHubStateChanged;
+        Closing += OnHubClosing;
+
+        _manager.NotesCatalogChanged += (_, _) => Dispatcher.Invoke(OnNotesCatalogChanged);
+        _manager.LastExternalContextChanged += (_, ctx) => ApplyActiveContext(ctx);
+    }
+
+    private void OnHubLoaded(object sender, RoutedEventArgs e)
+    {
+        if (_initialPositionApplied)
+        {
+            return;
+        }
+
+        _initialPositionApplied = true;
+        DockBottomRight();
+
+        if (_settingsService?.Current.HubDocked == true)
+        {
+            _suppressDockPersist = true;
+            try
+            {
+                _dockHelper.Dock(DockEdge.Right, _settingsService.Current.HubDockedWidth);
+            }
+            finally
+            {
+                _suppressDockPersist = false;
+            }
+        }
+
+        UpdateDockChromeState(_dockHelper.IsDocked);
+    }
+
+    private void OnHubStateChanged(object? sender, EventArgs e)
+    {
+        if (WindowState == WindowState.Minimized)
+        {
+            _dockHelper.SuspendForHideOrMinimize();
+        }
+        else if (IsVisible)
+        {
+            if (_dockHelper.IsDocked)
+            {
+                _dockHelper.ResumeAfterShowOrRestore();
+            }
+
+            if (_refreshPendingOnShow)
+            {
+                _refreshPendingOnShow = false;
+                RefreshView();
+            }
+        }
+    }
+
+    private void OnDockedStateChanged(bool isDocked)
+    {
+        if (!Dispatcher.CheckAccess())
+        {
+            Dispatcher.Invoke(() => OnDockedStateChanged(isDocked));
+            return;
+        }
+
+        UpdateDockChromeState(isDocked);
+
+        if (!_suppressDockPersist && _settingsService is not null)
+        {
+            var updated = _settingsService.Current.Clone();
+            updated.HubDocked = isDocked;
+            updated.HubDockedWidth = _dockHelper.DockedWidthDip;
+            _settingsService.Save(updated);
+        }
+    }
+
+    private void OnDockedWidthChanged(double widthDip)
+    {
+        if (!Dispatcher.CheckAccess())
+        {
+            Dispatcher.Invoke(() => OnDockedWidthChanged(widthDip));
+            return;
+        }
+
+        if (_suppressDockPersist || _settingsService is null)
+        {
+            return;
+        }
+
+        var updated = _settingsService.Current.Clone();
+        updated.HubDockedWidth = widthDip;
+        _settingsService.Save(updated);
+    }
+
+    private void UpdateDockChromeState(bool isDocked)
+    {
+        DockMenuItem.Header = isDocked ? "Desacoplar del escritorio" : "Acoplar al escritorio";
+        RootBorder.CornerRadius = isDocked ? new CornerRadius(0) : new CornerRadius(8);
+        RootBorder.BorderThickness = isDocked ? new Thickness(1, 0, 0, 0) : new Thickness(1);
+        if (_sourceInitialized)
+        {
+            DwmHelper.SetCornerPreference(this, rounded: !isDocked, smallRadius: false);
+        }
     }
 
     /// <summary>
-    /// Marks this window for real shutdown so Closing does not cancel into Hide().
+    /// Marks this window for real shutdown so Closing does not cancel into Hide(),
+    /// flushes any pending inline editor edits, and disposes AppBarDockHelper so desktop work area is cleanly restored.
     /// </summary>
     public void CloseForShutdown()
     {
+        if (_isShutdownClose)
+        {
+            return;
+        }
+
         _isShutdownClose = true;
+        FlushInlineEditorSyncForShutdown();
+        _dockHelper.Dispose();
         Close();
     }
 
@@ -87,10 +241,24 @@ public partial class HubWindow : Window
     {
         if (!_isShutdownClose)
         {
-            // Closing the Hub must NEVER close open sticky notes or quit the app.
+            // Closing the Hub hides it to tray without closing open sticky notes.
             e.Cancel = true;
-            Hide();
+            _ = HideHubAsync();
         }
+    }
+
+    private async Task HideHubAsync()
+    {
+        var generation = ++_hideGeneration;
+        await FlushInlineEditorScriptAsync();
+
+        if (_isShutdownClose || generation != _hideGeneration)
+        {
+            return;
+        }
+
+        _dockHelper.SuspendForHideOrMinimize();
+        Hide();
     }
 
     public void ApplySystemTheme(bool isDark, WindowBackdropKind backdrop)
@@ -124,7 +292,7 @@ public partial class HubWindow : Window
         {
             target.BackgroundColor = backdropApplied
                 ? Colors.Transparent
-                : (_isDark ? MediaColor.FromRgb(0x20, 0x20, 0x20) : MediaColor.FromRgb(0xFF, 0xFF, 0xFF));
+                : (_isDark ? MediaColor.FromRgb(0x20, 0x20, 0x20) : MediaColor.FromRgb(0xF3, 0xF3, 0xF3));
         }
 
         ApplyAppearance(_isDark, backdropApplied);
@@ -132,11 +300,22 @@ public partial class HubWindow : Window
 
     public void ShowAndActivate()
     {
+        _hideGeneration++;
+
         if (!IsVisible)
         {
+            _refreshPendingOnShow = false;
             RefreshView();
             Show();
-            AnimateEntrance();
+            if (!_dockHelper.IsDocked)
+            {
+                AnimateEntrance();
+            }
+        }
+        else if (_refreshPendingOnShow)
+        {
+            _refreshPendingOnShow = false;
+            RefreshView();
         }
 
         if (WindowState == WindowState.Minimized)
@@ -144,36 +323,74 @@ public partial class HubWindow : Window
             WindowState = WindowState.Normal;
         }
 
+        _dockHelper.ResumeAfterShowOrRestore();
         Activate();
     }
 
     public void DockBottomRight()
     {
         var work = SystemParameters.WorkArea;
-        Left = work.Right - Width - 16;
+        var targetWidth = double.IsFinite(Width) && Width > 0 ? Width : 360;
+        var targetHeight = Math.Min(double.IsFinite(Height) && Height > 0 ? Height : 600, work.Height - 32);
+        Height = Math.Max(MinHeight, targetHeight);
+        Left = work.Right - targetWidth - 16;
         Top = work.Bottom - Height - 16;
     }
 
     public void ToggleVisibility()
     {
-        if (IsVisible)
+        if (IsVisible && WindowState != WindowState.Minimized)
         {
-            Hide();
+            _ = HideHubAsync();
         }
         else
         {
-            RefreshView();
-            Show();
-            AnimateEntrance();
-            Activate();
+            ShowAndActivate();
         }
     }
 
-    public void UpdateActiveContext(ActiveContext context)
+    public void UpdateActiveContext(ActiveContext context) =>
+        ApplyActiveContext(context);
+
+    private void ApplyActiveContext(ActiveContext context)
     {
-        _currentContext = context;
-        _manager.LastExternalContext = context;
-        Dispatcher.Invoke(RefreshView);
+        if (!Dispatcher.CheckAccess())
+        {
+            Dispatcher.Invoke(() => ApplyActiveContext(context));
+            return;
+        }
+
+        var normalized = context ?? ActiveContext.Empty;
+        if (AreEquivalentContexts(_currentContext, normalized))
+        {
+            return;
+        }
+
+        _currentContext = normalized;
+
+        if (!IsVisible || WindowState == WindowState.Minimized)
+        {
+            _refreshPendingOnShow = true;
+            return;
+        }
+
+        UpdateInlineSourceUi();
+        RefreshNotesLists();
+    }
+
+    private static bool AreEquivalentContexts(ActiveContext a, ActiveContext b)
+    {
+        if (a.IsEmpty && b.IsEmpty)
+        {
+            return true;
+        }
+
+        return string.Equals(a.ProcessName, b.ProcessName, StringComparison.OrdinalIgnoreCase) &&
+               string.Equals(a.WindowTitle, b.WindowTitle, StringComparison.Ordinal) &&
+               string.Equals(a.Url, b.Url, StringComparison.Ordinal) &&
+               string.Equals(a.Domain, b.Domain, StringComparison.OrdinalIgnoreCase) &&
+               string.Equals(a.FilePath, b.FilePath, StringComparison.OrdinalIgnoreCase) &&
+               string.Equals(a.IconBase64, b.IconBase64, StringComparison.Ordinal);
     }
 
     public void ApplyAppearance(bool isDark, bool backdropActive)
@@ -185,95 +402,194 @@ public partial class HubWindow : Window
         }
 
         _isDark = isDark;
+        FluentThemeResources.Apply(this, isDark);
+        if (HubMoreMenu is not null)
+        {
+            FluentThemeResources.Apply(HubMoreMenu, isDark);
+        }
 
         if (backdropActive)
         {
             Background = MediaBrushes.Transparent;
             RootBorder.Background = isDark
                 ? BrushArgb(0x28, 0x20, 0x20, 0x20)
-                : BrushArgb(0xC8, 0xFF, 0xFF, 0xFF);
+                : BrushArgb(0xD2, 0xF5, 0xF5, 0xF5);
             RootBorder.BorderBrush = isDark
                 ? BrushArgb(0x2C, 0xFF, 0xFF, 0xFF)
                 : BrushArgb(0x24, 0x00, 0x00, 0x00);
         }
         else
         {
-            var surface = isDark ? BrushRgb(0x20, 0x20, 0x20) : BrushRgb(0xFF, 0xFF, 0xFF);
+            var surface = isDark ? BrushRgb(0x20, 0x20, 0x20) : BrushRgb(0xF3, 0xF3, 0xF3);
             Background = surface;
             RootBorder.Background = surface;
-            RootBorder.BorderBrush = isDark ? BrushRgb(0x38, 0x38, 0x38) : BrushRgb(0xE0, 0xE0, 0xE0);
+            RootBorder.BorderBrush = isDark ? BrushRgb(0x38, 0x38, 0x38) : BrushRgb(0xDF, 0xDF, 0xDF);
         }
+
+        var surfaceClearTypeHint = backdropActive ? ClearTypeHint.Auto : ClearTypeHint.Enabled;
+        RenderOptions.SetClearTypeHint(RootContentGrid, surfaceClearTypeHint);
+        RenderOptions.SetClearTypeHint(MainScrollContentStack, surfaceClearTypeHint);
+
+        Resources["HubPrimaryTextBrush"] = isDark ? BrushRgb(0xF5, 0xF5, 0xF5) : BrushRgb(0x1B, 0x1B, 0x1B);
+        Resources["HubSubtleTextBrush"] = isDark ? BrushRgb(0xB0, 0xB0, 0xB0) : BrushRgb(0x61, 0x61, 0x61);
+        Resources["HubDividerBrush"] = isDark ? BrushRgb(0x3D, 0x3D, 0x3D) : BrushRgb(0xDD, 0xDD, 0xDD);
 
         Resources["HubCaptionForegroundBrush"] = isDark ? BrushRgb(0xEB, 0xEB, 0xEB) : BrushRgb(0x1F, 0x1F, 0x1F);
         Resources["HubCaptionHoverBrush"] = isDark ? BrushArgb(0x18, 0xFF, 0xFF, 0xFF) : BrushArgb(0x12, 0x00, 0x00, 0x00);
         Resources["HubCaptionPressedBrush"] = isDark ? BrushArgb(0x28, 0xFF, 0xFF, 0xFF) : BrushArgb(0x1F, 0x00, 0x00, 0x00);
 
+        Resources["HubNewNoteBgBrush"] = isDark ? BrushRgb(0x2D, 0x2D, 0x2D) : BrushRgb(0xFF, 0xFF, 0xFF);
+        Resources["HubNewNoteHoverBgBrush"] = isDark ? BrushRgb(0x36, 0x36, 0x36) : BrushRgb(0xF8, 0xF8, 0xF8);
+        Resources["HubNewNotePressedBgBrush"] = isDark ? BrushRgb(0x27, 0x27, 0x27) : BrushRgb(0xEE, 0xEE, 0xEE);
+        Resources["HubNewNoteBorderBrush"] = isDark ? BrushRgb(0x44, 0x44, 0x44) : BrushRgb(0xDC, 0xDC, 0xDC);
+
+        Resources["HubSearchBgBrush"] = isDark ? BrushRgb(0x2B, 0x2B, 0x2B) : BrushRgb(0xFF, 0xFF, 0xFF);
         Resources["HubSearchBorderBrush"] = isDark ? BrushRgb(0x45, 0x45, 0x45) : BrushRgb(0xD6, 0xD6, 0xD6);
         Resources["HubSearchHoverBorderBrush"] = isDark ? BrushRgb(0x5A, 0x5A, 0x5A) : BrushRgb(0xBD, 0xBD, 0xBD);
         Resources["HubSearchFocusBorderBrush"] = isDark ? BrushRgb(0x60, 0xCD, 0xFF) : BrushRgb(0x00, 0x67, 0xC0);
 
+        Resources["HubFilterPanelBgBrush"] = isDark ? BrushRgb(0x28, 0x28, 0x28) : BrushRgb(0xFA, 0xFA, 0xFA);
+        Resources["HubFilterPanelBorderBrush"] = isDark ? BrushRgb(0x3A, 0x3A, 0x3A) : BrushRgb(0xE5, 0xE5, 0xE5);
         Resources["HubFilterHoverBrush"] = isDark ? BrushArgb(0x16, 0xFF, 0xFF, 0xFF) : BrushArgb(0x10, 0x00, 0x00, 0x00);
         Resources["HubFilterPressedBrush"] = isDark ? BrushArgb(0x24, 0xFF, 0xFF, 0xFF) : BrushArgb(0x1C, 0x00, 0x00, 0x00);
+
+        Resources["HubChipActiveBgBrush"] = isDark ? BrushArgb(0x28, 0x60, 0xCD, 0xFF) : BrushArgb(0x1A, 0x00, 0x67, 0xC0);
+        Resources["HubChipActiveFgBrush"] = isDark ? BrushRgb(0x7C, 0xC8, 0xFF) : BrushRgb(0x00, 0x5A, 0x9E);
 
         Resources["HubScrollThumbBrush"] = isDark ? BrushArgb(0x45, 0xFF, 0xFF, 0xFF) : BrushArgb(0x33, 0x00, 0x00, 0x00);
         Resources["HubScrollThumbHoverBrush"] = isDark ? BrushArgb(0x68, 0xFF, 0xFF, 0xFF) : BrushArgb(0x55, 0x00, 0x00, 0x00);
         Resources["HubScrollThumbDragBrush"] = isDark ? BrushArgb(0x88, 0xFF, 0xFF, 0xFF) : BrushArgb(0x77, 0x00, 0x00, 0x00);
 
-        AppTitleText.Foreground = isDark ? BrushRgb(0xF5, 0xF5, 0xF5) : BrushRgb(0x1B, 0x1B, 0x1B);
-        NoteCountPill.Background = isDark ? BrushRgb(0x32, 0x32, 0x32) : BrushRgb(0xEF, 0xEF, 0xEF);
+        NoteCountPill.Background = isDark ? BrushRgb(0x32, 0x32, 0x32) : BrushRgb(0xE8, 0xE8, 0xE8);
         NoteCountText.Foreground = isDark ? BrushRgb(0xC8, 0xC8, 0xC8) : BrushRgb(0x59, 0x59, 0x59);
 
-        ContextStatusPill.Background = isDark ? BrushRgb(0x2E, 0x2E, 0x2E) : BrushRgb(0xF2, 0xF2, 0xF2);
-        ContextStatusText.Foreground = isDark ? BrushRgb(0xBF, 0xBF, 0xBF) : BrushRgb(0x66, 0x66, 0x66);
-        UpdateContextDotBrush();
-
-        SearchBoxContainer.Background = isDark ? BrushRgb(0x2B, 0x2B, 0x2B) : BrushRgb(0xF2, 0xF2, 0xF2);
-        SearchIconPath.Stroke = isDark ? BrushRgb(0xA6, 0xA6, 0xA6) : BrushRgb(0x61, 0x61, 0x61);
-        SearchPlaceholder.Foreground = isDark ? BrushRgb(0x96, 0x96, 0x96) : BrushRgb(0x73, 0x73, 0x73);
-        SearchBox.Foreground = isDark ? BrushRgb(0xF5, 0xF5, 0xF5) : BrushRgb(0x1B, 0x1B, 0x1B);
-        SearchBox.CaretBrush = isDark ? BrushRgb(0x60, 0xCD, 0xFF) : BrushRgb(0x00, 0x67, 0xC0);
-        UpdateSearchFocusVisual(SearchBox.IsKeyboardFocusWithin);
-
         UpdateFilterVisuals();
-
-        SuggestionsPanel.Background = isDark ? BrushRgb(0x1F, 0x2C, 0x3D) : BrushRgb(0xEE, 0xF6, 0xFF);
-        SuggestionsPanel.BorderBrush = isDark ? BrushRgb(0x2F, 0x4A, 0x6E) : BrushRgb(0xC8, 0xDF, 0xF8);
-        SuggestionsHeaderText.Foreground = isDark ? BrushRgb(0x7C, 0xC8, 0xFF) : BrushRgb(0x00, 0x55, 0xA4);
-
-        EmptyStateTitle.Foreground = isDark ? BrushRgb(0xD8, 0xD8, 0xD8) : BrushRgb(0x4B, 0x55, 0x63);
-        EmptyStateSubtitle.Foreground = isDark ? BrushRgb(0x9E, 0x9E, 0x9E) : BrushRgb(0x6B, 0x72, 0x80);
     }
 
     public void RefreshView()
     {
-        IReadOnlyList<StickyNote> activeNotesForContext;
+        RefreshNotesLists();
+        UpdateInlineSourceUi();
+    }
+
+    private void OnNotesCatalogChanged()
+    {
+        if (IsVisible && WindowState != WindowState.Minimized)
+        {
+            RefreshNotesLists();
+        }
+        else
+        {
+            _refreshPendingOnShow = true;
+        }
+
+        if (_inlineNote is null || _isSyncingInlineEdit)
+        {
+            return;
+        }
+
+        var latest = _manager.GetNoteById(_inlineNote.Id);
+        if (latest is null)
+        {
+            CloseInlineEditorImmediate();
+            return;
+        }
+
+        var colorChanged = !string.Equals(_inlineNote.ColorTheme, latest.ColorTheme, StringComparison.OrdinalIgnoreCase);
+        var contentChanged = !string.Equals(_lastSyncedInlineMarkdown, latest.ContentMarkdown, StringComparison.Ordinal);
+
+        _inlineNote = latest;
+        _inlineHasCustomTitle = !MarkdownPreviewHelper.IsAutoDerivedTitle(latest.Title, latest.ContentMarkdown);
+        UpdateInlineSourceUi();
+
+        if (colorChanged)
+        {
+            ApplyInlineEditorTheme(latest.ColorTheme);
+            if (_inlineEditorReady)
+            {
+                _manager.WebViewEnvironment.ApplyWebViewBackground(InlineEditorWebView, latest.ColorTheme);
+                PostToInlineEditor(new { type = "setTheme", theme = NoteThemePalette.Get(latest.ColorTheme).Key });
+            }
+        }
+
+        if (contentChanged && _inlineEditorReady)
+        {
+            _lastSyncedInlineMarkdown = latest.ContentMarkdown ?? string.Empty;
+            PostToInlineEditor(new
+            {
+                type = "load",
+                noteId = latest.Id,
+                markdown = _lastSyncedInlineMarkdown,
+                theme = NoteThemePalette.Get(latest.ColorTheme).Key,
+                focus = false
+            });
+        }
+    }
+
+    private void RefreshNotesLists()
+    {
+        IReadOnlyList<StickyNote> activeNotes;
         IEnumerable<StickyNote> baseNotes;
 
         if (_statusFilter == HubStatusFilter.Archived)
         {
             var allIncludingArchived = _manager.GetAllNotes(includeArchived: true);
+            activeNotes = allIncludingArchived.Where(n => !n.IsArchived).ToList();
             baseNotes = allIncludingArchived.Where(n => n.IsArchived);
-            activeNotesForContext = allIncludingArchived;
+            RecentSectionTitle.Text = "Archivadas";
         }
         else
         {
-            var activeNotes = _manager.GetAllNotes();
-            activeNotesForContext = activeNotes;
+            activeNotes = _manager.GetAllNotes();
             baseNotes = _statusFilter switch
             {
-                HubStatusFilter.Open => activeNotes.Where(n => n.IsOpen),
                 HubStatusFilter.Linked => activeNotes.Where(n => n.ContextLinks.Count > 0),
                 _ => activeNotes
             };
+            RecentSectionTitle.Text = "Notas recientes";
         }
 
+        // Section A: "Tus notas de [icon] <App>"
+        var query = SearchBox.Text?.Trim() ?? string.Empty;
+        if (!_currentContext.IsEmpty && _statusFilter != HubStatusFilter.Archived && string.IsNullOrWhiteSpace(query))
+        {
+            var matched = _matcher.MatchNotes(activeNotes, _currentContext)
+                .Where(m => _inlineNote is null || !string.Equals(m.Note.Id, _inlineNote.Id, StringComparison.Ordinal))
+                .Select(m => new NoteCardItem(
+                    m.Note,
+                    matchedSource: m.MatchedLink,
+                    isOpenInWindow: _manager.IsNoteOpenInWindow(m.Note.Id)))
+                .ToList();
+
+            if (matched.Count > 0)
+            {
+                var ctxIcon = SourceIconHelper.DecodeIcon(_currentContext.IconBase64);
+                RelatedContextIcon.Source = ctxIcon;
+                RelatedContextIcon.Visibility = ctxIcon is not null ? Visibility.Visible : Visibility.Collapsed;
+                RelatedContextTitle.Text = _currentContext.DisplayTitle;
+                RelatedContextTitle.ToolTip = _currentContext.DisplayTitle;
+                RelatedNotesList.ItemsSource = matched;
+                RelatedNotesPanel.Visibility = Visibility.Visible;
+            }
+            else
+            {
+                RelatedNotesList.ItemsSource = null;
+                RelatedNotesPanel.Visibility = Visibility.Collapsed;
+            }
+        }
+        else
+        {
+            RelatedNotesList.ItemsSource = null;
+            RelatedNotesPanel.Visibility = Visibility.Collapsed;
+        }
+
+        // Section B: "Notas recientes" / filtered list
         if (!string.IsNullOrWhiteSpace(_selectedColorFilter))
         {
             baseNotes = baseNotes.Where(n =>
                 string.Equals(n.ColorTheme, _selectedColorFilter, StringComparison.OrdinalIgnoreCase));
         }
 
-        var query = SearchBox.Text?.Trim() ?? string.Empty;
         var filtered = string.IsNullOrWhiteSpace(query)
             ? baseNotes.ToList()
             : baseNotes.Where(n =>
@@ -286,8 +602,10 @@ public partial class HubWindow : Window
 
         NoteCountText.Text = filtered.Count.ToString();
 
-        var cardItems = filtered.Select(n => new NoteCardItem(n)).ToList();
-        NotesList.ItemsSource = cardItems;
+        var cardItems = filtered
+            .Select(n => new NoteCardItem(n, isOpenInWindow: _manager.IsNoteOpenInWindow(n.Id)))
+            .ToList();
+        RecentNotesList.ItemsSource = cardItems;
 
         if (cardItems.Count == 0)
         {
@@ -300,16 +618,15 @@ public partial class HubWindow : Window
             else if (!string.IsNullOrWhiteSpace(_selectedColorFilter))
             {
                 EmptyStateTitle.Text = "Sin notas de este color";
-                EmptyStateSubtitle.Text = "Elige otro color o pulsa «Todos».";
+                EmptyStateSubtitle.Text = "Pulsa el mismo color de nuevo para quitar el filtro.";
             }
             else
             {
                 (EmptyStateTitle.Text, EmptyStateSubtitle.Text) = _statusFilter switch
                 {
                     HubStatusFilter.Archived => ("No hay notas archivadas", "Las notas que archives aparecerán aquí."),
-                    HubStatusFilter.Open => ("No hay notas abiertas", "Haz doble clic en una nota para abrirla en el escritorio."),
                     HubStatusFilter.Linked => ("No hay notas vinculadas", "Vincula una nota a una app, archivo o web para verla aquí."),
-                    _ => ("No hay notas todavía", "Pulsa «+» arriba a la izquierda para crear la primera.")
+                    _ => ("No hay notas todavía", "Pulsa «+ Nota» arriba para crear la primera.")
                 };
             }
         }
@@ -317,33 +634,663 @@ public partial class HubWindow : Window
         {
             EmptyStatePanel.Visibility = Visibility.Collapsed;
         }
+    }
 
-        if (!_currentContext.IsEmpty)
+    // =========================================================================
+    // Inline Note Editor Lifecycle & WebView2 Bridge (Zero White Flash)
+    // =========================================================================
+
+    public void StartNewInlineNote()
+    {
+        _manager.RefreshLastExternalContextIfEmpty();
+        var note = _manager.CreateInlineNote();
+        OpenInlineNote(note, focusEditor: true);
+    }
+
+    private async void OpenInlineNote(StickyNote note, bool focusEditor)
+    {
+        var seq = ++_openInlineSequence;
+
+        if (_inlineNote is not null && !string.Equals(_inlineNote.Id, note.Id, StringComparison.Ordinal))
         {
-            var label = !string.IsNullOrWhiteSpace(_currentContext.Domain)
-                ? $"{_currentContext.ProcessName} · {_currentContext.Domain}"
-                : _currentContext.ProcessName;
-            ContextStatusText.Text = label;
-            UpdateContextDotBrush();
+            await FlushInlineEditorScriptAsync();
+            if (seq != _openInlineSequence)
+            {
+                return;
+            }
+        }
 
-            var matches = _matcher.MatchNotes(activeNotesForContext, _currentContext)
-                .Select(m => new NoteCardItem(
-                    m.Note,
-                    string.IsNullOrWhiteSpace(m.MatchedLink.DisplayLabel)
-                        ? m.MatchedLink.MatchValue
-                        : m.MatchedLink.DisplayLabel))
-                .ToList();
+        var latest = _manager.GetNoteById(note.Id) ?? note;
+        _inlineNote = latest;
+        _lastSyncedInlineMarkdown = latest.ContentMarkdown ?? string.Empty;
+        _pendingInlineFocus = focusEditor;
+        _inlineHasCustomTitle = !MarkdownPreviewHelper.IsAutoDerivedTitle(latest.Title, _lastSyncedInlineMarkdown);
 
-            SuggestedNotesList.ItemsSource = matches;
-            SuggestionsPanel.Visibility = matches.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        ApplyInlineEditorTheme(latest.ColorTheme);
+        UpdateInlineSourceUi();
+
+        NewNoteActionButton.Visibility = Visibility.Collapsed;
+        InlineEditorCard.Visibility = Visibility.Visible;
+        InlineEditorWebView.Visibility = Visibility.Hidden;
+
+        _manager.WebViewEnvironment.ApplyWebViewBackground(InlineEditorWebView, latest.ColorTheme);
+        RefreshNotesLists();
+        MainScrollViewer.ScrollToTop();
+
+        if (!_inlineWebViewInitialized && !_inlineWebViewInitializing)
+        {
+            _inlineWebViewInitializing = true;
+            try
+            {
+                await _manager.WebViewEnvironment.InitializeWebViewAsync(
+                    InlineEditorWebView,
+                    latest.ColorTheme,
+                    compact: true);
+
+                if (InlineEditorWebView.CoreWebView2 is not null)
+                {
+                    InlineEditorWebView.CoreWebView2.WebMessageReceived += OnInlineEditorMessageReceived;
+                }
+
+                _inlineWebViewInitialized = true;
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"[HubWindow] Inline WebView2 init error: {ex.Message}");
+            }
+            finally
+            {
+                _inlineWebViewInitializing = false;
+            }
+        }
+        else if (_inlineEditorReady)
+        {
+            LoadCurrentNoteIntoInlineEditor();
+        }
+    }
+
+    private void LoadCurrentNoteIntoInlineEditor()
+    {
+        if (_inlineNote is null || !_inlineEditorReady)
+        {
+            return;
+        }
+
+        var palette = NoteThemePalette.Get(_inlineNote.ColorTheme);
+        _manager.WebViewEnvironment.ApplyWebViewBackground(InlineEditorWebView, palette.Key);
+
+        PostToInlineEditor(new
+        {
+            type = "setTypography",
+            fontFamily = _inlineNote.FontFamily,
+            fontSize = _inlineNote.FontSize
+        });
+
+        var shouldFocus = _pendingInlineFocus;
+        _pendingInlineFocus = false;
+
+        _lastSyncedInlineMarkdown = _inlineNote.ContentMarkdown ?? string.Empty;
+        PostToInlineEditor(new
+        {
+            type = "load",
+            noteId = _inlineNote.Id,
+            markdown = _lastSyncedInlineMarkdown,
+            theme = palette.Key,
+            focus = shouldFocus
+        });
+
+        // Reveal WebView2 after TipTap paints the themed document (prevents any white or stale flash)
+        var targetNoteId = _inlineNote.Id;
+        Dispatcher.BeginInvoke(async () =>
+        {
+            await Task.Delay(35);
+            if (_inlineNote is not null &&
+                string.Equals(_inlineNote.Id, targetNoteId, StringComparison.Ordinal) &&
+                InlineEditorCard.Visibility == Visibility.Visible)
+            {
+                InlineEditorWebView.Visibility = Visibility.Visible;
+                if (shouldFocus)
+                {
+                    InlineEditorWebView.Focus();
+                    PostToInlineEditor(new { type = "focus" });
+                }
+            }
+        }, DispatcherPriority.Loaded);
+    }
+
+    private async Task CloseInlineEditorAsync(bool save)
+    {
+        InlineMorePopup.IsOpen = false;
+        var closingNote = _inlineNote;
+
+        if (save)
+        {
+            await FlushInlineEditorScriptAsync();
+        }
+
+        if (!ReferenceEquals(_inlineNote, closingNote))
+        {
+            return;
+        }
+
+        CloseInlineEditorImmediate();
+    }
+
+    private void CloseInlineEditorImmediate()
+    {
+        InlineMorePopup.IsOpen = false;
+        InlineEditorWebView.Visibility = Visibility.Hidden;
+        InlineEditorCard.Visibility = Visibility.Collapsed;
+        NewNoteActionButton.Visibility = Visibility.Visible;
+        _inlineNote = null;
+        _lastSyncedInlineMarkdown = string.Empty;
+        ResetInlineFormatButtonStates();
+        RefreshNotesLists();
+    }
+
+    private async Task FlushInlineEditorScriptAsync()
+    {
+        if (_inlineNote is null)
+        {
+            return;
+        }
+
+        var noteToFlush = _inlineNote;
+        var hadCustomTitle = _inlineHasCustomTitle;
+
+        if (_inlineEditorReady && InlineEditorWebView.CoreWebView2 is not null)
+        {
+            try
+            {
+                var scriptTask = InlineEditorWebView.CoreWebView2.ExecuteScriptAsync(
+                    "window.flushEditor ? window.flushEditor() : null");
+                var completed = await Task.WhenAny(scriptTask, Task.Delay(250));
+                if (completed == scriptTask)
+                {
+                    var rawResult = await scriptTask;
+                    if (!string.IsNullOrWhiteSpace(rawResult) &&
+                        !string.Equals(rawResult, "null", StringComparison.Ordinal))
+                    {
+                        var md = JsonSerializer.Deserialize<string>(rawResult);
+                        if (md is not null)
+                        {
+                            noteToFlush.ContentMarkdown = md;
+                            if (ReferenceEquals(_inlineNote, noteToFlush))
+                            {
+                                _lastSyncedInlineMarkdown = md;
+                            }
+
+                            if (!hadCustomTitle)
+                            {
+                                noteToFlush.Title = MarkdownPreviewHelper.DeriveTitle(md);
+                            }
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"[HubWindow] Flush inline editor script error: {ex.Message}");
+            }
+        }
+
+        FlushInlineNoteSave(noteToFlush);
+    }
+
+    private void FlushInlineEditorSyncForShutdown()
+    {
+        if (_inlineNote is null)
+        {
+            return;
+        }
+
+        if (!_inlineEditorReady || InlineEditorWebView.CoreWebView2 is null)
+        {
+            FlushInlineNoteSave(_inlineNote);
+            return;
+        }
+
+        var frame = new DispatcherFrame();
+        var flushTask = FlushInlineEditorScriptAsync();
+        _ = flushTask.ContinueWith(
+            _ => frame.Continue = false,
+            TaskScheduler.Default);
+
+        var timeoutTimer = new DispatcherTimer(DispatcherPriority.Send)
+        {
+            Interval = TimeSpan.FromMilliseconds(300)
+        };
+        timeoutTimer.Tick += (_, _) =>
+        {
+            timeoutTimer.Stop();
+            frame.Continue = false;
+        };
+        timeoutTimer.Start();
+
+        try
+        {
+            Dispatcher.PushFrame(frame);
+        }
+        finally
+        {
+            timeoutTimer.Stop();
+        }
+    }
+
+    private void FlushInlineNoteSave(StickyNote? note = null)
+    {
+        var target = note ?? _inlineNote;
+        if (target is null)
+        {
+            return;
+        }
+
+        _isSyncingInlineEdit = true;
+        try
+        {
+            _manager.SyncFromInlineEditor(target);
+        }
+        finally
+        {
+            _isSyncingInlineEdit = false;
+        }
+    }
+
+    private void OnInlineEditorMessageReceived(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(e.WebMessageAsJson);
+            if (!doc.RootElement.TryGetProperty("type", out var typeProp))
+            {
+                return;
+            }
+
+            switch (typeProp.GetString())
+            {
+                case "ready":
+                    _inlineEditorReady = true;
+                    if (_inlineNote is not null)
+                    {
+                        LoadCurrentNoteIntoInlineEditor();
+                    }
+                    break;
+
+                case "contentChanged":
+                {
+                    if (!doc.RootElement.TryGetProperty("markdown", out var mdProp))
+                    {
+                        break;
+                    }
+
+                    var msgNoteId = doc.RootElement.TryGetProperty("noteId", out var idProp)
+                        ? idProp.GetString()
+                        : null;
+
+                    StickyNote? targetNote = null;
+                    var isCurrentInline = false;
+
+                    if (!string.IsNullOrWhiteSpace(msgNoteId))
+                    {
+                        if (_inlineNote is not null &&
+                            string.Equals(_inlineNote.Id, msgNoteId, StringComparison.Ordinal))
+                        {
+                            targetNote = _inlineNote;
+                            isCurrentInline = true;
+                        }
+                        else
+                        {
+                            targetNote = _manager.GetNoteById(msgNoteId);
+                        }
+                    }
+                    else if (_inlineNote is not null)
+                    {
+                        targetNote = _inlineNote;
+                        isCurrentInline = true;
+                    }
+
+                    if (targetNote is null)
+                    {
+                        break;
+                    }
+
+                    var md = mdProp.GetString() ?? string.Empty;
+                    if (isCurrentInline)
+                    {
+                        targetNote.ContentMarkdown = md;
+                        _lastSyncedInlineMarkdown = md;
+
+                        if (!_inlineHasCustomTitle)
+                        {
+                            targetNote.Title = MarkdownPreviewHelper.DeriveTitle(md);
+                        }
+                    }
+                    else
+                    {
+                        var wasAutoTitle = MarkdownPreviewHelper.IsAutoDerivedTitle(
+                            targetNote.Title,
+                            targetNote.ContentMarkdown);
+                        targetNote.ContentMarkdown = md;
+                        if (wasAutoTitle)
+                        {
+                            targetNote.Title = MarkdownPreviewHelper.DeriveTitle(md);
+                        }
+                    }
+
+                    _isSyncingInlineEdit = true;
+                    try
+                    {
+                        _manager.SyncFromInlineEditor(targetNote);
+                    }
+                    finally
+                    {
+                        _isSyncingInlineEdit = false;
+                    }
+                    break;
+                }
+
+                case "selectionState":
+                    UpdateInlineFormatActiveStates(doc.RootElement);
+                    break;
+
+                case "fontSizeDelta":
+                    if (_inlineNote is null)
+                    {
+                        break;
+                    }
+
+                    if (doc.RootElement.TryGetProperty("delta", out var deltaProp) &&
+                        deltaProp.TryGetInt32(out var delta))
+                    {
+                        var nextSize = delta == 0 ? 14.0 : Math.Clamp(_inlineNote.FontSize + delta, 10.0, 32.0);
+                        if (Math.Abs(nextSize - _inlineNote.FontSize) > 0.01)
+                        {
+                            _inlineNote.FontSize = nextSize;
+                            PostToInlineEditor(new
+                            {
+                                type = "setTypography",
+                                fontFamily = _inlineNote.FontFamily,
+                                fontSize = _inlineNote.FontSize
+                            });
+                            _isSyncingInlineEdit = true;
+                            try
+                            {
+                                _manager.SaveNoteContent(_inlineNote);
+                            }
+                            finally
+                            {
+                                _isSyncingInlineEdit = false;
+                            }
+                        }
+                    }
+                    break;
+
+                case "openExternalUrl":
+                    if (doc.RootElement.TryGetProperty("url", out var urlProp))
+                    {
+                        TryOpenExternalUrl(urlProp.GetString());
+                    }
+                    break;
+
+                case "saveImageDataUrl":
+                {
+                    var imgNoteId = doc.RootElement.TryGetProperty("noteId", out var imgIdProp)
+                        ? imgIdProp.GetString()
+                        : _inlineNote?.Id;
+
+                    if (string.IsNullOrWhiteSpace(imgNoteId) ||
+                        _inlineNote is null ||
+                        !string.Equals(_inlineNote.Id, imgNoteId, StringComparison.Ordinal))
+                    {
+                        break;
+                    }
+
+                    var dataUrl = doc.RootElement.TryGetProperty("dataUrl", out var dProp) ? dProp.GetString() : null;
+                    var mimeType = doc.RootElement.TryGetProperty("mimeType", out var mProp)
+                        ? mProp.GetString() ?? "image/png"
+                        : "image/png";
+
+                    if (!string.IsNullOrWhiteSpace(dataUrl))
+                    {
+                        var saved = _manager.WebViewEnvironment.SaveDataUrlImageWithMetadata(dataUrl, mimeType);
+                        _manager.RegisterAttachment(new NoteAttachment
+                        {
+                            NoteId = imgNoteId,
+                            RelativePath = saved.RelativePath,
+                            MimeType = saved.MimeType,
+                            SizeBytes = saved.SizeBytes
+                        });
+                        PostToInlineEditor(new { type = "insertImage", src = saved.VirtualUrl });
+                    }
+                    break;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"[HubWindow] Inline editor bridge error: {ex.Message}");
+        }
+    }
+
+    private static void TryOpenExternalUrl(string? rawUrl)
+    {
+        if (string.IsNullOrWhiteSpace(rawUrl) || !Uri.TryCreate(rawUrl.Trim(), UriKind.Absolute, out var uri))
+        {
+            return;
+        }
+
+        if (!uri.Scheme.Equals(Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase) &&
+            !uri.Scheme.Equals(Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        if (uri.Host.Equals(SharedWebViewEnvironment.EditorHostName, StringComparison.OrdinalIgnoreCase) ||
+            uri.Host.Equals(SharedWebViewEnvironment.AttachmentsHostName, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        try
+        {
+            Process.Start(new ProcessStartInfo(uri.AbsoluteUri)
+            {
+                UseShellExecute = true
+            });
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"[HubWindow] Failed to open external URL '{uri.AbsoluteUri}': {ex.Message}");
+        }
+    }
+
+    private void PostToInlineEditor(object payload)
+    {
+        if (!_inlineEditorReady || InlineEditorWebView.CoreWebView2 is null)
+        {
+            return;
+        }
+
+        var json = JsonSerializer.Serialize(payload);
+        InlineEditorWebView.CoreWebView2.PostWebMessageAsJson(json);
+    }
+
+    private void ApplyInlineEditorTheme(string? colorKey)
+    {
+        var palette = NoteThemePalette.Get(colorKey);
+        _inlineTheme = palette;
+
+        InlineEditorCard.Background = palette.BodyBrush;
+        InlineEditorCard.BorderBrush = palette.BorderBrush;
+        InlineAccentStripe.Background = palette.CardAccentBrush;
+
+        Resources["InlineActionHoverBrush"] = palette.IsDark
+            ? BrushArgb(0x20, 0xFF, 0xFF, 0xFF)
+            : BrushArgb(0x16, 0x00, 0x00, 0x00);
+        Resources["InlineActionPressedBrush"] = palette.IsDark
+            ? BrushArgb(0x30, 0xFF, 0xFF, 0xFF)
+            : BrushArgb(0x24, 0x00, 0x00, 0x00);
+        Resources["InlineFormatActiveBgBrush"] = palette.IsDark
+            ? BrushArgb(0x44, 0x60, 0xCD, 0xFF)
+            : BrushArgb(0x30, 0x00, 0x67, 0xC0);
+        Resources["InlineFormatActiveHoverBgBrush"] = palette.IsDark
+            ? BrushArgb(0x5A, 0x60, 0xCD, 0xFF)
+            : BrushArgb(0x44, 0x00, 0x67, 0xC0);
+        Resources["InlineFormatActiveBorderBrush"] = palette.IsDark
+            ? BrushArgb(0xAA, 0x60, 0xCD, 0xFF)
+            : BrushArgb(0x99, 0x00, 0x67, 0xC0);
+        Resources["InlineBottomBorderBrush"] = palette.IsDark
+            ? BrushArgb(0x24, 0xFF, 0xFF, 0xFF)
+            : BrushArgb(0x18, 0x00, 0x00, 0x00);
+
+        InlineSourceLabel.Foreground = palette.MutedForegroundBrush;
+        InlineSourcePill.Background = palette.SourcePillBrush;
+        InlineClearSourceButton.Foreground = palette.MutedForegroundBrush;
+        InlineLinkCurrentButton.Foreground = palette.MutedForegroundBrush;
+        InlineLinkCurrentText.Foreground = palette.MutedForegroundBrush;
+
+        InlineMoreButton.Foreground = palette.ForegroundBrush;
+        InlinePopOutButton.Foreground = palette.ForegroundBrush;
+        InlineBoldBtn.Foreground = palette.ForegroundBrush;
+        InlineItalicBtn.Foreground = palette.ForegroundBrush;
+        InlineUnderlineBtn.Foreground = palette.ForegroundBrush;
+        InlineStrikeBtn.Foreground = palette.ForegroundBrush;
+        InlineBulletBtn.Foreground = palette.ForegroundBrush;
+        InlineTaskBtn.Foreground = palette.ForegroundBrush;
+        InlineDoneButton.Foreground = palette.ForegroundBrush;
+
+        ApplyInlineFormatActiveStates(_lastInlineSelectionState);
+        UpdateInlineSourceUi();
+        BuildInlineMoreColorSwatches();
+    }
+
+    private void UpdateInlineSourceUi()
+    {
+        if (_inlineNote is null)
+        {
+            InlineSourceContainer.Visibility = Visibility.Collapsed;
+            InlineLinkCurrentButton.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        InlineArchivePopupText.Text = _inlineNote.IsArchived ? "Restaurar nota" : "Archivar nota";
+
+        var source = _inlineNote.ContextLinks.FirstOrDefault();
+        if (source is not null)
+        {
+            var display = SourceIconHelper.GetSourceDisplayText(source);
+            var icon = SourceIconHelper.DecodeIcon(source.IconBase64);
+            var isWeb = SourceIconHelper.IsWebUrl(source);
+
+            InlineSourceIcon.Source = icon;
+            InlineSourceIcon.Visibility = icon is not null ? Visibility.Visible : Visibility.Collapsed;
+            InlineSourceText.Text = display;
+            InlineSourceText.ToolTip = isWeb ? $"{display}\n{source.MatchValue}" : display;
+            InlineSourceText.TextDecorations = isWeb ? TextDecorations.Underline : null;
+            InlineSourceText.Foreground = isWeb ? _inlineTheme.SourceLinkBrush : _inlineTheme.ForegroundBrush;
+
+            InlineSourceContainer.Visibility = Visibility.Visible;
+            InlineLinkCurrentButton.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        InlineSourceContainer.Visibility = Visibility.Collapsed;
+
+        var ctx = !_manager.LastExternalContext.IsEmpty ? _manager.LastExternalContext : _currentContext;
+        if (!ctx.IsEmpty)
+        {
+            var ctxIcon = SourceIconHelper.DecodeIcon(ctx.IconBase64);
+            InlineLinkCurrentIcon.Source = ctxIcon;
+            InlineLinkCurrentIcon.Visibility = ctxIcon is not null ? Visibility.Visible : Visibility.Collapsed;
+            InlineLinkCurrentText.Text = $"Vincular con {ctx.DisplayTitle}";
+            InlineLinkCurrentButton.ToolTip = $"Vincular esta nota con «{ctx.DisplayTitle}»";
+            InlineLinkCurrentButton.Visibility = Visibility.Visible;
         }
         else
         {
-            ContextStatusText.Text = "Sin contexto";
-            UpdateContextDotBrush();
-            SuggestionsPanel.Visibility = Visibility.Collapsed;
+            InlineLinkCurrentButton.Visibility = Visibility.Collapsed;
         }
     }
+
+    private void BuildInlineMoreColorSwatches()
+    {
+        InlineColorSwatchesPanel.Children.Clear();
+        var activeRing = _isDark ? BrushRgb(0x60, 0xCD, 0xFF) : BrushRgb(0x00, 0x67, 0xC0);
+        var swatchButtonStyle = (Style)FindResource("HubColorSwatchButtonStyle");
+
+        foreach (var theme in NoteThemePalette.All)
+        {
+            var isCurrent = _inlineNote is not null &&
+                            string.Equals(_inlineNote.ColorTheme, theme.Key, StringComparison.OrdinalIgnoreCase);
+
+            var dot = new Ellipse
+            {
+                Width = 18,
+                Height = 18,
+                Fill = theme.SwatchBrush,
+                Stroke = theme.IsDark ? BrushArgb(0x55, 0xFF, 0xFF, 0xFF) : BrushArgb(0x28, 0x00, 0x00, 0x00),
+                StrokeThickness = 1
+            };
+
+            var ring = new Border
+            {
+                Width = 24,
+                Height = 24,
+                CornerRadius = new CornerRadius(12),
+                BorderThickness = new Thickness(isCurrent ? 2 : 0),
+                BorderBrush = isCurrent ? activeRing : MediaBrushes.Transparent,
+                Child = dot
+            };
+
+            var btn = new WpfButton
+            {
+                Style = swatchButtonStyle,
+                Width = 26,
+                Height = 26,
+                Margin = new Thickness(2, 0, 2, 0),
+                ToolTip = theme.DisplayName,
+                Tag = theme.Key,
+                Content = ring
+            };
+            btn.Click += InlineColorSwatch_Click;
+            InlineColorSwatchesPanel.Children.Add(btn);
+        }
+    }
+
+    private void UpdateInlineFormatActiveStates(JsonElement root)
+    {
+        _lastInlineSelectionState = new InlineSelectionState(
+            Bold: GetJsonBool(root, "bold"),
+            Italic: GetJsonBool(root, "italic"),
+            Underline: GetJsonBool(root, "underline"),
+            Strike: GetJsonBool(root, "strike"),
+            BulletList: GetJsonBool(root, "bulletList"),
+            TaskList: GetJsonBool(root, "taskList"));
+        ApplyInlineFormatActiveStates(_lastInlineSelectionState);
+    }
+
+    private void ApplyInlineFormatActiveStates(InlineSelectionState state)
+    {
+        FormatButtonState.SetIsActive(InlineBoldBtn, state.Bold);
+        FormatButtonState.SetIsActive(InlineItalicBtn, state.Italic);
+        FormatButtonState.SetIsActive(InlineUnderlineBtn, state.Underline);
+        FormatButtonState.SetIsActive(InlineStrikeBtn, state.Strike);
+        FormatButtonState.SetIsActive(InlineBulletBtn, state.BulletList);
+        FormatButtonState.SetIsActive(InlineTaskBtn, state.TaskList);
+    }
+
+    private void ResetInlineFormatButtonStates()
+    {
+        _lastInlineSelectionState = default;
+        ApplyInlineFormatActiveStates(_lastInlineSelectionState);
+    }
+
+    private static bool GetJsonBool(JsonElement root, string name) =>
+        root.TryGetProperty(name, out var prop) && prop.ValueKind == JsonValueKind.True;
+
+    // =========================================================================
+    // Filter Controls & Swatches
+    // =========================================================================
 
     private void BuildColorFilterSwatches()
     {
@@ -356,18 +1303,18 @@ public partial class HubWindow : Window
         {
             var dot = new Ellipse
             {
-                Width = 10,
-                Height = 10,
+                Width = 12,
+                Height = 12,
                 Fill = theme.SwatchBrush,
-                StrokeThickness = 0.8
+                StrokeThickness = 1
             };
 
             var ring = new Border
             {
-                Width = 16,
-                Height = 16,
-                CornerRadius = new CornerRadius(8),
-                BorderThickness = new Thickness(1.6),
+                Width = 18,
+                Height = 18,
+                CornerRadius = new CornerRadius(9),
+                BorderThickness = new Thickness(2),
                 BorderBrush = MediaBrushes.Transparent,
                 Background = MediaBrushes.Transparent,
                 Child = dot
@@ -378,7 +1325,7 @@ public partial class HubWindow : Window
                 Style = swatchButtonStyle,
                 Tag = theme.Key,
                 ToolTip = $"Filtrar por {theme.DisplayName}",
-                Margin = new Thickness(0, 0, 4, 0),
+                Margin = new Thickness(0, 0, 5, 0),
                 Content = ring
             };
             button.Click += ColorFilterSwatch_Click;
@@ -390,60 +1337,38 @@ public partial class HubWindow : Window
 
     private void UpdateFilterVisuals()
     {
-        var accentUnderline = _isDark ? BrushRgb(0x60, 0xCD, 0xFF) : BrushRgb(0x00, 0x67, 0xC0);
-        var activeFg = _isDark ? BrushRgb(0xFF, 0xFF, 0xFF) : BrushRgb(0x1B, 0x1B, 0x1B);
-        var inactiveFg = _isDark ? BrushRgb(0xA8, 0xA8, 0xA8) : BrushRgb(0x66, 0x66, 0x66);
+        var activeBg = (SolidColorBrush)Resources["HubChipActiveBgBrush"];
+        var activeFg = (SolidColorBrush)Resources["HubChipActiveFgBrush"];
+        var inactiveFg = (SolidColorBrush)Resources["HubSubtleTextBrush"];
+        var accentRing = (SolidColorBrush)Resources["HubSearchFocusBorderBrush"];
 
-        ApplyTabState(FilterAllButton, _statusFilter == HubStatusFilter.All, accentUnderline, activeFg, inactiveFg);
-        ApplyTabState(FilterOpenButton, _statusFilter == HubStatusFilter.Open, accentUnderline, activeFg, inactiveFg);
-        ApplyTabState(FilterLinkedButton, _statusFilter == HubStatusFilter.Linked, accentUnderline, activeFg, inactiveFg);
-        ApplyTabState(FilterArchivedButton, _statusFilter == HubStatusFilter.Archived, accentUnderline, activeFg, inactiveFg);
-        ApplyTabState(ColorFilterAllButton, string.IsNullOrWhiteSpace(_selectedColorFilter), accentUnderline, activeFg, inactiveFg);
+        ApplyChipState(FilterAllButton, _statusFilter == HubStatusFilter.All, activeBg, activeFg, inactiveFg);
+        ApplyChipState(FilterLinkedButton, _statusFilter == HubStatusFilter.Linked, activeBg, activeFg, inactiveFg);
+        ApplyChipState(FilterArchivedButton, _statusFilter == HubStatusFilter.Archived, activeBg, activeFg, inactiveFg);
 
         var dotBorder = _isDark ? BrushArgb(0x48, 0xFF, 0xFF, 0xFF) : BrushArgb(0x30, 0x00, 0x00, 0x00);
 
         foreach (var (key, pair) in _colorSwatches)
         {
             var isSelected = string.Equals(_selectedColorFilter, key, StringComparison.OrdinalIgnoreCase);
-            pair.Ring.BorderBrush = isSelected ? accentUnderline : MediaBrushes.Transparent;
+            pair.Ring.BorderBrush = isSelected ? accentRing : MediaBrushes.Transparent;
             pair.Dot.Stroke = dotBorder;
         }
+
+        var hasActiveFilter = _statusFilter != HubStatusFilter.All || !string.IsNullOrWhiteSpace(_selectedColorFilter);
+        FilterActiveDot.Visibility = hasActiveFilter ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    private static void ApplyTabState(
+    private static void ApplyChipState(
         WpfButton button,
         bool isActive,
-        SolidColorBrush accentUnderline,
+        SolidColorBrush activeBg,
         SolidColorBrush activeFg,
         SolidColorBrush inactiveFg)
     {
-        button.BorderBrush = isActive ? accentUnderline : MediaBrushes.Transparent;
+        button.Background = isActive ? activeBg : MediaBrushes.Transparent;
         button.Foreground = isActive ? activeFg : inactiveFg;
-        button.FontWeight = isActive ? FontWeights.SemiBold : FontWeights.Normal;
-    }
-
-    private void UpdateContextDotBrush()
-    {
-        if (!_currentContext.IsEmpty)
-        {
-            ContextStatusDot.Fill = _isDark
-                ? BrushRgb(0x4A, 0xDE, 0x80)
-                : BrushRgb(0x16, 0xA3, 0x4A);
-        }
-        else
-        {
-            ContextStatusDot.Fill = _isDark
-                ? BrushRgb(0x6E, 0x6E, 0x6E)
-                : BrushRgb(0x9C, 0xA3, 0xAF);
-        }
-    }
-
-    private void UpdateSearchFocusVisual(bool focused)
-    {
-        SearchBottomLine.Height = focused ? 2.0 : 0.0;
-        SearchBottomLine.Background = focused
-            ? (_isDark ? BrushRgb(0x60, 0xCD, 0xFF) : BrushRgb(0x00, 0x67, 0xC0))
-            : MediaBrushes.Transparent;
+        button.FontWeight = isActive ? FontWeights.SemiBold : FontWeights.Medium;
     }
 
     private void AnimateEntrance()
@@ -472,8 +1397,15 @@ public partial class HubWindow : Window
         RootContentTranslate.BeginAnimation(TranslateTransform.YProperty, slideAnim);
     }
 
-    private void OpenCardNote(StickyNote note)
+    private async Task PopOutNoteAsync(StickyNote note)
     {
+        if (_inlineNote is not null && string.Equals(_inlineNote.Id, note.Id, StringComparison.Ordinal))
+        {
+            var target = _inlineNote;
+            await CloseInlineEditorAsync(save: true);
+            note = target;
+        }
+
         if (note.IsArchived)
         {
             _manager.SetArchived(note, false);
@@ -482,36 +1414,294 @@ public partial class HubWindow : Window
         _manager.OpenOrFocusNote(note);
     }
 
+    private void ConfirmAndDeleteNote(StickyNote note)
+    {
+        var confirmed = FluentConfirmDialog.Show(
+            this,
+            "Eliminar nota",
+            "¿Seguro que quieres eliminar esta nota? Esta acción no se puede deshacer.",
+            confirmText: "Eliminar",
+            cancelText: "Cancelar",
+            isDanger: true,
+            isDark: _isDark);
+
+        if (!confirmed)
+        {
+            if (_inlineNote is not null && InlineEditorCard.Visibility == Visibility.Visible)
+            {
+                InlineEditorWebView.Focus();
+            }
+            return;
+        }
+
+        if (_inlineNote is not null && string.Equals(_inlineNote.Id, note.Id, StringComparison.Ordinal))
+        {
+            CloseInlineEditorImmediate();
+        }
+
+        _manager.DeleteNote(note.Id);
+    }
+
+    // =========================================================================
+    // Header & Menu Event Handlers
+    // =========================================================================
+
+    private void Window_PreviewKeyDown(object sender, WpfKeyEventArgs e)
+    {
+        if (e.Key == Key.F && (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control)
+        {
+            SearchPanel.Visibility = Visibility.Visible;
+            SearchBox.Focus();
+            SearchBox.SelectAll();
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Escape && SearchPanel.Visibility == Visibility.Visible && SearchBox.IsKeyboardFocusWithin)
+        {
+            if (!string.IsNullOrEmpty(SearchBox.Text))
+            {
+                SearchBox.Clear();
+            }
+            else
+            {
+                SearchPanel.Visibility = Visibility.Collapsed;
+            }
+            e.Handled = true;
+        }
+    }
+
     private void Header_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
-        if (e.ButtonState == MouseButtonState.Pressed && e.OriginalSource is not WpfButton)
+        if (e.ButtonState == MouseButtonState.Pressed &&
+            !_dockHelper.IsDocked &&
+            !IsInsideButton(e.OriginalSource as DependencyObject))
         {
             DragMove();
         }
     }
 
-    private void Settings_Click(object sender, RoutedEventArgs e) =>
-        SettingsRequested?.Invoke(this, EventArgs.Empty);
-
-    private void NewNote_Click(object sender, RoutedEventArgs e) => _manager.CreateNewNote();
-
-    private void BringAllToFront_Click(object sender, RoutedEventArgs e) =>
-        _manager.BringAllOpenNotesToFront();
+    private static bool IsInsideButton(DependencyObject? source)
+    {
+        var current = source;
+        while (current is not null)
+        {
+            if (current is WpfButton)
+            {
+                return true;
+            }
+            current = VisualTreeHelper.GetParent(current);
+        }
+        return false;
+    }
 
     private void HubMenuButton_Click(object sender, RoutedEventArgs e)
     {
         if (HubMoreMenu is not null)
         {
+            FluentThemeResources.Apply(HubMoreMenu, _isDark);
             HubMoreMenu.PlacementTarget = HubMenuButton;
             HubMoreMenu.Placement = PlacementMode.Bottom;
             HubMoreMenu.IsOpen = true;
         }
     }
 
-    private void HideHub_Click(object sender, RoutedEventArgs e) => Hide();
+    private void Settings_Click(object sender, RoutedEventArgs e) =>
+        SettingsRequested?.Invoke(this, EventArgs.Empty);
+
+    private void BringAllToFront_Click(object sender, RoutedEventArgs e) =>
+        _manager.BringAllOpenNotesToFront();
+
+    private void ToggleDock_Click(object sender, RoutedEventArgs e)
+    {
+        var width = _settingsService?.Current.HubDockedWidth ?? AppSettings.DefaultHubDockedWidth;
+        _dockHelper.ToggleDock(DockEdge.Right, width);
+    }
 
     private void ExitAppMenu_Click(object sender, RoutedEventArgs e) =>
         ExitAppRequested?.Invoke(this, EventArgs.Empty);
+
+    private void MinimizeHub_Click(object sender, RoutedEventArgs e)
+    {
+        if (_dockHelper.IsDocked)
+        {
+            _dockHelper.SuspendForHideOrMinimize();
+        }
+        WindowState = WindowState.Minimized;
+    }
+
+    private async void HideHub_Click(object sender, RoutedEventArgs e) => await HideHubAsync();
+
+    // =========================================================================
+    // Inline Note Event Handlers
+    // =========================================================================
+
+    private void NewInlineNote_Click(object sender, RoutedEventArgs e) => StartNewInlineNote();
+
+    private void InlineSourceText_MouseEnter(object sender, WpfMouseEventArgs e)
+    {
+        if (_inlineNote?.ContextLinks.FirstOrDefault() is { } source && SourceIconHelper.IsWebUrl(source))
+        {
+            InlineSourceText.Foreground = _inlineTheme.SourceLinkHoverBrush;
+        }
+    }
+
+    private void InlineSourceText_MouseLeave(object sender, WpfMouseEventArgs e)
+    {
+        if (_inlineNote?.ContextLinks.FirstOrDefault() is { } source && SourceIconHelper.IsWebUrl(source))
+        {
+            InlineSourceText.Foreground = _inlineTheme.SourceLinkBrush;
+        }
+    }
+
+    private void InlineSourceText_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (_inlineNote?.ContextLinks.FirstOrDefault() is { } source)
+        {
+            SourceIconHelper.TryActivateSource(source);
+            e.Handled = true;
+        }
+    }
+
+    private void InlineClearSource_Click(object sender, RoutedEventArgs e)
+    {
+        if (_inlineNote is null)
+        {
+            return;
+        }
+
+        _manager.ClearNoteSource(_inlineNote);
+        UpdateInlineSourceUi();
+    }
+
+    private void InlineLinkCurrent_Click(object sender, RoutedEventArgs e)
+    {
+        if (_inlineNote is null)
+        {
+            return;
+        }
+
+        _manager.LinkNoteToCurrentContext(_inlineNote);
+        UpdateInlineSourceUi();
+    }
+
+    private void InlineMorePopup_Closed(object? sender, EventArgs e)
+    {
+        _inlineMorePopupClosedUtc = DateTime.UtcNow;
+    }
+
+    private void InlineMoreButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (InlineMorePopup.IsOpen)
+        {
+            InlineMorePopup.IsOpen = false;
+            return;
+        }
+
+        if ((DateTime.UtcNow - _inlineMorePopupClosedUtc).TotalMilliseconds < 180)
+        {
+            return;
+        }
+
+        BuildInlineMoreColorSwatches();
+        InlineMorePopup.IsOpen = true;
+    }
+
+    private void InlineColorSwatch_Click(object sender, RoutedEventArgs e)
+    {
+        if (_inlineNote is null || sender is not WpfButton { Tag: string colorKey })
+        {
+            return;
+        }
+
+        InlineMorePopup.IsOpen = false;
+        _isSyncingInlineEdit = true;
+        try
+        {
+            _manager.UpdateNoteColor(_inlineNote, colorKey);
+        }
+        finally
+        {
+            _isSyncingInlineEdit = false;
+        }
+
+        ApplyInlineEditorTheme(colorKey);
+        _manager.WebViewEnvironment.ApplyWebViewBackground(InlineEditorWebView, colorKey);
+        PostToInlineEditor(new { type = "setTheme", theme = NoteThemePalette.Get(colorKey).Key });
+        RefreshNotesLists();
+    }
+
+    private async void InlineArchive_Click(object sender, RoutedEventArgs e)
+    {
+        if (_inlineNote is null)
+        {
+            return;
+        }
+
+        InlineMorePopup.IsOpen = false;
+        var note = _inlineNote;
+        var nextArchived = !note.IsArchived;
+        await CloseInlineEditorAsync(save: true);
+        _manager.SetArchived(note, nextArchived);
+    }
+
+    private void InlineDelete_Click(object sender, RoutedEventArgs e)
+    {
+        if (_inlineNote is null)
+        {
+            return;
+        }
+
+        InlineMorePopup.IsOpen = false;
+        ConfirmAndDeleteNote(_inlineNote);
+    }
+
+    private async void InlinePopOut_Click(object sender, RoutedEventArgs e)
+    {
+        if (_inlineNote is null)
+        {
+            return;
+        }
+
+        await PopOutNoteAsync(_inlineNote);
+    }
+
+    private void InlineFormat_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is WpfButton { Tag: string command })
+        {
+            PostToInlineEditor(new { type = "format", command });
+        }
+    }
+
+    private async void InlineDone_Click(object sender, RoutedEventArgs e) =>
+        await CloseInlineEditorAsync(save: true);
+
+    // =========================================================================
+    // Search & Filter Event Handlers
+    // =========================================================================
+
+    private void SearchToggle_Click(object sender, RoutedEventArgs e)
+    {
+        if (SearchPanel.Visibility == Visibility.Visible)
+        {
+            if (!string.IsNullOrEmpty(SearchBox.Text))
+            {
+                SearchBox.Clear();
+            }
+            SearchPanel.Visibility = Visibility.Collapsed;
+        }
+        else
+        {
+            SearchPanel.Visibility = Visibility.Visible;
+            SearchBox.Focus();
+        }
+    }
+
+    private void FilterToggle_Click(object sender, RoutedEventArgs e)
+    {
+        FilterPanel.Visibility = FilterPanel.Visibility == Visibility.Visible
+            ? Visibility.Collapsed
+            : Visibility.Visible;
+    }
 
     private void StatusFilter_Click(object sender, RoutedEventArgs e)
     {
@@ -521,17 +1711,7 @@ public partial class HubWindow : Window
         {
             _statusFilter = filter;
             UpdateFilterVisuals();
-            RefreshView();
-        }
-    }
-
-    private void ColorFilterAll_Click(object sender, RoutedEventArgs e)
-    {
-        if (_selectedColorFilter is not null)
-        {
-            _selectedColorFilter = null;
-            UpdateFilterVisuals();
-            RefreshView();
+            RefreshNotesLists();
         }
     }
 
@@ -543,7 +1723,7 @@ public partial class HubWindow : Window
                 ? null
                 : colorKey;
             UpdateFilterVisuals();
-            RefreshView();
+            RefreshNotesLists();
         }
     }
 
@@ -552,7 +1732,7 @@ public partial class HubWindow : Window
         var hasText = !string.IsNullOrEmpty(SearchBox.Text);
         SearchPlaceholder.Visibility = hasText ? Visibility.Collapsed : Visibility.Visible;
         ClearSearchButton.Visibility = hasText ? Visibility.Visible : Visibility.Collapsed;
-        RefreshView();
+        RefreshNotesLists();
     }
 
     private void ClearSearch_Click(object sender, RoutedEventArgs e)
@@ -561,28 +1741,73 @@ public partial class HubWindow : Window
         SearchBox.Focus();
     }
 
-    private void NotesList_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+    // =========================================================================
+    // Note Card Interactions & Context Menu
+    // =========================================================================
+
+    private void CardSource_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
-        if (NotesList.SelectedItem is NoteCardItem card)
-        {
-            OpenCardNote(card.Note);
-        }
+        // Stop bubbling so clicking the Source link does not open the card inline.
+        e.Handled = true;
     }
 
-    private void NotesList_KeyDown(object sender, WpfKeyEventArgs e)
+    private void CardSource_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
-        if (e.Key == Key.Enter && NotesList.SelectedItem is NoteCardItem card)
+        if (sender is FrameworkElement { DataContext: NoteCardItem card } && card.PrimarySource is not null)
         {
-            OpenCardNote(card.Note);
+            SourceIconHelper.TryActivateSource(card.PrimarySource);
             e.Handled = true;
         }
     }
 
-    private void OpenSuggestedNote_Click(object sender, RoutedEventArgs e)
+    private void CardBorder_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
-        if (sender is WpfButton { Tag: StickyNote note })
+        if (sender is not Border { DataContext: NoteCardItem card })
         {
-            OpenCardNote(note);
+            return;
+        }
+
+        if (IsInsideButton(e.OriginalSource as DependencyObject))
+        {
+            return;
+        }
+
+        if (e.ClickCount >= 2)
+        {
+            _singleClickTimer.Stop();
+            _pendingSingleClickNote = null;
+            _ = PopOutNoteAsync(card.Note);
+            e.Handled = true;
+            return;
+        }
+
+        // Disambiguate against system double-click interval so double-click pops out cleanly
+        _pendingSingleClickNote = card.Note;
+        _singleClickTimer.Stop();
+        _singleClickTimer.Interval = TimeSpan.FromMilliseconds(InputMetricsHelper.GetDoubleClickTimeMs());
+        _singleClickTimer.Start();
+        e.Handled = true;
+    }
+
+    private void SingleClickTimer_Tick(object? sender, EventArgs e)
+    {
+        _singleClickTimer.Stop();
+        var note = _pendingSingleClickNote;
+        _pendingSingleClickNote = null;
+        if (note is not null)
+        {
+            OpenInlineNote(note, focusEditor: true);
+        }
+    }
+
+    private void CardPopOutButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is WpfButton { DataContext: NoteCardItem card })
+        {
+            _singleClickTimer.Stop();
+            _pendingSingleClickNote = null;
+            _ = PopOutNoteAsync(card.Note);
+            e.Handled = true;
         }
     }
 
@@ -593,7 +1818,6 @@ public partial class HubWindow : Window
             return;
         }
 
-        // Walk up to CardBorder to reuse its ContextMenu cleanly.
         var parent = VisualTreeHelper.GetParent(btn);
         while (parent is not null && parent is not Border { ContextMenu: not null })
         {
@@ -602,6 +1826,8 @@ public partial class HubWindow : Window
 
         if (parent is Border { ContextMenu: { } menu })
         {
+            menu.DataContext = card;
+            FluentThemeResources.Apply(menu, _isDark);
             PopulateColorSubmenu(menu, card);
             menu.PlacementTarget = btn;
             menu.Placement = PlacementMode.Bottom;
@@ -615,11 +1841,13 @@ public partial class HubWindow : Window
     {
         if (sender is Border { DataContext: NoteCardItem card, ContextMenu: { } menu })
         {
+            menu.DataContext = card;
+            FluentThemeResources.Apply(menu, _isDark);
             PopulateColorSubmenu(menu, card);
         }
     }
 
-    private void PopulateColorSubmenu(System.Windows.Controls.ContextMenu menu, NoteCardItem card)
+    private void PopulateColorSubmenu(WpfContextMenu menu, NoteCardItem card)
     {
         var colorSubmenu = menu.Items
             .OfType<WpfMenuItem>()
@@ -639,13 +1867,13 @@ public partial class HubWindow : Window
             var isCurrent = string.Equals(card.Note.ColorTheme, theme.Key, StringComparison.OrdinalIgnoreCase);
             var swatch = new Ellipse
             {
-                Width = 11,
-                Height = 11,
+                Width = 12,
+                Height = 12,
                 Fill = theme.SwatchBrush,
                 Stroke = isCurrent
                     ? activeRing
                     : (theme.IsDark ? BrushArgb(0x60, 0xFF, 0xFF, 0xFF) : BrushArgb(0x38, 0x00, 0x00, 0x00)),
-                StrokeThickness = isCurrent ? 1.6 : 0.9
+                StrokeThickness = isCurrent ? 2 : 1
             };
 
             var item = new WpfMenuItem
@@ -653,57 +1881,81 @@ public partial class HubWindow : Window
                 Header = theme.DisplayName,
                 Icon = swatch,
                 FontWeight = isCurrent ? FontWeights.SemiBold : FontWeights.Normal,
-                Tag = new ColorChangeRequest(card.Note, theme.Key)
+                CommandParameter = new ColorChangeRequest(card.Note, theme.Key)
             };
             item.Click += CardChangeColorMenu_Click;
             colorSubmenu.Items.Add(item);
         }
     }
 
-    private void CardOpenMenu_Click(object sender, RoutedEventArgs e)
+    private void CardEditInlineMenu_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is WpfMenuItem { Tag: StickyNote note })
+        if (ResolveNoteFromMenuItem(sender) is { } note)
         {
-            OpenCardNote(note);
+            OpenInlineNote(note, focusEditor: true);
+        }
+    }
+
+    private void CardPopOutMenu_Click(object sender, RoutedEventArgs e)
+    {
+        if (ResolveNoteFromMenuItem(sender) is { } note)
+        {
+            _ = PopOutNoteAsync(note);
         }
     }
 
     private void CardChangeColorMenu_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is WpfMenuItem { Tag: ColorChangeRequest request })
+        if (sender is WpfMenuItem { CommandParameter: ColorChangeRequest request })
         {
-            request.Note.ColorTheme = request.ColorTheme;
-            _manager.SaveNote(request.Note);
+            _manager.UpdateNoteColor(request.Note, request.ColorTheme);
         }
     }
 
-    private void CardArchiveMenu_Click(object sender, RoutedEventArgs e)
+    private async void CardArchiveMenu_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is WpfMenuItem { Tag: StickyNote note })
+        if (ResolveNoteFromMenuItem(sender) is { } note)
         {
+            if (_inlineNote is not null && string.Equals(_inlineNote.Id, note.Id, StringComparison.Ordinal))
+            {
+                await CloseInlineEditorAsync(save: true);
+            }
+
             _manager.SetArchived(note, !note.IsArchived);
         }
     }
 
     private void CardDeleteMenu_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is WpfMenuItem { Tag: StickyNote note })
+        if (ResolveNoteFromMenuItem(sender) is { } note)
         {
-            var noteTitle = string.IsNullOrWhiteSpace(note.Title) ? "Sin título" : note.Title;
-            var result = WpfMessageBox.Show(
-                this,
-                $"¿Eliminar permanentemente la nota «{noteTitle}»?\nEsta acción no se puede deshacer.",
-                "Eliminar nota",
-                MessageBoxButton.YesNo,
-                MessageBoxImage.Warning,
-                MessageBoxResult.No);
-
-            if (result == MessageBoxResult.Yes)
-            {
-                _manager.DeleteNote(note.Id);
-            }
+            ConfirmAndDeleteNote(note);
         }
     }
+
+    private static StickyNote? ResolveNoteFromMenuItem(object sender)
+    {
+        if (sender is not WpfMenuItem item)
+        {
+            return null;
+        }
+
+        if (item.CommandParameter is StickyNote paramNote)
+        {
+            return paramNote;
+        }
+
+        if (item.DataContext is NoteCardItem card)
+        {
+            return card.Note;
+        }
+
+        return null;
+    }
+
+    // =========================================================================
+    // Brush Helpers
+    // =========================================================================
 
     private static SolidColorBrush BrushRgb(byte r, byte g, byte b)
     {

@@ -397,6 +397,31 @@ public sealed class ContextMatcherTests
         Assert.Equal(0, ContextMatcher.ScoreLink(link, otherContext));
     }
 
+    [Theory]
+    [InlineData("https://example.com/foo", "https://example.com/foo", 100)]
+    [InlineData("https://example.com/foo", "https://example.com/foo/", 100)]
+    [InlineData("https://example.com/foo", "https://example.com/foo/bar", 100)]
+    [InlineData("https://example.com/foo", "https://example.com/foo?tab=1", 100)]
+    [InlineData("https://example.com/foo", "https://example.com/foo#section", 100)]
+    [InlineData("https://example.com/foo", "https://example.com/foobar", 0)]
+    [InlineData("https://example.com/foo", "https://example.com/foo-bar", 0)]
+    [InlineData("https://example.com", "https://example.com/page", 100)]
+    [InlineData("https://example.com", "https://example.com?q=1", 100)]
+    [InlineData("https://example.com", "https://example.com#top", 100)]
+    [InlineData("https://example.com", "https://example.com.evil.org", 0)]
+    [InlineData("https://example.com", "https://example.com.evil.org/login", 0)]
+    public void ScoreLink_UrlPrefixRespectsBoundaries(string targetUrl, string activeUrl, int expectedScore)
+    {
+        var link = new NoteContextLink
+        {
+            LinkType = ContextLinkType.Url,
+            MatchValue = targetUrl
+        };
+        var context = new ActiveContext("chrome", null, "Page", activeUrl, ContextMatcher.ExtractDomain(activeUrl), null, DateTime.UtcNow);
+
+        Assert.Equal(expectedScore, ContextMatcher.ScoreLink(link, context));
+    }
+
     [Fact]
     public void ScoreLink_FilePathMatchesCaseInsensitiveWithTrimming()
     {
@@ -459,6 +484,145 @@ public sealed class ContextMatcherTests
         var context = new ActiveContext("chrome", null, "GitHub", "https://github.com", "github.com", @"C:\a.txt", DateTime.UtcNow);
 
         Assert.Equal(0, ContextMatcher.ScoreLink(link, context));
+    }
+
+    [Theory]
+    [InlineData("Pull Request #42 - Google Chrome - Profile 1", "Pull Request #42")]
+    [InlineData("GitHub - Work - Microsoft Edge - 142 MB", "GitHub - Work")]
+    [InlineData("Docs - Microsoft\u200B Edge - Memory usage: 200 MB", "Docs")]
+    [InlineData("Docs - Brave - Uso de memoria: 1.2 GB", "Docs")]
+    [InlineData("Docs - Arc - Perfil 2", "Docs")]
+    [InlineData("Docs - Profile 1 - Microsoft Edge", "Docs")]
+    [InlineData("Plain Title - Google Chrome", "Plain Title - Google Chrome")]
+    [InlineData("GitHub - Profile - Google Chrome", "GitHub - Profile - Google Chrome")]
+    [InlineData("Report - Q3 - 2025", "Report - Q3 - 2025")]
+    [InlineData("Invoice - ACME - 2026", "Invoice - ACME - 2026")]
+    [InlineData("   Trimmed Title   ", "Trimmed Title")]
+    [InlineData("   ", "")]
+    [InlineData("", "")]
+    [InlineData(null, "")]
+    public void CleanBrowserWindowTitle_StripsTrailingProfileOrMemorySuffixes(string? input, string expected)
+    {
+        var cleaned = ContextMatcher.CleanBrowserWindowTitle(input);
+
+        Assert.Equal(expected, cleaned);
+    }
+
+    [Fact]
+    public void ActiveContext_DisplayTitle_FallsBackFromWindowTitleToDomainToProcessName()
+    {
+        var withTitle = new ActiveContext("msedge", null, "  GitHub PR  ", "https://github.com", "github.com", null, DateTime.UtcNow);
+        var withDomain = new ActiveContext("msedge", null, "   ", "https://github.com", "github.com", null, DateTime.UtcNow);
+        var withProcess = new ActiveContext("notepad", null, "", null, null, null, DateTime.UtcNow);
+
+        Assert.Equal("GitHub PR", withTitle.DisplayTitle);
+        Assert.Equal("github.com", withDomain.DisplayTitle);
+        Assert.Equal("notepad", withProcess.DisplayTitle);
+        Assert.Equal(string.Empty, ActiveContext.Empty.DisplayTitle);
+    }
+
+    [Fact]
+    public void BuildSourceLink_PrefersValidHttpUrlWithCleanedTitleAndIcon()
+    {
+        var context = new ActiveContext(
+            ProcessName: "msedge",
+            ExecutablePath: @"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+            WindowTitle: "PR #42 - WinStickies - Microsoft\u200B Edge - Memory usage: 185 MB",
+            Url: "https://github.com/org/winstickies/pull/42",
+            Domain: "github.com",
+            FilePath: @"C:\ignored.txt",
+            CapturedAtUtc: DateTime.UtcNow,
+            IconBase64: "edge-icon-b64");
+
+        var link = ContextMatcher.BuildSourceLink("note-1", context);
+
+        Assert.Equal("note-1", link.NoteId);
+        Assert.Equal(ContextLinkType.Url, link.LinkType);
+        Assert.Equal("https://github.com/org/winstickies/pull/42", link.MatchValue);
+        Assert.Equal("PR #42 - WinStickies", link.DisplayLabel);
+        Assert.Equal("edge-icon-b64", link.IconBase64);
+    }
+
+    [Fact]
+    public void BuildSourceLink_UrlWithoutWindowTitleFallsBackToDomainThenUrl()
+    {
+        var withDomain = new ActiveContext("chrome", null, "", "https://docs.microsoft.com/dotnet", "docs.microsoft.com", null, DateTime.UtcNow, "icon1");
+        var withoutDomain = new ActiveContext("chrome", null, "", "http://localhost:5000/app", null, null, DateTime.UtcNow, "icon2");
+
+        var link1 = ContextMatcher.BuildSourceLink("n1", withDomain);
+        var link2 = ContextMatcher.BuildSourceLink("n2", withoutDomain);
+
+        Assert.Equal(ContextLinkType.Url, link1.LinkType);
+        Assert.Equal("docs.microsoft.com", link1.DisplayLabel);
+        Assert.Equal("icon1", link1.IconBase64);
+
+        Assert.Equal(ContextLinkType.Url, link2.LinkType);
+        Assert.Equal("http://localhost:5000/app", link2.DisplayLabel);
+        Assert.Equal("icon2", link2.IconBase64);
+    }
+
+    [Fact]
+    public void BuildSourceLink_FallsBackToFilePathWhenNoHttpUrl()
+    {
+        var withTitle = new ActiveContext("winword", null, "Informe.docx - Word", "edge://settings", null, @"C:\Docs\Informe.docx", DateTime.UtcNow, "word-icon");
+        var withoutTitle = new ActiveContext("winword", null, "", null, null, @"C:\Docs\Informe.docx", DateTime.UtcNow, "word-icon");
+
+        var link1 = ContextMatcher.BuildSourceLink("n1", withTitle);
+        var link2 = ContextMatcher.BuildSourceLink("n2", withoutTitle);
+
+        Assert.Equal(ContextLinkType.FilePath, link1.LinkType);
+        Assert.Equal(@"C:\Docs\Informe.docx", link1.MatchValue);
+        Assert.Equal("Informe.docx - Word", link1.DisplayLabel);
+        Assert.Equal("word-icon", link1.IconBase64);
+
+        Assert.Equal(ContextLinkType.FilePath, link2.LinkType);
+        Assert.Equal("Informe.docx", link2.DisplayLabel);
+    }
+
+    [Fact]
+    public void BuildSourceLink_FallsBackToAppWhenNoUrlOrFilePath()
+    {
+        var withTitle = new ActiveContext("slack", null, "#general - Slack", null, null, null, DateTime.UtcNow, "slack-icon");
+        var withoutTitle = new ActiveContext("slack", null, "", null, null, null, DateTime.UtcNow, "slack-icon");
+
+        var link1 = ContextMatcher.BuildSourceLink("n1", withTitle);
+        var link2 = ContextMatcher.BuildSourceLink("n2", withoutTitle);
+
+        Assert.Equal(ContextLinkType.App, link1.LinkType);
+        Assert.Equal("slack", link1.MatchValue);
+        Assert.Equal("#general - Slack", link1.DisplayLabel);
+        Assert.Equal("slack-icon", link1.IconBase64);
+
+        Assert.Equal(ContextLinkType.App, link2.LinkType);
+        Assert.Equal("slack", link2.DisplayLabel);
+    }
+
+    [Fact]
+    public void ScoreLink_MatchesCleanedBrowserWindowTitleWhenUrlNotYetExtracted()
+    {
+        var sourceContext = new ActiveContext(
+            ProcessName: "chrome",
+            ExecutablePath: null,
+            WindowTitle: "Design Doc - Google Chrome - Profile 2",
+            Url: "https://docs.example.com/design",
+            Domain: "docs.example.com",
+            FilePath: null,
+            CapturedAtUtc: DateTime.UtcNow);
+
+        var link = ContextMatcher.BuildSourceLink("n1", sourceContext);
+
+        // Before UIA completes URL extraction, fast context has WindowTitle without Url
+        var fastContext = new ActiveContext(
+            ProcessName: "chrome",
+            ExecutablePath: null,
+            WindowTitle: "Design Doc - Google Chrome - Memory usage 190 MB",
+            Url: null,
+            Domain: null,
+            FilePath: null,
+            CapturedAtUtc: DateTime.UtcNow);
+
+        Assert.True(ContextMatcher.ScoreLink(link, fastContext) > 0);
+        Assert.Equal(100, ContextMatcher.ScoreLink(link, sourceContext));
     }
 
     private static StickyNote CreateNoteWithLink(

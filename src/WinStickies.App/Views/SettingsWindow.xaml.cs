@@ -21,12 +21,13 @@ public partial class SettingsWindow : Window
 
     public AppSettings? SavedSettings { get; private set; }
 
-    public SettingsWindow(AppSettingsService settingsService)
+    public SettingsWindow(AppSettingsService settingsService, IReadOnlyList<string>? failedHotkeys = null)
     {
         _settingsService = settingsService ?? throw new ArgumentNullException(nameof(settingsService));
         InitializeComponent();
 
         LoadSettingsIntoControls(_settingsService.Load());
+        SetFailedHotkeys(failedHotkeys);
         ApplyThemeResources(ResolveSelectedDarkTheme());
         _isReady = true;
 
@@ -39,6 +40,41 @@ public partial class SettingsWindow : Window
                 Height = maxWorkHeight;
             }
         };
+    }
+
+    public void SetFailedHotkeys(IReadOnlyList<string>? failedHotkeys)
+    {
+        if (!Dispatcher.CheckAccess())
+        {
+            Dispatcher.Invoke(() => SetFailedHotkeys(failedHotkeys));
+            return;
+        }
+
+        if (failedHotkeys is null || failedHotkeys.Count == 0)
+        {
+            HotkeyWarningText.Text = string.Empty;
+            HotkeyWarningBanner.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        var list = string.Join(", ", failedHotkeys);
+        HotkeyWarningText.Text = failedHotkeys.Count == 1
+            ? $"No se pudo registrar el atajo {list} porque ya está en uso por otra aplicación."
+            : $"No se pudieron registrar los siguientes atajos porque ya están en uso por otra aplicación: {list}.";
+        HotkeyWarningBanner.Visibility = Visibility.Visible;
+    }
+
+    public void RefreshSystemTheme()
+    {
+        if (!Dispatcher.CheckAccess())
+        {
+            Dispatcher.Invoke(RefreshSystemTheme);
+            return;
+        }
+
+        var isDark = ResolveSelectedDarkTheme();
+        ApplyThemeResources(isDark);
+        ApplyWindowChromeEffects(isDark, ResolveSelectedBackdrop());
     }
 
     private void OnSourceInitialized(object? sender, EventArgs e)
@@ -61,6 +97,7 @@ public partial class SettingsWindow : Window
         HotkeyNewContextNoteBox.Text = settings.HotkeyNewContextNote;
         HotkeyToggleCollapseActiveBox.Text = settings.HotkeyToggleCollapseActive;
 
+        AutoCaptureSourceCheckBox.IsChecked = settings.AutoCaptureSource;
         ShowContextToastCheckBox.IsChecked = settings.ShowContextToast;
         IgnorePrivateBrowsingCheckBox.IsChecked = settings.IgnorePrivateBrowsing;
         ExcludedAppsBox.Text = settings.ExcludedAppsRaw;
@@ -110,6 +147,8 @@ public partial class SettingsWindow : Window
 
     private void ApplyThemeResources(bool isDark)
     {
+        FluentThemeResources.Apply(Resources, isDark);
+
         if (isDark)
         {
             SetBrush("SettingsWindowBg", 0xFF, 0x20, 0x20, 0x20);
@@ -136,6 +175,10 @@ public partial class SettingsWindow : Window
             SetBrush("SettingsErrorBg", 0xFF, 0x3F, 0x1F, 0x21);
             SetBrush("SettingsErrorBorder", 0xFF, 0x8E, 0x3A, 0x3E);
             SetBrush("SettingsErrorText", 0xFF, 0xFF, 0xB4, 0xAB);
+            SetBrush("SettingsWarningBg", 0xFF, 0x43, 0x35, 0x19);
+            SetBrush("SettingsWarningBorder", 0xFF, 0x7A, 0x5E, 0x24);
+            SetBrush("SettingsWarningText", 0xFF, 0xFF, 0xE0, 0x82);
+            SetBrush("SettingsWarningIcon", 0xFF, 0xFC, 0xE1, 0x00);
             SetBrush("SettingsInputErrorBorder", 0xFF, 0xFF, 0x6B, 0x6B);
             SetBrush("SettingsScrollThumb", 0x48, 0xFF, 0xFF, 0xFF);
             SetBrush("SettingsScrollThumbHover", 0x70, 0xFF, 0xFF, 0xFF);
@@ -151,7 +194,7 @@ public partial class SettingsWindow : Window
             SetBrush("SettingsControlHoverBorder", 0xFF, 0xB6, 0xBD, 0xC8);
             SetBrush("SettingsTextPrimary", 0xFF, 0x1B, 0x1B, 0x1B);
             SetBrush("SettingsTextSecondary", 0xFF, 0x5F, 0x63, 0x68);
-            SetBrush("SettingsTextMuted", 0xFF, 0x76, 0x7B, 0x83);
+            SetBrush("SettingsTextMuted", 0xFF, 0x5E, 0x64, 0x6C);
             SetBrush("SettingsCaptionHover", 0x14, 0x00, 0x00, 0x00);
             SetBrush("SettingsCaptionPressed", 0x22, 0x00, 0x00, 0x00);
             SetBrush("SettingsAccentBrush", 0xFF, 0x00, 0x67, 0xC0);
@@ -166,6 +209,10 @@ public partial class SettingsWindow : Window
             SetBrush("SettingsErrorBg", 0xFF, 0xFD, 0xEC, 0xEC);
             SetBrush("SettingsErrorBorder", 0xFF, 0xF2, 0xB8, 0xB5);
             SetBrush("SettingsErrorText", 0xFF, 0x9F, 0x1D, 0x1D);
+            SetBrush("SettingsWarningBg", 0xFF, 0xFF, 0xF4, 0xCE);
+            SetBrush("SettingsWarningBorder", 0xFF, 0xE6, 0xC2, 0x60);
+            SetBrush("SettingsWarningText", 0xFF, 0x6D, 0x4C, 0x00);
+            SetBrush("SettingsWarningIcon", 0xFF, 0x9D, 0x5D, 0x00);
             SetBrush("SettingsInputErrorBorder", 0xFF, 0xC4, 0x2B, 0x1C);
             SetBrush("SettingsScrollThumb", 0x38, 0x00, 0x00, 0x00);
             SetBrush("SettingsScrollThumbHover", 0x60, 0x00, 0x00, 0x00);
@@ -296,22 +343,21 @@ public partial class SettingsWindow : Window
             return;
         }
 
-        var updated = new AppSettings
-        {
-            ThemeMode = AppSettings.NormalizeThemeMode(ThemeModeCombo.SelectedValue as string),
-            BackdropKind = AppSettings.NormalizeBackdropKind(BackdropCombo.SelectedValue as string),
-            SnapThresholdDip = (int)Math.Round(SnapThresholdSlider.Value),
-            HotkeyNewNote = HotkeyNewNoteBox.Text.Trim(),
-            HotkeyToggleHub = HotkeyToggleHubBox.Text.Trim(),
-            HotkeyBringAllToFront = HotkeyBringAllToFrontBox.Text.Trim(),
-            HotkeyNewContextNote = HotkeyNewContextNoteBox.Text.Trim(),
-            HotkeyToggleCollapseActive = HotkeyToggleCollapseActiveBox.Text.Trim(),
-            ShowContextToast = ShowContextToastCheckBox.IsChecked == true,
-            IgnorePrivateBrowsing = IgnorePrivateBrowsingCheckBox.IsChecked == true,
-            ExcludedAppsRaw = ExcludedAppsBox.Text?.Trim() ?? string.Empty,
-            ExcludedDomainsRaw = ExcludedDomainsBox.Text?.Trim() ?? string.Empty,
-            StartWithWindows = StartWithWindowsCheckBox.IsChecked == true
-        };
+        var updated = _settingsService.Current.Clone();
+        updated.ThemeMode = AppSettings.NormalizeThemeMode(ThemeModeCombo.SelectedValue as string);
+        updated.BackdropKind = AppSettings.NormalizeBackdropKind(BackdropCombo.SelectedValue as string);
+        updated.SnapThresholdDip = (int)Math.Round(SnapThresholdSlider.Value);
+        updated.HotkeyNewNote = HotkeyNewNoteBox.Text.Trim();
+        updated.HotkeyToggleHub = HotkeyToggleHubBox.Text.Trim();
+        updated.HotkeyBringAllToFront = HotkeyBringAllToFrontBox.Text.Trim();
+        updated.HotkeyNewContextNote = HotkeyNewContextNoteBox.Text.Trim();
+        updated.HotkeyToggleCollapseActive = HotkeyToggleCollapseActiveBox.Text.Trim();
+        updated.AutoCaptureSource = AutoCaptureSourceCheckBox.IsChecked == true;
+        updated.ShowContextToast = ShowContextToastCheckBox.IsChecked == true;
+        updated.IgnorePrivateBrowsing = IgnorePrivateBrowsingCheckBox.IsChecked == true;
+        updated.ExcludedAppsRaw = ExcludedAppsBox.Text?.Trim() ?? string.Empty;
+        updated.ExcludedDomainsRaw = ExcludedDomainsBox.Text?.Trim() ?? string.Empty;
+        updated.StartWithWindows = StartWithWindowsCheckBox.IsChecked == true;
 
         _settingsService.Save(updated);
         SavedSettings = updated;

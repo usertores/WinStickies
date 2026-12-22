@@ -72,6 +72,7 @@ public sealed class DatabaseInitializer
                 link_type INTEGER NOT NULL,
                 match_value TEXT NOT NULL,
                 display_label TEXT NOT NULL DEFAULT '',
+                icon_base64 TEXT,
                 created_at_utc TEXT NOT NULL,
                 FOREIGN KEY (note_id) REFERENCES notes(id) ON DELETE CASCADE
             );
@@ -97,6 +98,7 @@ public sealed class DatabaseInitializer
         cmd.ExecuteNonQuery();
 
         EnsureColumnExists(conn, "notes", "virtual_desktop_id", "TEXT");
+        EnsureColumnExists(conn, "context_links", "icon_base64", "TEXT");
     }
 
     private static void EnsureColumnExists(SqliteConnection conn, string tableName, string columnName, string columnDefinition)

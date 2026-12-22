@@ -12,7 +12,10 @@
         Topmost="True"
         FontFamily="Segoe UI Variable Text, Segoe UI"
         Background="#FBFBFB"
+        UseLayoutRounding="True"
         SnapsToDevicePixels="True"
+        TextOptions.TextFormattingMode="Display"
+        TextOptions.TextRenderingMode="ClearType"
         MouseEnter="Window_MouseEnter"
         MouseLeave="Window_MouseLeave">
 
@@ -133,7 +136,8 @@
             BorderBrush="#D8DCE3"
             BorderThickness="1"
             CornerRadius="6">
-        <Grid x:Name="ContentGrid">
+        <Grid x:Name="ContentGrid"
+              RenderOptions.ClearTypeHint="Enabled">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="4" />
                 <ColumnDefinition Width="*" />

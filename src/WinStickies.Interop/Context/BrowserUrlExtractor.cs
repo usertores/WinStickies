@@ -18,12 +18,25 @@ public static partial class BrowserUrlExtractor
         "arc"
     };
 
+    private static readonly HashSet<string> ChromiumBrowsers = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "chrome",
+        "msedge",
+        "brave",
+        "opera",
+        "vivaldi",
+        "arc"
+    };
+
     public static bool IsBrowserProcess(string processName) =>
         SupportedBrowsers.Contains(processName);
 
     /// <summary>
-    /// Best-effort read of the active browser address bar via Windows UI Automation.
-    /// Uses a bounded TreeWalker that skips ControlType.Document so large web pages never stall detection.
+    /// Best-effort read of the active browser URL via Windows UI Automation.
+    /// For Chromium browsers, first applies Microsoft OneNote's locale-independent UIA strategy
+    /// (Document with FrameworkId == "Chrome" + ValuePattern, and Edge TopContainerView),
+    /// then falls back to localized address-bar Edit inspection.
+    /// Never descends into web page DOM trees.
     /// </summary>
     public static string? TryExtractUrl(IntPtr hwnd, string processName)
     {
@@ -40,99 +53,16 @@ public static partial class BrowserUrlExtractor
                 return null;
             }
 
-            var walker = TreeWalker.ControlViewWalker;
-            var stack = new Stack<(AutomationElement Element, int Depth)>();
-            stack.Push((root, 0));
-
-            var visited = 0;
-            const int maxNodes = 280;
-            const int maxDepth = 10;
-
-            while (stack.Count > 0 && visited < maxNodes)
+            if (ChromiumBrowsers.Contains(processName))
             {
-                var (node, depth) = stack.Pop();
-                visited++;
-
-                ControlType controlType;
-                try
+                var chromiumUrl = TryExtractChromiumUrl(root, processName);
+                if (!string.IsNullOrWhiteSpace(chromiumUrl))
                 {
-                    controlType = node.Current.ControlType;
-                }
-                catch
-                {
-                    continue;
-                }
-
-                // Never walk into web page DOM trees — address bars always live in browser chrome.
-                if (controlType == ControlType.Document)
-                {
-                    continue;
-                }
-
-                if (controlType == ControlType.Edit)
-                {
-                    string name;
-                    string automationId;
-                    try
-                    {
-                        name = node.Current.Name ?? string.Empty;
-                        automationId = node.Current.AutomationId ?? string.Empty;
-                    }
-                    catch
-                    {
-                        continue;
-                    }
-
-                    var looksLikeAddressBar =
-                        name.Contains("address", StringComparison.OrdinalIgnoreCase) ||
-                        name.Contains("dirección", StringComparison.OrdinalIgnoreCase) ||
-                        name.Contains("barra de direcciones", StringComparison.OrdinalIgnoreCase) ||
-                        name.Contains("search or enter", StringComparison.OrdinalIgnoreCase) ||
-                        name.Contains("buscar o escribir", StringComparison.OrdinalIgnoreCase) ||
-                        automationId.Contains("urlbar", StringComparison.OrdinalIgnoreCase) ||
-                        automationId.Contains("view_1012", StringComparison.OrdinalIgnoreCase);
-
-                    if (looksLikeAddressBar &&
-                        node.TryGetCurrentPattern(ValuePattern.Pattern, out var patternObj) &&
-                        patternObj is ValuePattern valuePattern)
-                    {
-                        var raw = valuePattern.Current.Value?.Trim();
-                        if (!string.IsNullOrWhiteSpace(raw) &&
-                            !raw.StartsWith("about:", StringComparison.OrdinalIgnoreCase) &&
-                            !raw.StartsWith("chrome://", StringComparison.OrdinalIgnoreCase) &&
-                            !raw.StartsWith("edge://", StringComparison.OrdinalIgnoreCase) &&
-                            raw.Contains('.', StringComparison.Ordinal))
-                        {
-                            return raw.Contains("://", StringComparison.Ordinal) ? raw : "https://" + raw;
-                        }
-                    }
-                }
-
-                if (depth >= maxDepth)
-                {
-                    continue;
-                }
-
-                try
-                {
-                    var child = walker.GetFirstChild(node);
-                    var children = new List<AutomationElement>();
-                    while (child is not null && children.Count < 48)
-                    {
-                        children.Add(child);
-                        child = walker.GetNextSibling(child);
-                    }
-
-                    for (var i = children.Count - 1; i >= 0; i--)
-                    {
-                        stack.Push((children[i], depth + 1));
-                    }
-                }
-                catch
-                {
-                    // Skip inaccessible UIA subtrees safely
+                    return chromiumUrl;
                 }
             }
+
+            return TryExtractAddressBarEditUrl(root);
         }
         catch (Exception ex)
         {
@@ -140,6 +70,299 @@ public static partial class BrowserUrlExtractor
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// Locale-independent Chromium UIA URL extraction inspired by OneNote Sticky Notes:
+    /// inspects Document nodes with FrameworkId == "Chrome" via ValuePattern (without descending into DOM),
+    /// and for Microsoft Edge also inspects Pane(ClassName == "TopContainerView") for an address Edit.
+    /// </summary>
+    private static string? TryExtractChromiumUrl(AutomationElement root, string processName)
+    {
+        var walker = TreeWalker.ControlViewWalker;
+        var stack = new Stack<(AutomationElement Element, int Depth)>();
+        stack.Push((root, 0));
+
+        var isEdge = string.Equals(processName, "msedge", StringComparison.OrdinalIgnoreCase);
+        AutomationElement? edgeTopContainer = null;
+
+        var visited = 0;
+        const int maxNodes = 220;
+        const int maxDepth = 10;
+
+        while (stack.Count > 0 && visited < maxNodes)
+        {
+            var (node, depth) = stack.Pop();
+            visited++;
+
+            ControlType controlType;
+            try
+            {
+                controlType = node.Current.ControlType;
+            }
+            catch
+            {
+                continue;
+            }
+
+            if (controlType == ControlType.Document)
+            {
+                // Read ValuePattern directly on the Document element without walking into DOM children.
+                try
+                {
+                    var frameworkId = node.Current.FrameworkId ?? string.Empty;
+                    if (string.Equals(frameworkId, "Chrome", StringComparison.OrdinalIgnoreCase) &&
+                        node.TryGetCurrentPattern(ValuePattern.Pattern, out var patternObj) &&
+                        patternObj is ValuePattern valuePattern)
+                    {
+                        var normalized = TryNormalizeHttpUrl(valuePattern.Current.Value);
+                        if (normalized is not null)
+                        {
+                            return normalized;
+                        }
+                    }
+                }
+                catch
+                {
+                    // Skip inaccessible Document node
+                }
+
+                continue;
+            }
+
+            if (isEdge && edgeTopContainer is null && controlType == ControlType.Pane)
+            {
+                try
+                {
+                    if (string.Equals(node.Current.ClassName, "TopContainerView", StringComparison.Ordinal))
+                    {
+                        edgeTopContainer = node;
+                    }
+                }
+                catch
+                {
+                }
+            }
+
+            if (depth >= maxDepth)
+            {
+                continue;
+            }
+
+            PushChildren(walker, node, depth, stack);
+        }
+
+        if (edgeTopContainer is not null)
+        {
+            return TryExtractUrlFromEdgeTopContainer(edgeTopContainer);
+        }
+
+        return null;
+    }
+
+    private static string? TryExtractUrlFromEdgeTopContainer(AutomationElement topContainer)
+    {
+        var walker = TreeWalker.ControlViewWalker;
+        var stack = new Stack<(AutomationElement Element, int Depth)>();
+        stack.Push((topContainer, 0));
+
+        var visited = 0;
+        const int maxNodes = 80;
+        const int maxDepth = 8;
+
+        while (stack.Count > 0 && visited < maxNodes)
+        {
+            var (node, depth) = stack.Pop();
+            visited++;
+
+            ControlType controlType;
+            try
+            {
+                controlType = node.Current.ControlType;
+            }
+            catch
+            {
+                continue;
+            }
+
+            if (controlType == ControlType.Document)
+            {
+                continue;
+            }
+
+            if (controlType == ControlType.Edit)
+            {
+                try
+                {
+                    if (node.TryGetCurrentPattern(ValuePattern.Pattern, out var patternObj) &&
+                        patternObj is ValuePattern valuePattern)
+                    {
+                        var normalized = TryNormalizeAddressBarValue(valuePattern.Current.Value);
+                        if (normalized is not null)
+                        {
+                            return normalized;
+                        }
+                    }
+                }
+                catch
+                {
+                }
+            }
+
+            if (depth >= maxDepth)
+            {
+                continue;
+            }
+
+            PushChildren(walker, node, depth, stack);
+        }
+
+        return null;
+    }
+
+    private static string? TryExtractAddressBarEditUrl(AutomationElement root)
+    {
+        var walker = TreeWalker.ControlViewWalker;
+        var stack = new Stack<(AutomationElement Element, int Depth)>();
+        stack.Push((root, 0));
+
+        var visited = 0;
+        const int maxNodes = 280;
+        const int maxDepth = 10;
+
+        while (stack.Count > 0 && visited < maxNodes)
+        {
+            var (node, depth) = stack.Pop();
+            visited++;
+
+            ControlType controlType;
+            try
+            {
+                controlType = node.Current.ControlType;
+            }
+            catch
+            {
+                continue;
+            }
+
+            // Never walk into web page DOM trees — address bars always live in browser chrome.
+            if (controlType == ControlType.Document)
+            {
+                continue;
+            }
+
+            if (controlType == ControlType.Edit)
+            {
+                string name;
+                string automationId;
+                try
+                {
+                    name = node.Current.Name ?? string.Empty;
+                    automationId = node.Current.AutomationId ?? string.Empty;
+                }
+                catch
+                {
+                    continue;
+                }
+
+                var looksLikeAddressBar =
+                    name.Contains("address", StringComparison.OrdinalIgnoreCase) ||
+                    name.Contains("dirección", StringComparison.OrdinalIgnoreCase) ||
+                    name.Contains("barra de direcciones", StringComparison.OrdinalIgnoreCase) ||
+                    name.Contains("search or enter", StringComparison.OrdinalIgnoreCase) ||
+                    name.Contains("buscar o escribir", StringComparison.OrdinalIgnoreCase) ||
+                    automationId.Contains("urlbar", StringComparison.OrdinalIgnoreCase) ||
+                    automationId.Contains("view_1012", StringComparison.OrdinalIgnoreCase);
+
+                if (looksLikeAddressBar &&
+                    node.TryGetCurrentPattern(ValuePattern.Pattern, out var patternObj) &&
+                    patternObj is ValuePattern valuePattern)
+                {
+                    var normalized = TryNormalizeAddressBarValue(valuePattern.Current.Value);
+                    if (normalized is not null)
+                    {
+                        return normalized;
+                    }
+                }
+            }
+
+            if (depth >= maxDepth)
+            {
+                continue;
+            }
+
+            PushChildren(walker, node, depth, stack);
+        }
+
+        return null;
+    }
+
+    private static void PushChildren(
+        TreeWalker walker,
+        AutomationElement node,
+        int depth,
+        Stack<(AutomationElement Element, int Depth)> stack)
+    {
+        try
+        {
+            var child = walker.GetFirstChild(node);
+            var children = new List<AutomationElement>();
+            while (child is not null && children.Count < 48)
+            {
+                children.Add(child);
+                child = walker.GetNextSibling(child);
+            }
+
+            for (var i = children.Count - 1; i >= 0; i--)
+            {
+                stack.Push((children[i], depth + 1));
+            }
+        }
+        catch
+        {
+            // Skip inaccessible UIA subtrees safely
+        }
+    }
+
+    private static string? TryNormalizeHttpUrl(string? rawValue)
+    {
+        if (string.IsNullOrWhiteSpace(rawValue))
+        {
+            return null;
+        }
+
+        var trimmed = rawValue.Trim();
+        if (Uri.TryCreate(trimmed, UriKind.Absolute, out var uri) &&
+            (string.Equals(uri.Scheme, Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase) ||
+             string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase)))
+        {
+            return trimmed;
+        }
+
+        return null;
+    }
+
+    private static string? TryNormalizeAddressBarValue(string? rawValue)
+    {
+        var raw = rawValue?.Trim();
+        if (string.IsNullOrWhiteSpace(raw) ||
+            raw.Contains(' ', StringComparison.Ordinal) ||
+            raw.StartsWith("about:", StringComparison.OrdinalIgnoreCase) ||
+            raw.StartsWith("chrome://", StringComparison.OrdinalIgnoreCase) ||
+            raw.StartsWith("edge://", StringComparison.OrdinalIgnoreCase) ||
+            raw.StartsWith("brave://", StringComparison.OrdinalIgnoreCase) ||
+            raw.StartsWith("opera://", StringComparison.OrdinalIgnoreCase) ||
+            raw.StartsWith("vivaldi://", StringComparison.OrdinalIgnoreCase) ||
+            raw.StartsWith("arc://", StringComparison.OrdinalIgnoreCase) ||
+            raw.StartsWith("devtools://", StringComparison.OrdinalIgnoreCase) ||
+            raw.StartsWith("file://", StringComparison.OrdinalIgnoreCase) ||
+            !raw.Contains('.', StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        var candidate = raw.Contains("://", StringComparison.Ordinal) ? raw : "https://" + raw;
+        return TryNormalizeHttpUrl(candidate);
     }
 
     private static readonly string[] TitleSeparators = [" - ", " — ", " – ", " | "];

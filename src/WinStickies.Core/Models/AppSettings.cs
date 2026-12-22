@@ -14,6 +14,11 @@ public sealed class AppSettings
     public const int MaxSnapThresholdDip = 32;
     public const int DefaultSnapThresholdDip = 12;
     public const bool DefaultShowContextToast = true;
+    public const bool DefaultAutoCaptureSource = true;
+    public const bool DefaultHubDocked = false;
+    public const double MinHubDockedWidth = 300;
+    public const double MaxHubDockedWidth = 1200;
+    public const double DefaultHubDockedWidth = 360;
     public const bool DefaultIgnorePrivateBrowsing = true;
     public const string DefaultExcludedAppsRaw = "1password, keepass, keepassxc, bitwarden";
     public const string DefaultExcludedDomainsRaw = "";
@@ -29,6 +34,9 @@ public sealed class AppSettings
     public const string KeyBackdropKind = "backdrop_kind";
     public const string KeySnapThresholdDip = "snap_threshold_dip";
     public const string KeyShowContextToast = "show_context_toast";
+    public const string KeyAutoCaptureSource = "auto_capture_source";
+    public const string KeyHubDocked = "hub_docked";
+    public const string KeyHubDockedWidth = "hub_docked_width";
     public const string KeyIgnorePrivateBrowsing = "ignore_private_browsing";
     public const string KeyExcludedApps = "excluded_apps";
     public const string KeyExcludedDomains = "excluded_domains";
@@ -47,6 +55,7 @@ public sealed class AppSettings
     private const uint VkF1 = 0x70;
 
     private int _snapThresholdDip = DefaultSnapThresholdDip;
+    private double _hubDockedWidth = DefaultHubDockedWidth;
 
     public string ThemeMode { get; set; } = DefaultThemeMode;
 
@@ -59,6 +68,18 @@ public sealed class AppSettings
     }
 
     public bool ShowContextToast { get; set; } = DefaultShowContextToast;
+
+    public bool AutoCaptureSource { get; set; } = DefaultAutoCaptureSource;
+
+    public bool HubDocked { get; set; } = DefaultHubDocked;
+
+    public double HubDockedWidth
+    {
+        get => _hubDockedWidth;
+        set => _hubDockedWidth = double.IsFinite(value)
+            ? Math.Clamp(value, MinHubDockedWidth, MaxHubDockedWidth)
+            : DefaultHubDockedWidth;
+    }
 
     public bool IgnorePrivateBrowsing { get; set; } = DefaultIgnorePrivateBrowsing;
 
@@ -94,6 +115,9 @@ public sealed class AppSettings
             BackdropKind = NormalizeBackdropKind(GetString(values, KeyBackdropKind, DefaultBackdropKind)),
             SnapThresholdDip = ParseInt(values, KeySnapThresholdDip, DefaultSnapThresholdDip),
             ShowContextToast = ParseBool(values, KeyShowContextToast, DefaultShowContextToast),
+            AutoCaptureSource = ParseBool(values, KeyAutoCaptureSource, DefaultAutoCaptureSource),
+            HubDocked = ParseBool(values, KeyHubDocked, DefaultHubDocked),
+            HubDockedWidth = ParseDouble(values, KeyHubDockedWidth, DefaultHubDockedWidth),
             IgnorePrivateBrowsing = ParseBool(values, KeyIgnorePrivateBrowsing, DefaultIgnorePrivateBrowsing),
             ExcludedAppsRaw = values.TryGetValue(KeyExcludedApps, out var excludedApps)
                 ? excludedApps
@@ -130,6 +154,13 @@ public sealed class AppSettings
             [KeySnapThresholdDip] = Math.Clamp(SnapThresholdDip, MinSnapThresholdDip, MaxSnapThresholdDip)
                 .ToString(CultureInfo.InvariantCulture),
             [KeyShowContextToast] = ShowContextToast ? "true" : "false",
+            [KeyAutoCaptureSource] = AutoCaptureSource ? "true" : "false",
+            [KeyHubDocked] = HubDocked ? "true" : "false",
+            [KeyHubDockedWidth] = Math.Clamp(
+                    double.IsFinite(HubDockedWidth) ? HubDockedWidth : DefaultHubDockedWidth,
+                    MinHubDockedWidth,
+                    MaxHubDockedWidth)
+                .ToString(CultureInfo.InvariantCulture),
             [KeyIgnorePrivateBrowsing] = IgnorePrivateBrowsing ? "true" : "false",
             [KeyExcludedApps] = ExcludedAppsRaw ?? string.Empty,
             [KeyExcludedDomains] = ExcludedDomainsRaw ?? string.Empty,
@@ -148,6 +179,9 @@ public sealed class AppSettings
             BackdropKind = BackdropKind,
             SnapThresholdDip = SnapThresholdDip,
             ShowContextToast = ShowContextToast,
+            AutoCaptureSource = AutoCaptureSource,
+            HubDocked = HubDocked,
+            HubDockedWidth = HubDockedWidth,
             IgnorePrivateBrowsing = IgnorePrivateBrowsing,
             ExcludedAppsRaw = ExcludedAppsRaw,
             ExcludedDomainsRaw = ExcludedDomainsRaw,
@@ -283,6 +317,13 @@ public sealed class AppSettings
     private static int ParseInt(IReadOnlyDictionary<string, string> values, string key, int defaultValue) =>
         values.TryGetValue(key, out var raw) &&
         int.TryParse(raw.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsed)
+            ? parsed
+            : defaultValue;
+
+    private static double ParseDouble(IReadOnlyDictionary<string, string> values, string key, double defaultValue) =>
+        values.TryGetValue(key, out var raw) &&
+        double.TryParse(raw.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out var parsed) &&
+        double.IsFinite(parsed)
             ? parsed
             : defaultValue;
 

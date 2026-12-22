@@ -1,7 +1,10 @@
+using System.Diagnostics;
+using System.IO;
 using System.Windows;
 using WinStickies.App.Views;
 using WinStickies.Core.Models;
 using WinStickies.Core.Persistence;
+using WinStickies.Core.Services;
 using WinStickies.Interop.Context;
 
 namespace WinStickies.App.Services;
@@ -11,13 +14,17 @@ public sealed class NoteWindowManager
     private readonly NoteRepository _repository;
     private readonly SharedWebViewEnvironment _webViewEnv;
     private readonly AttachmentRepository? _attachmentRepository;
+    private readonly string _attachmentsDirectory;
     private readonly Dictionary<string, StickyNoteWindow> _openWindows = new(StringComparer.Ordinal);
     private string? _lastActiveNoteId;
 
     public event EventHandler? NotesCatalogChanged;
     public event EventHandler? ShowHubRequested;
+    public event EventHandler<ActiveContext>? LastExternalContextChanged;
 
+    public SharedWebViewEnvironment WebViewEnvironment => _webViewEnv;
     public ActiveContext LastExternalContext { get; set; } = ActiveContext.Empty;
+    public bool AutoCaptureSource { get; set; } = true;
     public Func<IReadOnlyList<OpenAppInfo>>? OpenAppsProvider { get; set; }
     public Func<ActiveContext>? ForegroundContextProvider { get; set; }
     public int SnapThresholdDip { get; private set; } = 12;
@@ -25,9 +32,15 @@ public sealed class NoteWindowManager
     public IReadOnlyList<OpenAppInfo> GetOpenApplications() =>
         OpenAppsProvider?.Invoke() ?? [];
 
+    public void SetLastExternalContext(ActiveContext context)
+    {
+        LastExternalContext = context ?? ActiveContext.Empty;
+        LastExternalContextChanged?.Invoke(this, LastExternalContext);
+    }
+
     public void RefreshLastExternalContextIfEmpty()
     {
-        if (ForegroundContextProvider is null)
+        if (!LastExternalContext.IsEmpty || ForegroundContextProvider is null)
         {
             return;
         }
@@ -35,7 +48,7 @@ public sealed class NoteWindowManager
         var current = ForegroundContextProvider();
         if (!current.IsEmpty)
         {
-            LastExternalContext = current;
+            SetLastExternalContext(current);
         }
     }
 
@@ -55,14 +68,25 @@ public sealed class NoteWindowManager
     public NoteWindowManager(
         NoteRepository repository,
         SharedWebViewEnvironment webViewEnv,
-        AttachmentRepository? attachmentRepository = null)
+        AttachmentRepository? attachmentRepository = null,
+        string? attachmentsDirectory = null)
     {
         _repository = repository;
         _webViewEnv = webViewEnv;
         _attachmentRepository = attachmentRepository;
+        _attachmentsDirectory = !string.IsNullOrWhiteSpace(attachmentsDirectory)
+            ? attachmentsDirectory
+            : Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "WinStickies",
+                "attachments");
     }
 
     public IReadOnlyList<StickyNote> GetAllNotes(bool includeArchived = false) => _repository.GetAll(includeArchived);
+
+    public StickyNote? GetNoteById(string noteId) => _repository.GetById(noteId);
+
+    public bool IsNoteOpenInWindow(string noteId) => _openWindows.ContainsKey(noteId);
 
     public IEnumerable<Window> GetOpenNoteWindows() => _openWindows.Values;
 
@@ -83,7 +107,7 @@ public sealed class NoteWindowManager
                     - **Doble clic** en la barra superior para colapsar como en macOS
                     - **Arrastra** cerca de bordes, esquinas u otras notas para activar el imán
                     - Soporta **Markdown**, listas, checklists (`- [ ]`) e **imágenes pegadas** (`Ctrl+V`)
-                    - Usa el **Hub** abajo a la derecha para gestionar notas y vínculos por app/web
+                    - Usa el **Hub** para crear/editar notas inline, vincular fuentes y acoplar al escritorio
                     """,
                 X = 140,
                 Y = 120,
@@ -116,7 +140,48 @@ public sealed class NoteWindowManager
         }
     }
 
-    public StickyNote CreateNewNote(string colorTheme = "yellow", NoteContextLink? initialLink = null)
+    public StickyNote CreateInlineNote(string colorTheme = "yellow", bool? captureSourceOverride = null)
+    {
+        var offset = (_openWindows.Count % 6) * 28;
+        var note = new StickyNote
+        {
+            Title = "Nueva nota",
+            ColorTheme = colorTheme,
+            X = 140 + offset,
+            Y = 120 + offset,
+            Width = 310,
+            Height = 320,
+            ExpandedHeight = 320,
+            IsOpen = false
+        };
+
+        _repository.Upsert(note);
+
+        var shouldCapture = captureSourceOverride ?? AutoCaptureSource;
+        if (shouldCapture && !LastExternalContext.IsEmpty)
+        {
+            var sourceLink = ContextMatcher.BuildSourceLink(note.Id, LastExternalContext);
+            if (sourceLink is not null)
+            {
+                _repository.ReplaceContextLinks(note.Id, sourceLink);
+                note.ContextLinks.Add(sourceLink);
+            }
+        }
+
+        NotesCatalogChanged?.Invoke(this, EventArgs.Empty);
+        return note;
+    }
+
+    public StickyNote CreateNewNote(string colorTheme = "yellow", NoteContextLink? initialLink = null) =>
+        CreateNewNoteCore(colorTheme, initialLink, forceCaptureSource: false);
+
+    public StickyNote CreateNoteLinkedToCurrentContext(string colorTheme = "yellow")
+    {
+        RefreshLastExternalContextIfEmpty();
+        return CreateNewNoteCore(colorTheme, initialLink: null, forceCaptureSource: true);
+    }
+
+    private StickyNote CreateNewNoteCore(string colorTheme, NoteContextLink? initialLink, bool forceCaptureSource)
     {
         var offset = (_openWindows.Count % 6) * 28;
         var note = new StickyNote
@@ -132,15 +197,21 @@ public sealed class NoteWindowManager
         };
 
         _repository.Upsert(note);
-        if (initialLink is not null)
+
+        var effectiveLink = initialLink;
+        if (effectiveLink is null && (forceCaptureSource || AutoCaptureSource) && !LastExternalContext.IsEmpty)
         {
-            initialLink.NoteId = note.Id;
-            _repository.AddContextLink(initialLink);
-            note.ContextLinks.Add(initialLink);
+            effectiveLink = ContextMatcher.BuildSourceLink(note.Id, LastExternalContext);
+        }
+
+        if (effectiveLink is not null)
+        {
+            effectiveLink.NoteId = note.Id;
+            _repository.ReplaceContextLinks(note.Id, effectiveLink);
+            note.ContextLinks.Add(effectiveLink);
         }
 
         OpenOrFocusNote(note);
-        NotesCatalogChanged?.Invoke(this, EventArgs.Empty);
         return note;
     }
 
@@ -157,61 +228,195 @@ public sealed class NoteWindowManager
             return;
         }
 
-        if (!note.IsOpen)
+        var latest = _repository.GetById(note.Id);
+        if (latest is null)
         {
-            note.IsOpen = true;
-            _repository.Upsert(note);
+            return;
         }
 
-        var window = new StickyNoteWindow(note, this, _webViewEnv, restoreVirtualDesktop);
+        if (latest.IsArchived)
+        {
+            latest.IsArchived = false;
+            latest.IsOpen = true;
+            _repository.UpdateArchived(latest.Id, isArchived: false, isOpen: true);
+        }
+        else if (!latest.IsOpen)
+        {
+            latest.IsOpen = true;
+            _repository.UpdateGeometryAndWindowState(latest);
+        }
+
+        var window = new StickyNoteWindow(latest, this, _webViewEnv, restoreVirtualDesktop);
         window.Closed += (_, _) =>
         {
-            _openWindows.Remove(note.Id);
+            _openWindows.Remove(latest.Id);
             NotesCatalogChanged?.Invoke(this, EventArgs.Empty);
         };
 
-        _openWindows[note.Id] = window;
+        _openWindows[latest.Id] = window;
         window.Show();
         NotesCatalogChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    public void SaveNote(StickyNote note)
+    public void SaveNoteContent(StickyNote note)
     {
-        _repository.Upsert(note);
+        if (_repository.UpdateIfExists(note, touchUpdatedAt: true))
+        {
+            NotesCatalogChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    public void SaveNote(StickyNote note) => SaveNoteContent(note);
+
+    public void SaveNoteWindowState(StickyNote note, bool notifyCatalog = false)
+    {
+        if (_repository.UpdateGeometryAndWindowState(note) && notifyCatalog)
+        {
+            NotesCatalogChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    public void SyncFromInlineEditor(StickyNote note)
+    {
+        if (!_repository.UpdateIfExists(note, touchUpdatedAt: true))
+        {
+            return;
+        }
+
+        if (_openWindows.TryGetValue(note.Id, out var win))
+        {
+            win.SyncExternalContent(note.Title, note.ContentMarkdown);
+        }
         NotesCatalogChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    public StickyNote CreateNoteLinkedToCurrentContext(string colorTheme = "yellow")
+    public void UpdateNoteColor(StickyNote note, string colorTheme)
     {
-        var link = BuildDefaultLinkFromContext(LastExternalContext);
-        return CreateNewNote(colorTheme, initialLink: link);
+        note.ColorTheme = colorTheme;
+        if (!_repository.UpdateColor(note.Id, colorTheme))
+        {
+            return;
+        }
+
+        if (_openWindows.TryGetValue(note.Id, out var win))
+        {
+            win.ApplyExternalColorChange(colorTheme);
+        }
+        NotesCatalogChanged?.Invoke(this, EventArgs.Empty);
     }
 
     public StickyNote DuplicateNote(StickyNote source)
     {
+        var latestSource = _repository.GetById(source.Id) ?? source;
+        var updatedMarkdown = latestSource.ContentMarkdown ?? string.Empty;
+
         var copy = new StickyNote
         {
-            Title = string.IsNullOrWhiteSpace(source.Title) ? "Copia de nota" : $"{source.Title} (copia)",
-            ContentMarkdown = source.ContentMarkdown,
-            ColorTheme = source.ColorTheme,
-            X = source.X + 26,
-            Y = source.Y + 26,
-            Width = source.Width,
-            Height = source.IsCollapsed ? source.ExpandedHeight : source.Height,
-            ExpandedHeight = source.ExpandedHeight,
+            Title = string.IsNullOrWhiteSpace(latestSource.Title) ? "Copia de nota" : $"{latestSource.Title} (copia)",
+            ContentMarkdown = updatedMarkdown,
+            ColorTheme = latestSource.ColorTheme,
+            X = latestSource.X + 26,
+            Y = latestSource.Y + 26,
+            Width = latestSource.Width,
+            Height = latestSource.IsCollapsed ? latestSource.ExpandedHeight : latestSource.Height,
+            ExpandedHeight = latestSource.ExpandedHeight,
             IsCollapsed = false,
-            AlwaysOnTop = source.AlwaysOnTop,
-            Opacity = source.Opacity,
-            FontFamily = source.FontFamily,
-            FontSize = source.FontSize,
+            AlwaysOnTop = latestSource.AlwaysOnTop,
+            Opacity = latestSource.Opacity,
+            FontFamily = latestSource.FontFamily,
+            FontSize = latestSource.FontSize,
             IsOpen = true,
             IsArchived = false
         };
 
+        var clonedAttachments = CloneAttachmentsForCopy(latestSource.Id, copy.Id, ref updatedMarkdown);
+        copy.ContentMarkdown = updatedMarkdown;
+
         _repository.Upsert(copy);
+
+        if (_attachmentRepository is not null)
+        {
+            foreach (var cloned in clonedAttachments)
+            {
+                _attachmentRepository.Add(cloned);
+            }
+        }
+
         OpenOrFocusNote(copy);
-        NotesCatalogChanged?.Invoke(this, EventArgs.Empty);
         return copy;
+    }
+
+    private List<NoteAttachment> CloneAttachmentsForCopy(string sourceNoteId, string copyNoteId, ref string markdown)
+    {
+        var cloned = new List<NoteAttachment>();
+        if (_attachmentRepository is null)
+        {
+            return cloned;
+        }
+
+        var sourceAttachments = _attachmentRepository.GetByNoteId(sourceNoteId);
+        if (sourceAttachments.Count == 0)
+        {
+            return cloned;
+        }
+
+        var rootFullPath = Path.GetFullPath(_attachmentsDirectory);
+        var rootWithSep = rootFullPath.EndsWith(Path.DirectorySeparatorChar)
+            ? rootFullPath
+            : rootFullPath + Path.DirectorySeparatorChar;
+
+        foreach (var attachment in sourceAttachments)
+        {
+            if (string.IsNullOrWhiteSpace(attachment.RelativePath) || Path.IsPathRooted(attachment.RelativePath))
+            {
+                continue;
+            }
+
+            string sourceFullPath;
+            try
+            {
+                sourceFullPath = Path.GetFullPath(Path.Combine(rootFullPath, attachment.RelativePath));
+            }
+            catch (ArgumentException)
+            {
+                continue;
+            }
+
+            if (!sourceFullPath.StartsWith(rootWithSep, StringComparison.OrdinalIgnoreCase) ||
+                !File.Exists(sourceFullPath))
+            {
+                continue;
+            }
+
+            var ext = Path.GetExtension(attachment.RelativePath);
+            var newFileName = $"{Guid.NewGuid():N}{ext}";
+            var destFullPath = Path.Combine(rootFullPath, newFileName);
+
+            try
+            {
+                Directory.CreateDirectory(rootFullPath);
+                File.Copy(sourceFullPath, destFullPath, overwrite: false);
+
+                var oldRelUrl = attachment.RelativePath.Replace('\\', '/').TrimStart('/');
+                var oldUrl = $"https://{SharedWebViewEnvironment.AttachmentsHostName}/{oldRelUrl}";
+                var newUrl = $"https://{SharedWebViewEnvironment.AttachmentsHostName}/{newFileName}";
+                markdown = markdown.Replace(oldUrl, newUrl, StringComparison.OrdinalIgnoreCase);
+
+                cloned.Add(new NoteAttachment
+                {
+                    NoteId = copyNoteId,
+                    RelativePath = newFileName,
+                    MimeType = attachment.MimeType,
+                    SizeBytes = new FileInfo(destFullPath).Length
+                });
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                Debug.WriteLine($"[NoteWindowManager] Failed to clone attachment '{attachment.RelativePath}': {ex.Message}");
+            }
+        }
+
+        return cloned;
     }
 
     public void ToggleCollapseActiveNote()
@@ -228,78 +433,59 @@ public sealed class NoteWindowManager
         active?.ToggleCollapse();
     }
 
-    public void AddContextLink(StickyNote note, NoteContextLink link)
+    public void SetSingleSource(StickyNote note, NoteContextLink? link)
     {
-        link.NoteId = note.Id;
-        var alreadyExists = note.ContextLinks.Any(existing =>
-            existing.LinkType == link.LinkType &&
-            string.Equals(existing.MatchValue, link.MatchValue, StringComparison.OrdinalIgnoreCase));
-        if (alreadyExists)
+        if (link is not null)
         {
-            return;
+            link.NoteId = note.Id;
         }
 
-        _repository.AddContextLink(link);
-        note.ContextLinks.Add(link);
+        _repository.ReplaceContextLinks(note.Id, link);
+        note.ContextLinks.Clear();
+        if (link is not null)
+        {
+            note.ContextLinks.Add(link);
+        }
+
+        if (_openWindows.TryGetValue(note.Id, out var win))
+        {
+            win.SyncExternalSource(note.ContextLinks);
+        }
+
         NotesCatalogChanged?.Invoke(this, EventArgs.Empty);
     }
+
+    public void ClearNoteSource(StickyNote note) => SetSingleSource(note, null);
+
+    public NoteContextLink? LinkNoteToCurrentContext(StickyNote note)
+    {
+        RefreshLastExternalContextIfEmpty();
+        if (LastExternalContext.IsEmpty)
+        {
+            return null;
+        }
+
+        var link = ContextMatcher.BuildSourceLink(note.Id, LastExternalContext);
+        if (link is null)
+        {
+            return null;
+        }
+
+        SetSingleSource(note, link);
+        return link;
+    }
+
+    public void AddContextLink(StickyNote note, NoteContextLink link) => SetSingleSource(note, link);
 
     public void RemoveContextLink(StickyNote note, string linkId)
     {
         _repository.RemoveContextLink(linkId);
         note.ContextLinks.RemoveAll(l => string.Equals(l.Id, linkId, StringComparison.Ordinal));
+        if (_openWindows.TryGetValue(note.Id, out var win))
+        {
+            win.SyncExternalSource(note.ContextLinks);
+        }
         NotesCatalogChanged?.Invoke(this, EventArgs.Empty);
-    }
-
-    public void LinkNoteToCurrentContext(StickyNote note)
-    {
-        var link = BuildDefaultLinkFromContext(LastExternalContext);
-        if (link is null)
-        {
-            return;
-        }
-
-        AddContextLink(note, link);
-    }
-
-    private static NoteContextLink? BuildDefaultLinkFromContext(ActiveContext ctx)
-    {
-        if (ctx.IsEmpty)
-        {
-            return null;
-        }
-
-        if (!string.IsNullOrWhiteSpace(ctx.Url))
-        {
-            return new NoteContextLink
-            {
-                LinkType = ContextLinkType.Domain,
-                MatchValue = ctx.Domain ?? ctx.Url,
-                DisplayLabel = ctx.Domain ?? ctx.Url
-            };
-        }
-
-        if (!string.IsNullOrWhiteSpace(ctx.FilePath))
-        {
-            return new NoteContextLink
-            {
-                LinkType = ContextLinkType.FilePath,
-                MatchValue = ctx.FilePath,
-                DisplayLabel = System.IO.Path.GetFileName(ctx.FilePath)
-            };
-        }
-
-        if (!string.IsNullOrWhiteSpace(ctx.ProcessName))
-        {
-            return new NoteContextLink
-            {
-                LinkType = ContextLinkType.App,
-                MatchValue = ctx.ProcessName,
-                DisplayLabel = ctx.ProcessName
-            };
-        }
-
-        return null;
     }
 
     public void SetArchived(StickyNote note, bool isArchived)
@@ -314,8 +500,10 @@ public sealed class NoteWindowManager
             }
         }
 
-        _repository.Upsert(note);
-        NotesCatalogChanged?.Invoke(this, EventArgs.Empty);
+        if (_repository.UpdateArchived(note.Id, isArchived, isOpen: false))
+        {
+            NotesCatalogChanged?.Invoke(this, EventArgs.Empty);
+        }
     }
 
     public void RegisterAttachment(NoteAttachment attachment)

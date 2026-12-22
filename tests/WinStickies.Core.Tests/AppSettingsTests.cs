@@ -35,6 +35,9 @@ public sealed class AppSettingsTests : IDisposable
         Assert.Equal("mica", defaults.BackdropKind);
         Assert.Equal(12, defaults.SnapThresholdDip);
         Assert.True(defaults.ShowContextToast);
+        Assert.True(defaults.AutoCaptureSource);
+        Assert.False(defaults.HubDocked);
+        Assert.Equal(360, defaults.HubDockedWidth);
         Assert.True(defaults.IgnorePrivateBrowsing);
         Assert.Equal("1password, keepass, keepassxc, bitwarden", defaults.ExcludedAppsRaw);
         Assert.Equal("", defaults.ExcludedDomainsRaw);
@@ -55,6 +58,9 @@ public sealed class AppSettingsTests : IDisposable
             BackdropKind = "acrylic",
             SnapThresholdDip = 20,
             ShowContextToast = false,
+            AutoCaptureSource = false,
+            HubDocked = true,
+            HubDockedWidth = 420,
             IgnorePrivateBrowsing = false,
             ExcludedAppsRaw = "",
             ExcludedDomainsRaw = "banco.example, intranet.local",
@@ -73,6 +79,9 @@ public sealed class AppSettingsTests : IDisposable
         Assert.Equal("acrylic", loaded.BackdropKind);
         Assert.Equal(20, loaded.SnapThresholdDip);
         Assert.False(loaded.ShowContextToast);
+        Assert.False(loaded.AutoCaptureSource);
+        Assert.True(loaded.HubDocked);
+        Assert.Equal(420, loaded.HubDockedWidth);
         Assert.False(loaded.IgnorePrivateBrowsing);
         Assert.Equal("", loaded.ExcludedAppsRaw);
         Assert.Equal("banco.example, intranet.local", loaded.ExcludedDomainsRaw);
@@ -111,6 +120,9 @@ public sealed class AppSettingsTests : IDisposable
         _settings.Set(AppSettings.KeySnapThresholdDip, "not-a-number");
         _settings.Set(AppSettings.KeyHotkeyNewNote, "   ");
         _settings.Set(AppSettings.KeyShowContextToast, "0");
+        _settings.Set(AppSettings.KeyAutoCaptureSource, "0");
+        _settings.Set(AppSettings.KeyHubDocked, "1");
+        _settings.Set(AppSettings.KeyHubDockedWidth, "not-a-double");
         _settings.Set(AppSettings.KeyIgnorePrivateBrowsing, "1");
 
         var loaded = AppSettings.LoadFrom(_settings);
@@ -120,7 +132,27 @@ public sealed class AppSettingsTests : IDisposable
         Assert.Equal(12, loaded.SnapThresholdDip);
         Assert.Equal("Win+Alt+N", loaded.HotkeyNewNote);
         Assert.False(loaded.ShowContextToast);
+        Assert.False(loaded.AutoCaptureSource);
+        Assert.True(loaded.HubDocked);
+        Assert.Equal(360, loaded.HubDockedWidth);
         Assert.True(loaded.IgnorePrivateBrowsing);
+    }
+
+    [Theory]
+    [InlineData(-50, 300)]
+    [InlineData(200, 300)]
+    [InlineData(300, 300)]
+    [InlineData(420, 420)]
+    [InlineData(1200, 1200)]
+    [InlineData(5000, 1200)]
+    public void HubDockedWidth_ClampsToValidRange(double input, double expected)
+    {
+        var model = new AppSettings { HubDockedWidth = input };
+        Assert.Equal(expected, model.HubDockedWidth);
+
+        _settings.Set(AppSettings.KeyHubDockedWidth, input.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        var loaded = AppSettings.LoadFrom(_settings);
+        Assert.Equal(expected, loaded.HubDockedWidth);
     }
 
     [Theory]
@@ -168,12 +200,25 @@ public sealed class AppSettingsTests : IDisposable
     [Fact]
     public void Clone_ReturnsIndependentCopy()
     {
-        var original = new AppSettings { ThemeMode = "light", SnapThresholdDip = 10 };
+        var original = new AppSettings
+        {
+            ThemeMode = "light",
+            SnapThresholdDip = 10,
+            AutoCaptureSource = true,
+            HubDocked = false,
+            HubDockedWidth = 360
+        };
         var clone = original.Clone();
         clone.ThemeMode = "dark";
         clone.SnapThresholdDip = 28;
+        clone.AutoCaptureSource = false;
+        clone.HubDocked = true;
+        clone.HubDockedWidth = 480;
 
         Assert.Equal("light", original.ThemeMode);
         Assert.Equal(10, original.SnapThresholdDip);
+        Assert.True(original.AutoCaptureSource);
+        Assert.False(original.HubDocked);
+        Assert.Equal(360, original.HubDockedWidth);
     }
 }

@@ -9,23 +9,43 @@ namespace WinStickies.App.Views;
 
 public partial class InsertLinkDialog : Window
 {
+    private readonly bool _isDark;
+    private readonly bool _hasExistingLink;
+
     public string ResultUrl { get; private set; } = string.Empty;
     public string ResultText { get; private set; } = string.Empty;
 
-    public InsertLinkDialog(string initialUrl = "", string initialText = "", bool isDark = false)
+    public InsertLinkDialog(bool isDark = false, string? initialUrl = null, string? initialText = null)
     {
         InitializeComponent();
+        _isDark = isDark;
+        _hasExistingLink = !string.IsNullOrWhiteSpace(initialUrl);
         ApplyTheme(isDark);
 
-        UrlTextBox.Text = initialUrl ?? string.Empty;
+        UrlTextBox.Text = initialUrl?.Trim() ?? string.Empty;
         LinkTextBox.Text = initialText ?? string.Empty;
 
-        SourceInitialized += (_, _) => DwmHelper.ApplyRoundedCorners(this, smallRadius: false);
+        if (_hasExistingLink)
+        {
+            Title = "Editar enlace";
+            DialogTitleText.Text = "Editar enlace";
+            RemoveLinkButton.Visibility = Visibility.Visible;
+        }
+
+        SourceInitialized += (_, _) =>
+        {
+            DwmHelper.ApplyRoundedCorners(this, smallRadius: false);
+            DwmHelper.ApplyImmersiveDarkMode(this, _isDark);
+        };
     }
 
     private void Window_Loaded(object sender, RoutedEventArgs e)
     {
-        if (Owner is null)
+        if (Owner is not null)
+        {
+            Topmost = Owner.Topmost;
+        }
+        else
         {
             var workArea = SystemParameters.WorkArea;
             Left = workArea.Left + (workArea.Width - ActualWidth) / 2;
@@ -52,14 +72,24 @@ public partial class InsertLinkDialog : Window
         if (ErrorText.Visibility == Visibility.Visible)
         {
             ErrorText.Visibility = Visibility.Collapsed;
+            UrlTextBox.Tag = null;
         }
     }
 
     private void AcceptButton_Click(object sender, RoutedEventArgs e)
     {
         var rawUrl = UrlTextBox.Text?.Trim() ?? string.Empty;
+        if (rawUrl.Length == 0 && _hasExistingLink)
+        {
+            ResultUrl = string.Empty;
+            ResultText = LinkTextBox.Text?.Trim() ?? string.Empty;
+            DialogResult = true;
+            return;
+        }
+
         if (!TryNormalizeUrl(rawUrl, out var normalizedUrl))
         {
+            UrlTextBox.Tag = "Invalid";
             ErrorText.Text = "Introduce una URL válida (por ejemplo, https://ejemplo.com).";
             ErrorText.Visibility = Visibility.Visible;
             UrlTextBox.Focus();
@@ -69,6 +99,13 @@ public partial class InsertLinkDialog : Window
 
         ResultUrl = normalizedUrl;
         ResultText = LinkTextBox.Text?.Trim() ?? string.Empty;
+        DialogResult = true;
+    }
+
+    private void RemoveLinkButton_Click(object sender, RoutedEventArgs e)
+    {
+        ResultUrl = string.Empty;
+        ResultText = string.Empty;
         DialogResult = true;
     }
 
@@ -118,6 +155,8 @@ public partial class InsertLinkDialog : Window
 
     private void ApplyTheme(bool isDark)
     {
+        FluentThemeResources.Apply(Resources, isDark);
+
         if (isDark)
         {
             SetBrush("DlgSurfaceBrush", 0x23, 0x25, 0x2A);
@@ -125,17 +164,15 @@ public partial class InsertLinkDialog : Window
             SetBrush("DlgHeaderBorderBrush", 0x35, 0x37, 0x3E);
             SetBrush("DlgInputBgBrush", 0x2C, 0x2E, 0x34);
             SetBrush("DlgInputBorderBrush", 0x47, 0x4B, 0x56);
-            SetBrush("DlgInputFocusBorderBrush", 0x7C, 0xB7, 0xFF);
+            SetBrush("DlgInputHoverBorderBrush", 0x5A, 0x5F, 0x6D);
+            SetBrush("DlgInputFocusBorderBrush", 0x60, 0xCD, 0xFF);
             SetBrush("DlgTextBrush", 0xF0, 0xF2, 0xF5);
             SetBrush("DlgMutedBrush", 0xA6, 0xAB, 0xB5);
-            SetBrush("DlgAccentBrush", 0x25, 0x63, 0xEB);
-            SetBrush("DlgAccentHoverBrush", 0x3B, 0x82, 0xF6);
-            SetBrush("DlgAccentPressedBrush", 0x1D, 0x4E, 0xD8);
-            SetBrush("DlgSecondaryBgBrush", 0x2C, 0x2E, 0x34);
-            SetBrush("DlgSecondaryHoverBrush", 0x36, 0x39, 0x42);
-            SetBrush("DlgSecondaryPressedBrush", 0x40, 0x44, 0x4F);
+            SetBrush("DlgAccentBrush", 0x60, 0xCD, 0xFF);
             SetBrush("DlgCloseHoverBrush", 0x26, 0xFF, 0xFF, 0xFF);
-            SetBrush("DlgErrorBrush", 0xFF, 0x8A, 0x80);
+            SetBrush("DlgErrorBrush", 0xFF, 0x99, 0xA4);
+            SetBrush("DlgRemoveHoverBrush", 0x24, 0xFF, 0x99, 0xA4);
+            SetBrush("DlgRemovePressedBrush", 0x36, 0xFF, 0x99, 0xA4);
             Background = (SolidColorBrush)Resources["DlgSurfaceBrush"];
         }
         else
@@ -145,17 +182,15 @@ public partial class InsertLinkDialog : Window
             SetBrush("DlgHeaderBorderBrush", 0xE5, 0xE7, 0xEB);
             SetBrush("DlgInputBgBrush", 0xFF, 0xFF, 0xFF);
             SetBrush("DlgInputBorderBrush", 0xCF, 0xD4, 0xDC);
+            SetBrush("DlgInputHoverBorderBrush", 0xB6, 0xBD, 0xC8);
             SetBrush("DlgInputFocusBorderBrush", 0x00, 0x67, 0xC0);
             SetBrush("DlgTextBrush", 0x1B, 0x1B, 0x1B);
             SetBrush("DlgMutedBrush", 0x5F, 0x63, 0x68);
             SetBrush("DlgAccentBrush", 0x00, 0x67, 0xC0);
-            SetBrush("DlgAccentHoverBrush", 0x19, 0x75, 0xC5);
-            SetBrush("DlgAccentPressedBrush", 0x00, 0x52, 0x9B);
-            SetBrush("DlgSecondaryBgBrush", 0xFF, 0xFF, 0xFF);
-            SetBrush("DlgSecondaryHoverBrush", 0xF0, 0xF1, 0xF4);
-            SetBrush("DlgSecondaryPressedBrush", 0xE4, 0xE6, 0xEB);
             SetBrush("DlgCloseHoverBrush", 0x14, 0x00, 0x00, 0x00);
             SetBrush("DlgErrorBrush", 0xC4, 0x2B, 0x1C);
+            SetBrush("DlgRemoveHoverBrush", 0x14, 0xC4, 0x2B, 0x1C);
+            SetBrush("DlgRemovePressedBrush", 0x24, 0xC4, 0x2B, 0x1C);
             Background = (SolidColorBrush)Resources["DlgSurfaceBrush"];
         }
     }

@@ -21,7 +21,10 @@ public static class DwmHelper
     private const int DwmwaSystemBackdropType = 38;
     private const string PersonalizeKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
 
-    public static unsafe void ApplyRoundedCorners(Window window, bool smallRadius = false)
+    public static unsafe void ApplyRoundedCorners(Window window, bool smallRadius = false) =>
+        SetCornerPreference(window, rounded: true, smallRadius: smallRadius);
+
+    public static unsafe void SetCornerPreference(Window window, bool rounded, bool smallRadius = false)
     {
         var handle = new WindowInteropHelper(window).Handle;
         if (handle == IntPtr.Zero)
@@ -29,9 +32,11 @@ public static class DwmHelper
             return;
         }
 
-        var preference = smallRadius
-            ? DWM_WINDOW_CORNER_PREFERENCE.DWMWCP_ROUNDSMALL
-            : DWM_WINDOW_CORNER_PREFERENCE.DWMWCP_ROUND;
+        var preference = !rounded
+            ? DWM_WINDOW_CORNER_PREFERENCE.DWMWCP_DONOTROUND
+            : smallRadius
+                ? DWM_WINDOW_CORNER_PREFERENCE.DWMWCP_ROUNDSMALL
+                : DWM_WINDOW_CORNER_PREFERENCE.DWMWCP_ROUND;
 
         PInvoke.DwmSetWindowAttribute(
             new HWND(handle),

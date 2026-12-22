@@ -4,6 +4,7 @@ using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using WinStickies.App.Services;
 using WinStickies.Core.Models;
+using WinStickies.Core.Services;
 using WinStickies.Interop.Windowing;
 using MediaColor = System.Windows.Media.Color;
 
@@ -99,9 +100,10 @@ public partial class ContextToastWindow : Window
             ? (count == 1 ? "1 nota sugerida" : $"{count} notas sugeridas")
             : $"{count} {noun} para {contextLabel}";
 
-        PrimaryNoteTitleText.Text = string.IsNullOrWhiteSpace(_primaryNote.Title)
-            ? "Nota sin título"
-            : _primaryNote.Title;
+        var cleanedTitle = MarkdownPreviewHelper.StripMarkdownLine(_primaryNote.Title);
+        PrimaryNoteTitleText.Text = string.IsNullOrWhiteSpace(cleanedTitle)
+            ? MarkdownPreviewHelper.DefaultTitle
+            : cleanedTitle;
 
         if (count > 1)
         {

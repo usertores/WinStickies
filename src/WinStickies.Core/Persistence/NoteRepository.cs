@@ -138,21 +138,212 @@ public sealed class NoteRepository
         cmd.ExecuteNonQuery();
     }
 
-    public void AddContextLink(NoteContextLink link)
+    public bool UpdateIfExists(StickyNote note, bool touchUpdatedAt = true)
     {
+        ArgumentNullException.ThrowIfNull(note);
+
+        var updatedAt = touchUpdatedAt ? DateTime.UtcNow : note.UpdatedAtUtc;
+
+        using var conn = _db.CreateConnection();
+        conn.Open();
+
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = touchUpdatedAt
+            ? """
+              UPDATE notes SET
+                  title = $title,
+                  content_markdown = $content,
+                  color_theme = $color,
+                  x = $x,
+                  y = $y,
+                  width = $w,
+                  height = $h,
+                  is_collapsed = $collapsed,
+                  expanded_height = $expandedHeight,
+                  always_on_top = $top,
+                  opacity = $opacity,
+                  font_family = $fontFamily,
+                  font_size = $fontSize,
+                  is_open = $open,
+                  is_archived = $archived,
+                  z_order = $zOrder,
+                  virtual_desktop_id = $virtualDesktopId,
+                  updated_at_utc = $updated
+              WHERE id = $id;
+              """
+            : """
+              UPDATE notes SET
+                  title = $title,
+                  content_markdown = $content,
+                  color_theme = $color,
+                  x = $x,
+                  y = $y,
+                  width = $w,
+                  height = $h,
+                  is_collapsed = $collapsed,
+                  expanded_height = $expandedHeight,
+                  always_on_top = $top,
+                  opacity = $opacity,
+                  font_family = $fontFamily,
+                  font_size = $fontSize,
+                  is_open = $open,
+                  is_archived = $archived,
+                  z_order = $zOrder,
+                  virtual_desktop_id = $virtualDesktopId
+              WHERE id = $id;
+              """;
+
+        cmd.Parameters.AddWithValue("$id", note.Id);
+        cmd.Parameters.AddWithValue("$title", note.Title);
+        cmd.Parameters.AddWithValue("$content", note.ContentMarkdown);
+        cmd.Parameters.AddWithValue("$color", note.ColorTheme);
+        cmd.Parameters.AddWithValue("$x", note.X);
+        cmd.Parameters.AddWithValue("$y", note.Y);
+        cmd.Parameters.AddWithValue("$w", note.Width);
+        cmd.Parameters.AddWithValue("$h", note.Height);
+        cmd.Parameters.AddWithValue("$collapsed", note.IsCollapsed ? 1 : 0);
+        cmd.Parameters.AddWithValue("$expandedHeight", note.ExpandedHeight);
+        cmd.Parameters.AddWithValue("$top", note.AlwaysOnTop ? 1 : 0);
+        cmd.Parameters.AddWithValue("$opacity", note.Opacity);
+        cmd.Parameters.AddWithValue("$fontFamily", note.FontFamily);
+        cmd.Parameters.AddWithValue("$fontSize", note.FontSize);
+        cmd.Parameters.AddWithValue("$open", note.IsOpen ? 1 : 0);
+        cmd.Parameters.AddWithValue("$archived", note.IsArchived ? 1 : 0);
+        cmd.Parameters.AddWithValue("$zOrder", note.ZOrder);
+        cmd.Parameters.AddWithValue("$virtualDesktopId", (object?)note.VirtualDesktopId ?? DBNull.Value);
+
+        if (touchUpdatedAt)
+        {
+            cmd.Parameters.AddWithValue("$updated", updatedAt.ToString("O", CultureInfo.InvariantCulture));
+        }
+
+        var affected = cmd.ExecuteNonQuery();
+        if (affected > 0 && touchUpdatedAt)
+        {
+            note.UpdatedAtUtc = updatedAt;
+        }
+
+        return affected > 0;
+    }
+
+    public bool UpdateColor(string noteId, string colorTheme)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(noteId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(colorTheme);
+
+        using var conn = _db.CreateConnection();
+        conn.Open();
+
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "UPDATE notes SET color_theme = $color WHERE id = $id;";
+        cmd.Parameters.AddWithValue("$color", colorTheme);
+        cmd.Parameters.AddWithValue("$id", noteId);
+
+        return cmd.ExecuteNonQuery() > 0;
+    }
+
+    public bool UpdateArchived(string noteId, bool isArchived, bool isOpen)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(noteId);
+
+        using var conn = _db.CreateConnection();
+        conn.Open();
+
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "UPDATE notes SET is_archived = $archived, is_open = $open WHERE id = $id;";
+        cmd.Parameters.AddWithValue("$archived", isArchived ? 1 : 0);
+        cmd.Parameters.AddWithValue("$open", isOpen ? 1 : 0);
+        cmd.Parameters.AddWithValue("$id", noteId);
+
+        return cmd.ExecuteNonQuery() > 0;
+    }
+
+    public bool UpdateGeometryAndWindowState(StickyNote note)
+    {
+        ArgumentNullException.ThrowIfNull(note);
+
         using var conn = _db.CreateConnection();
         conn.Open();
 
         using var cmd = conn.CreateCommand();
         cmd.CommandText = """
-            INSERT OR REPLACE INTO context_links (id, note_id, link_type, match_value, display_label, created_at_utc)
-            VALUES ($id, $noteId, $type, $value, $label, $created);
+            UPDATE notes SET
+                x = $x,
+                y = $y,
+                width = $w,
+                height = $h,
+                is_collapsed = $collapsed,
+                expanded_height = $expandedHeight,
+                always_on_top = $top,
+                opacity = $opacity,
+                is_open = $open,
+                virtual_desktop_id = $virtualDesktopId
+            WHERE id = $id;
+            """;
+
+        cmd.Parameters.AddWithValue("$id", note.Id);
+        cmd.Parameters.AddWithValue("$x", note.X);
+        cmd.Parameters.AddWithValue("$y", note.Y);
+        cmd.Parameters.AddWithValue("$w", note.Width);
+        cmd.Parameters.AddWithValue("$h", note.Height);
+        cmd.Parameters.AddWithValue("$collapsed", note.IsCollapsed ? 1 : 0);
+        cmd.Parameters.AddWithValue("$expandedHeight", note.ExpandedHeight);
+        cmd.Parameters.AddWithValue("$top", note.AlwaysOnTop ? 1 : 0);
+        cmd.Parameters.AddWithValue("$opacity", note.Opacity);
+        cmd.Parameters.AddWithValue("$open", note.IsOpen ? 1 : 0);
+        cmd.Parameters.AddWithValue("$virtualDesktopId", (object?)note.VirtualDesktopId ?? DBNull.Value);
+
+        return cmd.ExecuteNonQuery() > 0;
+    }
+
+    public void AddContextLink(NoteContextLink link)
+    {
+        using var conn = _db.CreateConnection();
+        conn.Open();
+
+        InsertContextLink(conn, transaction: null, link);
+    }
+
+    public void ReplaceContextLinks(string noteId, NoteContextLink? singleLink)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(noteId);
+
+        using var conn = _db.CreateConnection();
+        conn.Open();
+
+        using var tx = conn.BeginTransaction();
+
+        using (var deleteCmd = conn.CreateCommand())
+        {
+            deleteCmd.Transaction = tx;
+            deleteCmd.CommandText = "DELETE FROM context_links WHERE note_id = $noteId;";
+            deleteCmd.Parameters.AddWithValue("$noteId", noteId);
+            deleteCmd.ExecuteNonQuery();
+        }
+
+        if (singleLink is not null)
+        {
+            singleLink.NoteId = noteId;
+            InsertContextLink(conn, tx, singleLink);
+        }
+
+        tx.Commit();
+    }
+
+    private static void InsertContextLink(SqliteConnection conn, SqliteTransaction? transaction, NoteContextLink link)
+    {
+        using var cmd = conn.CreateCommand();
+        cmd.Transaction = transaction;
+        cmd.CommandText = """
+            INSERT OR REPLACE INTO context_links (id, note_id, link_type, match_value, display_label, icon_base64, created_at_utc)
+            VALUES ($id, $noteId, $type, $value, $label, $icon, $created);
             """;
         cmd.Parameters.AddWithValue("$id", link.Id);
         cmd.Parameters.AddWithValue("$noteId", link.NoteId);
         cmd.Parameters.AddWithValue("$type", (int)link.LinkType);
         cmd.Parameters.AddWithValue("$value", link.MatchValue);
         cmd.Parameters.AddWithValue("$label", link.DisplayLabel);
+        cmd.Parameters.AddWithValue("$icon", (object?)link.IconBase64 ?? DBNull.Value);
         cmd.Parameters.AddWithValue("$created", link.CreatedAtUtc.ToString("O", CultureInfo.InvariantCulture));
         cmd.ExecuteNonQuery();
     }
@@ -207,7 +398,7 @@ public sealed class NoteRepository
     {
         var map = new Dictionary<string, List<NoteContextLink>>(StringComparer.Ordinal);
         using var cmd = conn.CreateCommand();
-        cmd.CommandText = "SELECT id, note_id, link_type, match_value, display_label, created_at_utc FROM context_links;";
+        cmd.CommandText = "SELECT id, note_id, link_type, match_value, display_label, icon_base64, created_at_utc FROM context_links;";
 
         using var reader = cmd.ExecuteReader();
         while (reader.Read())
@@ -228,7 +419,7 @@ public sealed class NoteRepository
     {
         var list = new List<NoteContextLink>();
         using var cmd = conn.CreateCommand();
-        cmd.CommandText = "SELECT id, note_id, link_type, match_value, display_label, created_at_utc FROM context_links WHERE note_id = $noteId;";
+        cmd.CommandText = "SELECT id, note_id, link_type, match_value, display_label, icon_base64, created_at_utc FROM context_links WHERE note_id = $noteId;";
         cmd.Parameters.AddWithValue("$noteId", noteId);
 
         using var reader = cmd.ExecuteReader();
@@ -247,6 +438,7 @@ public sealed class NoteRepository
         LinkType = (ContextLinkType)r.GetInt32(2),
         MatchValue = r.GetString(3),
         DisplayLabel = r.GetString(4),
-        CreatedAtUtc = DateTime.Parse(r.GetString(5), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind)
+        IconBase64 = r.IsDBNull(5) ? null : r.GetString(5),
+        CreatedAtUtc = DateTime.Parse(r.GetString(6), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind)
     };
 }

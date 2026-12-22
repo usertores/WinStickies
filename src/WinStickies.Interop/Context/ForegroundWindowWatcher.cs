@@ -31,28 +31,38 @@ public sealed class ForegroundWindowWatcher : IDisposable
 
     private static readonly HashSet<string> IgnoredWindowClasses = new(StringComparer.OrdinalIgnoreCase)
     {
+        "Windows.UI.Core.CoreWindow",
+        "TaskListThumbnailWnd",
+        "WorkerW",
+        "Progman",
+        "XamlExplorerHostIslandWindow",
+        "ForegroundStaging",
+        "Shell_InputSwitchTopLevelWindow",
+        "Windows.Internal.Shell.TabProxyWindow",
+        "Internet Explorer_Hidden",
         "Shell_TrayWnd",
         "Shell_SecondaryTrayWnd",
         "NotifyIconOverflowWindow",
         "TopLevelWindowForOverflowXamlIsland",
-        "TaskListThumbnailWnd",
-        "Progman",
-        "WorkerW",
         "DV2ControlHost",
-        "Windows.UI.Core.CoreWindow",
-        "ForegroundStaging",
-        "MultitaskingViewFrame"
+        "MultitaskingViewFrame",
+        "AltTab",
+        "TaskSwitcherWnd"
     };
 
-    private static readonly HashSet<string> IgnoredOpenAppProcesses = new(StringComparer.OrdinalIgnoreCase)
+    private static readonly HashSet<string> IgnoredProcesses = new(StringComparer.OrdinalIgnoreCase)
     {
-        "TextInputHost",
-        "SearchHost",
-        "StartMenuExperienceHost",
-        "ShellExperienceHost",
-        "LockApp",
-        "ApplicationFrameHost",
-        "SystemSettingsBroker"
+        "textinputhost",
+        "shellexperiencehost",
+        "searchhost",
+        "minisearchhost",
+        "startmenuexperiencehost",
+        "wdadesktopservice",
+        "screenclippinghost",
+        "screensketch",
+        "lockapp",
+        "applicationframehost",
+        "systemsettingsbroker"
     };
 
     private readonly uint _ownProcessId = (uint)Environment.ProcessId;
@@ -73,6 +83,13 @@ public sealed class ForegroundWindowWatcher : IDisposable
     /// the sensitive context is suppressed and <see cref="ActiveContext.Empty"/> is emitted instead.
     /// </summary>
     public Func<ActiveContext, bool>? ExclusionFilter { get; set; }
+
+    /// <summary>
+    /// Optional predicate indicating whether any domain-level privacy exclusions are active.
+    /// When <c>true</c>, browser windows wait for UIA URL resolution before emitting so titles
+    /// of excluded domains never leak momentarily.
+    /// </summary>
+    public Func<bool>? HasExcludedDomainsProvider { get; set; }
 
     public ForegroundWindowWatcher()
     {
@@ -139,6 +156,11 @@ public sealed class ForegroundWindowWatcher : IDisposable
 
     public ActiveContext CaptureCurrentForeground()
     {
+        if (IsPaused || _disposed)
+        {
+            return ActiveContext.Empty;
+        }
+
         var hwnd = PInvoke.GetForegroundWindow();
         var ctx = InspectWindow(hwnd, includeUrl: true);
         if (ctx.IsEmpty)
@@ -209,7 +231,7 @@ public sealed class ForegroundWindowWatcher : IDisposable
                     : TryReadProcessName(pid);
 
                 if (string.IsNullOrWhiteSpace(processName) ||
-                    IgnoredOpenAppProcesses.Contains(processName))
+                    IsIgnoredProcessForWindow(processName, className))
                 {
                     return true;
                 }
@@ -281,53 +303,81 @@ public sealed class ForegroundWindowWatcher : IDisposable
             token = cts.Token;
         }
 
-        _ = Task.Run(async () =>
+        _ = Task.Run(() => ProcessForegroundChangeAsync(hwnd, token), token);
+    }
+
+    private async Task ProcessForegroundChangeAsync(HWND hwnd, CancellationToken token)
+    {
+        try
         {
-            try
+            await Task.Delay(DebounceMilliseconds, token);
+            if (IsPaused || _disposed || token.IsCancellationRequested)
             {
-                await Task.Delay(DebounceMilliseconds, token);
+                return;
+            }
+
+            // Capture fast base context (app/title/file) first.
+            var fastCtx = InspectWindow(hwnd, includeUrl: false);
+            if (fastCtx.IsEmpty)
+            {
+                return;
+            }
+
+            var isBrowser = BrowserUrlExtractor.IsBrowserProcess(fastCtx.ProcessName);
+            var deferBrowserEmit = isBrowser && (HasExcludedDomainsProvider?.Invoke() == true);
+
+            if (!deferBrowserEmit)
+            {
+                EmitIfChanged(fastCtx, token);
+            }
+
+            // Enrich browser windows with UIA address-bar extraction off the UI thread.
+            if (isBrowser)
+            {
+                if (deferBrowserEmit && ExclusionFilter?.Invoke(fastCtx) == true)
+                {
+                    EmitIfChanged(fastCtx, token);
+                    return;
+                }
+
+                var url = BrowserUrlExtractor.TryExtractUrl(GetHwndIntPtr(hwnd), fastCtx.ProcessName);
                 if (IsPaused || _disposed || token.IsCancellationRequested)
                 {
                     return;
                 }
 
-                // Emit fast base context first (app/title/file) so UI reacts instantaneously.
-                var fastCtx = InspectWindow(hwnd, includeUrl: false);
-                if (fastCtx.IsEmpty)
+                if (!string.IsNullOrWhiteSpace(url))
                 {
-                    return;
-                }
-
-                EmitIfChanged(fastCtx, token);
-
-                // Then enrich browser windows with UIA address-bar extraction off the UI thread.
-                if (BrowserUrlExtractor.IsBrowserProcess(fastCtx.ProcessName))
-                {
-                    var url = BrowserUrlExtractor.TryExtractUrl(GetHwndIntPtr(hwnd), fastCtx.ProcessName);
-                    if (!string.IsNullOrWhiteSpace(url) && !token.IsCancellationRequested)
+                    var enriched = fastCtx with
                     {
-                        var enriched = fastCtx with
-                        {
-                            Url = url,
-                            Domain = ContextMatcher.ExtractDomain(url),
-                            CapturedAtUtc = DateTime.UtcNow
-                        };
-                        EmitIfChanged(enriched, token);
-                    }
+                        Url = url,
+                        Domain = ContextMatcher.ExtractDomain(url),
+                        CapturedAtUtc = DateTime.UtcNow
+                    };
+                    EmitIfChanged(enriched, token);
+                }
+                else if (deferBrowserEmit)
+                {
+                    EmitIfChanged(fastCtx, token);
                 }
             }
-            catch (OperationCanceledException)
-            {
-            }
-            catch (Exception ex)
-            {
-                Debug.WriteLine($"[ForegroundWindowWatcher] {ex.Message}");
-            }
-        }, token);
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"[ForegroundWindowWatcher] {ex.Message}");
+        }
     }
 
     private void EmitIfChanged(ActiveContext rawCtx, CancellationToken token)
     {
+        if (IsPaused || _disposed || token.IsCancellationRequested)
+        {
+            return;
+        }
+
         var filter = ExclusionFilter;
         var ctxToEmit = filter is not null && filter(rawCtx)
             ? ActiveContext.Empty
@@ -390,28 +440,23 @@ public sealed class ForegroundWindowWatcher : IDisposable
             ? Path.GetFileNameWithoutExtension(exePath)
             : TryReadProcessName(pid);
 
-        if (string.IsNullOrWhiteSpace(processName))
+        if (string.IsNullOrWhiteSpace(processName) ||
+            IsIgnoredProcessForWindow(processName, className))
         {
             return ActiveContext.Empty;
         }
 
-        // Ignore bare taskbar/desktop/shell hosts when they have no window title
-        if (string.IsNullOrWhiteSpace(title) &&
-            (string.Equals(processName, "explorer", StringComparison.OrdinalIgnoreCase) ||
-             IgnoredOpenAppProcesses.Contains(processName)))
-        {
-            return ActiveContext.Empty;
-        }
-
+        var hwndPtr = GetHwndIntPtr(hwnd);
         string? url = null;
         string? domain = null;
         if (includeUrl && BrowserUrlExtractor.IsBrowserProcess(processName))
         {
-            url = BrowserUrlExtractor.TryExtractUrl(GetHwndIntPtr(hwnd), processName);
+            url = BrowserUrlExtractor.TryExtractUrl(hwndPtr, processName);
             domain = ContextMatcher.ExtractDomain(url);
         }
 
         var filePath = BrowserUrlExtractor.TryExtractFileHint(title, processName);
+        var iconBase64 = WindowIconExtractor.TryExtractIconBase64(hwndPtr, exePath, processName);
 
         return new ActiveContext(
             ProcessName: processName,
@@ -420,7 +465,24 @@ public sealed class ForegroundWindowWatcher : IDisposable
             Url: url,
             Domain: domain,
             FilePath: filePath,
-            CapturedAtUtc: DateTime.UtcNow);
+            CapturedAtUtc: DateTime.UtcNow,
+            IconBase64: iconBase64);
+    }
+
+    private static bool IsIgnoredProcessForWindow(string processName, string className)
+    {
+        if (IgnoredProcesses.Contains(processName))
+        {
+            return true;
+        }
+
+        // Allow File Explorer folder windows (CabinetWClass), ignore all other explorer shell hosts.
+        if (string.Equals(processName, "explorer", StringComparison.OrdinalIgnoreCase))
+        {
+            return !string.Equals(className, "CabinetWClass", StringComparison.OrdinalIgnoreCase);
+        }
+
+        return false;
     }
 
     /// <summary>

@@ -2,7 +2,6 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using MediaBrush = System.Windows.Media.Brush;
-using MediaBrushes = System.Windows.Media.Brushes;
 using MediaColor = System.Windows.Media.Color;
 using WpfButton = System.Windows.Controls.Button;
 using WpfUserControl = System.Windows.Controls.UserControl;
@@ -43,22 +42,17 @@ public partial class FormatToolbarControl : WpfUserControl
     private static readonly IReadOnlyList<string> FontFamilies = LoadFontFamilies();
     private static readonly double[] FontSizes = [11, 12, 13, 14, 15, 16, 18, 20, 22, 24, 28];
 
-    private static readonly SolidColorBrush LightActiveBg = FreezeBrush(MediaColor.FromArgb(0x2E, 0x00, 0x00, 0x00));
-    private static readonly SolidColorBrush LightActiveBorder = FreezeBrush(MediaColor.FromArgb(0x33, 0x00, 0x00, 0x00));
-    private static readonly SolidColorBrush DarkActiveBg = FreezeBrush(MediaColor.FromArgb(0x3D, 0xFF, 0xFF, 0xFF));
-    private static readonly SolidColorBrush DarkActiveBorder = FreezeBrush(MediaColor.FromArgb(0x52, 0xFF, 0xFF, 0xFF));
-
     private bool _suppressEvents;
-    private bool _isDark;
+    private MediaBrush _defaultForegroundBrush = FreezeBrush(MediaColor.FromRgb(0x1B, 0x1B, 0x1B));
     private SelectionFormatState? _lastState;
+    private DateTime _textColorPopupClosedUtc = DateTime.MinValue;
+    private DateTime _highlightPopupClosedUtc = DateTime.MinValue;
 
     public event EventHandler<string>? FormatCommandRequested;
     public event EventHandler<(string FontFamily, double FontSize)>? TypographyChanged;
     public event EventHandler<string>? TextColorRequested;
     public event EventHandler<string>? HighlightColorRequested;
     public event EventHandler<double>? OpacityChanged;
-    public event EventHandler? InsertLinkRequested;
-    public event EventHandler? InsertImageRequested;
 
     public FormatToolbarControl()
     {
@@ -128,12 +122,12 @@ public partial class FormatToolbarControl : WpfUserControl
 
     public void ApplyThemeBrushes(MediaBrush background, MediaBrush border, MediaBrush foreground, bool isDark = false)
     {
-        _isDark = isDark;
         ToolbarBorder.Background = background;
         ToolbarBorder.BorderBrush = border;
-        Foreground = isDark
+        _defaultForegroundBrush = isDark
             ? FreezeBrush(MediaColor.FromRgb(0xF0, 0xF2, 0xF5))
             : foreground;
+        Foreground = _defaultForegroundBrush;
 
         if (isDark)
         {
@@ -143,6 +137,9 @@ public partial class FormatToolbarControl : WpfUserControl
 
             Resources["FmtHoverBrush"] = FreezeBrush(MediaColor.FromArgb(0x26, 0xFF, 0xFF, 0xFF));
             Resources["FmtPressedBrush"] = FreezeBrush(MediaColor.FromArgb(0x38, 0xFF, 0xFF, 0xFF));
+            Resources["FmtActiveBgBrush"] = FreezeBrush(MediaColor.FromArgb(0x44, 0x60, 0xCD, 0xFF));
+            Resources["FmtActiveHoverBgBrush"] = FreezeBrush(MediaColor.FromArgb(0x58, 0x60, 0xCD, 0xFF));
+            Resources["FmtActiveBorderBrush"] = FreezeBrush(MediaColor.FromArgb(0xAA, 0x60, 0xCD, 0xFF));
             Resources["FmtSeparatorBrush"] = FreezeBrush(MediaColor.FromArgb(0x2E, 0xFF, 0xFF, 0xFF));
 
             Resources["FmtComboBgBrush"] = surfaceDark;
@@ -166,9 +163,10 @@ public partial class FormatToolbarControl : WpfUserControl
 
             Resources["FmtPopupBgBrush"] = surfaceDark;
             Resources["FmtPopupBorderBrush"] = borderDark;
-            Resources["FmtSwatchBorderBrush"] = FreezeBrush(MediaColor.FromArgb(0x66, 0xFF, 0xFF, 0xFF));
-            Resources["FmtSwatchHoverBorderBrush"] = FreezeBrush(MediaColor.FromArgb(0xCC, 0xFF, 0xFF, 0xFF));
+            Resources["FmtSwatchBorderBrush"] = FreezeBrush(MediaColor.FromArgb(0x99, 0xFF, 0xFF, 0xFF));
+            Resources["FmtSwatchHoverBorderBrush"] = FreezeBrush(MediaColor.FromArgb(0xFF, 0xFF, 0xFF, 0xFF));
             Resources["FmtClearSwatchBgBrush"] = FreezeBrush(MediaColor.FromRgb(0x38, 0x3B, 0x43));
+            Resources["FmtMutedForegroundBrush"] = FreezeBrush(MediaColor.FromRgb(0xBD, 0xBD, 0xBD));
         }
         else
         {
@@ -178,6 +176,9 @@ public partial class FormatToolbarControl : WpfUserControl
 
             Resources["FmtHoverBrush"] = FreezeBrush(MediaColor.FromArgb(0x1A, 0x00, 0x00, 0x00));
             Resources["FmtPressedBrush"] = FreezeBrush(MediaColor.FromArgb(0x2C, 0x00, 0x00, 0x00));
+            Resources["FmtActiveBgBrush"] = FreezeBrush(MediaColor.FromArgb(0x30, 0x00, 0x67, 0xC0));
+            Resources["FmtActiveHoverBgBrush"] = FreezeBrush(MediaColor.FromArgb(0x42, 0x00, 0x67, 0xC0));
+            Resources["FmtActiveBorderBrush"] = FreezeBrush(MediaColor.FromArgb(0x99, 0x00, 0x67, 0xC0));
             Resources["FmtSeparatorBrush"] = FreezeBrush(MediaColor.FromArgb(0x28, 0x00, 0x00, 0x00));
 
             Resources["FmtComboBgBrush"] = FreezeBrush(MediaColor.FromArgb(0x88, 0xFF, 0xFF, 0xFF));
@@ -201,36 +202,38 @@ public partial class FormatToolbarControl : WpfUserControl
 
             Resources["FmtPopupBgBrush"] = white;
             Resources["FmtPopupBorderBrush"] = FreezeBrush(MediaColor.FromRgb(0xD0, 0xD5, 0xDD));
-            Resources["FmtSwatchBorderBrush"] = FreezeBrush(MediaColor.FromArgb(0x4D, 0x00, 0x00, 0x00));
+            Resources["FmtSwatchBorderBrush"] = FreezeBrush(MediaColor.FromArgb(0x59, 0x00, 0x00, 0x00));
             Resources["FmtSwatchHoverBorderBrush"] = FreezeBrush(MediaColor.FromArgb(0xCC, 0x00, 0x00, 0x00));
             Resources["FmtClearSwatchBgBrush"] = white;
+            Resources["FmtMutedForegroundBrush"] = FreezeBrush(MediaColor.FromRgb(0x59, 0x59, 0x59));
         }
 
         if (_lastState is not null)
         {
             UpdateSelectionState(_lastState);
         }
+        else
+        {
+            TextColorIndicator.Background = _defaultForegroundBrush;
+        }
     }
 
     public void UpdateSelectionState(SelectionFormatState state)
     {
         _lastState = state;
-        SetActive(BoldButton, state.Bold);
-        SetActive(ItalicButton, state.Italic);
-        SetActive(UnderlineButton, state.Underline);
-        SetActive(StrikeButton, state.Strike);
         SetActive(HighlightMenuButton, state.Highlight);
-        SetActive(BulletListButton, state.BulletList);
         SetActive(OrderedListButton, state.OrderedList);
-        SetActive(TaskListButton, state.TaskList);
         SetActive(H1Button, state.Heading1);
         SetActive(H2Button, state.Heading2);
         SetActive(H3Button, state.Heading3);
         SetActive(BlockquoteButton, state.Blockquote);
-        SetActive(LinkButton, state.Link);
         SetActive(CodeBlockButton, state.CodeBlock);
 
-        if (!string.IsNullOrWhiteSpace(state.TextColor))
+        if (string.IsNullOrWhiteSpace(state.TextColor))
+        {
+            TextColorIndicator.Background = _defaultForegroundBrush;
+        }
+        else
         {
             try
             {
@@ -239,24 +242,13 @@ public partial class FormatToolbarControl : WpfUserControl
             }
             catch
             {
-                // Keep previous indicator color if CSS color isn't parseable by WPF
+                TextColorIndicator.Background = _defaultForegroundBrush;
             }
         }
     }
 
-    private void SetActive(WpfButton button, bool isActive)
-    {
-        if (isActive)
-        {
-            button.Background = _isDark ? DarkActiveBg : LightActiveBg;
-            button.BorderBrush = _isDark ? DarkActiveBorder : LightActiveBorder;
-        }
-        else
-        {
-            button.Background = MediaBrushes.Transparent;
-            button.BorderBrush = MediaBrushes.Transparent;
-        }
-    }
+    private static void SetActive(WpfButton button, bool isActive) =>
+        FormatButtonState.SetIsActive(button, isActive);
 
     private void FormatButton_Click(object sender, RoutedEventArgs e)
     {
@@ -264,20 +256,6 @@ public partial class FormatToolbarControl : WpfUserControl
         {
             FormatCommandRequested?.Invoke(this, cmd);
         }
-    }
-
-    private void LinkButton_Click(object sender, RoutedEventArgs e)
-    {
-        TextColorPopup.IsOpen = false;
-        HighlightPopup.IsOpen = false;
-        InsertLinkRequested?.Invoke(this, EventArgs.Empty);
-    }
-
-    private void InsertImageButton_Click(object sender, RoutedEventArgs e)
-    {
-        TextColorPopup.IsOpen = false;
-        HighlightPopup.IsOpen = false;
-        InsertImageRequested?.Invoke(this, EventArgs.Empty);
     }
 
     private void FontFamilyCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -329,16 +307,48 @@ public partial class FormatToolbarControl : WpfUserControl
         OpacityChanged?.Invoke(this, val);
     }
 
+    private void TextColorPopup_Closed(object? sender, EventArgs e)
+    {
+        _textColorPopupClosedUtc = DateTime.UtcNow;
+    }
+
+    private void HighlightPopup_Closed(object? sender, EventArgs e)
+    {
+        _highlightPopupClosedUtc = DateTime.UtcNow;
+    }
+
     private void TextColorMenuButton_Click(object sender, RoutedEventArgs e)
     {
         HighlightPopup.IsOpen = false;
-        TextColorPopup.IsOpen = !TextColorPopup.IsOpen;
+        if (TextColorPopup.IsOpen)
+        {
+            TextColorPopup.IsOpen = false;
+            return;
+        }
+
+        if ((DateTime.UtcNow - _textColorPopupClosedUtc).TotalMilliseconds < 180)
+        {
+            return;
+        }
+
+        TextColorPopup.IsOpen = true;
     }
 
     private void HighlightMenuButton_Click(object sender, RoutedEventArgs e)
     {
         TextColorPopup.IsOpen = false;
-        HighlightPopup.IsOpen = !HighlightPopup.IsOpen;
+        if (HighlightPopup.IsOpen)
+        {
+            HighlightPopup.IsOpen = false;
+            return;
+        }
+
+        if ((DateTime.UtcNow - _highlightPopupClosedUtc).TotalMilliseconds < 180)
+        {
+            return;
+        }
+
+        HighlightPopup.IsOpen = true;
     }
 
     private void TextColorSwatch_Click(object sender, RoutedEventArgs e)
@@ -346,7 +356,11 @@ public partial class FormatToolbarControl : WpfUserControl
         TextColorPopup.IsOpen = false;
         if (sender is WpfButton { Tag: string color })
         {
-            if (!string.IsNullOrEmpty(color))
+            if (string.IsNullOrEmpty(color))
+            {
+                TextColorIndicator.Background = _defaultForegroundBrush;
+            }
+            else
             {
                 try
                 {
@@ -354,6 +368,7 @@ public partial class FormatToolbarControl : WpfUserControl
                 }
                 catch
                 {
+                    TextColorIndicator.Background = _defaultForegroundBrush;
                 }
             }
             TextColorRequested?.Invoke(this, color);

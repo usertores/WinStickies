@@ -238,4 +238,309 @@ public sealed class PersistenceTests : IDisposable
         Assert.False(_settings.Remove("theme"));
         Assert.Single(_settings.GetAll());
     }
+
+    [Fact]
+    public void NoteRepository_PersistsIconBase64AndReplacesContextLinksAtomically()
+    {
+        var noteA = new StickyNote { Title = "Nota A" };
+        var noteB = new StickyNote { Title = "Nota B" };
+        _notes.Upsert(noteA);
+        _notes.Upsert(noteB);
+
+        const string sampleIconA = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+        const string sampleIconB = "AAAA";
+
+        _notes.AddContextLink(new NoteContextLink
+        {
+            NoteId = noteA.Id,
+            LinkType = ContextLinkType.App,
+            MatchValue = "code",
+            DisplayLabel = "VS Code",
+            IconBase64 = sampleIconA
+        });
+        _notes.AddContextLink(new NoteContextLink
+        {
+            NoteId = noteA.Id,
+            LinkType = ContextLinkType.Domain,
+            MatchValue = "github.com",
+            DisplayLabel = "github.com",
+            IconBase64 = null
+        });
+        _notes.AddContextLink(new NoteContextLink
+        {
+            NoteId = noteB.Id,
+            LinkType = ContextLinkType.App,
+            MatchValue = "notepad",
+            DisplayLabel = "Notepad",
+            IconBase64 = sampleIconB
+        });
+
+        var loadedById = _notes.GetById(noteA.Id);
+        Assert.NotNull(loadedById);
+        Assert.Equal(2, loadedById.ContextLinks.Count);
+        Assert.Contains(loadedById.ContextLinks, l => l.MatchValue == "code" && l.IconBase64 == sampleIconA);
+        Assert.Contains(loadedById.ContextLinks, l => l.MatchValue == "github.com" && l.IconBase64 is null);
+
+        var loadedAll = _notes.GetAll();
+        var loadedAFromAll = Assert.Single(loadedAll, n => n.Id == noteA.Id);
+        Assert.Contains(loadedAFromAll.ContextLinks, l => l.MatchValue == "code" && l.IconBase64 == sampleIconA);
+
+        // Replace multiple links on noteA with a single new Source link
+        var replacement = new NoteContextLink
+        {
+            NoteId = noteA.Id,
+            LinkType = ContextLinkType.Url,
+            MatchValue = "https://github.com/org/repo/pull/42",
+            DisplayLabel = "PR #42",
+            IconBase64 = sampleIconA
+        };
+        _notes.ReplaceContextLinks(noteA.Id, replacement);
+
+        var afterReplace = _notes.GetById(noteA.Id);
+        Assert.NotNull(afterReplace);
+        var single = Assert.Single(afterReplace.ContextLinks);
+        Assert.Equal(ContextLinkType.Url, single.LinkType);
+        Assert.Equal("https://github.com/org/repo/pull/42", single.MatchValue);
+        Assert.Equal("PR #42", single.DisplayLabel);
+        Assert.Equal(sampleIconA, single.IconBase64);
+
+        // Passing null clears all context links for noteA without affecting noteB
+        _notes.ReplaceContextLinks(noteA.Id, null);
+
+        var afterClear = _notes.GetById(noteA.Id);
+        Assert.NotNull(afterClear);
+        Assert.Empty(afterClear.ContextLinks);
+
+        var noteBAfter = _notes.GetById(noteB.Id);
+        Assert.NotNull(noteBAfter);
+        var linkB = Assert.Single(noteBAfter.ContextLinks);
+        Assert.Equal(sampleIconB, linkB.IconBase64);
+    }
+
+    [Fact]
+    public void DatabaseInitializer_MigratesLegacyContextLinksTableToIncludeIconBase64()
+    {
+        var legacyDir = Path.Combine(Path.GetTempPath(), "WinStickies_LegacyMigration_" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var legacyDb = new DatabaseInitializer(legacyDir);
+            using (var conn = legacyDb.CreateConnection())
+            {
+                conn.Open();
+                using var cmd = conn.CreateCommand();
+                cmd.CommandText = """
+                    CREATE TABLE notes (
+                        id TEXT PRIMARY KEY,
+                        title TEXT NOT NULL DEFAULT 'Nueva nota',
+                        content_markdown TEXT NOT NULL DEFAULT '',
+                        color_theme TEXT NOT NULL DEFAULT 'yellow',
+                        x REAL NOT NULL DEFAULT 120,
+                        y REAL NOT NULL DEFAULT 120,
+                        width REAL NOT NULL DEFAULT 300,
+                        height REAL NOT NULL DEFAULT 320,
+                        is_collapsed INTEGER NOT NULL DEFAULT 0,
+                        expanded_height REAL NOT NULL DEFAULT 320,
+                        always_on_top INTEGER NOT NULL DEFAULT 0,
+                        opacity REAL NOT NULL DEFAULT 1.0,
+                        font_family TEXT NOT NULL DEFAULT 'Segoe UI',
+                        font_size REAL NOT NULL DEFAULT 14,
+                        is_open INTEGER NOT NULL DEFAULT 1,
+                        is_archived INTEGER NOT NULL DEFAULT 0,
+                        z_order INTEGER NOT NULL DEFAULT 0,
+                        created_at_utc TEXT NOT NULL,
+                        updated_at_utc TEXT NOT NULL
+                    );
+                    CREATE TABLE context_links (
+                        id TEXT PRIMARY KEY,
+                        note_id TEXT NOT NULL,
+                        link_type INTEGER NOT NULL,
+                        match_value TEXT NOT NULL,
+                        display_label TEXT NOT NULL DEFAULT '',
+                        created_at_utc TEXT NOT NULL,
+                        FOREIGN KEY (note_id) REFERENCES notes(id) ON DELETE CASCADE
+                    );
+                    INSERT INTO notes (id, title, created_at_utc, updated_at_utc)
+                    VALUES ('n1', 'Legacy', '2026-01-01T00:00:00.0000000Z', '2026-01-01T00:00:00.0000000Z');
+                    INSERT INTO context_links (id, note_id, link_type, match_value, display_label, created_at_utc)
+                    VALUES ('l1', 'n1', 0, 'notepad', 'Notepad', '2026-01-01T00:00:00.0000000Z');
+                    """;
+                cmd.ExecuteNonQuery();
+            }
+
+            legacyDb.Initialize();
+
+            var repo = new NoteRepository(legacyDb);
+            var existing = repo.GetById("n1");
+            Assert.NotNull(existing);
+            var legacyLink = Assert.Single(existing.ContextLinks);
+            Assert.Null(legacyLink.IconBase64);
+
+            repo.ReplaceContextLinks("n1", new NoteContextLink
+            {
+                NoteId = "n1",
+                LinkType = ContextLinkType.App,
+                MatchValue = "notepad",
+                DisplayLabel = "Notepad",
+                IconBase64 = "migrated-icon"
+            });
+
+            var migrated = repo.GetById("n1");
+            Assert.NotNull(migrated);
+            Assert.Equal("migrated-icon", Assert.Single(migrated.ContextLinks).IconBase64);
+        }
+        finally
+        {
+            DatabaseInitializer.ClearAllPools();
+            if (Directory.Exists(legacyDir))
+            {
+                Directory.Delete(legacyDir, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public void NoteRepository_UpdateIfExists_DoesNotResurrectDeletedNote()
+    {
+        var note = new StickyNote
+        {
+            Title = "Temporal",
+            ContentMarkdown = "Contenido inicial"
+        };
+        _notes.Upsert(note);
+        _notes.Delete(note.Id);
+
+        note.ContentMarkdown = "Edición tardía tras borrado";
+        var updated = _notes.UpdateIfExists(note);
+
+        Assert.False(updated);
+        Assert.Null(_notes.GetById(note.Id));
+    }
+
+    [Fact]
+    public void NoteRepository_UpdateIfExists_RespectsTouchUpdatedAtFlag()
+    {
+        var note = new StickyNote
+        {
+            Title = "Original",
+            ContentMarkdown = "Texto"
+        };
+        _notes.Upsert(note);
+
+        var initialTimestamp = _notes.GetById(note.Id)!.UpdatedAtUtc;
+        // Simulate an older in-memory timestamp to prove SQL column isn't overwritten when touchUpdatedAt == false
+        var preservedNote = _notes.GetById(note.Id)!;
+        preservedNote.X = 420;
+        preservedNote.Y = 240;
+
+        Thread.Sleep(15);
+        var updatedWithoutTouch = _notes.UpdateIfExists(preservedNote, touchUpdatedAt: false);
+        Assert.True(updatedWithoutTouch);
+
+        var loadedAfterNoTouch = _notes.GetById(note.Id)!;
+        Assert.Equal(420, loadedAfterNoTouch.X);
+        Assert.Equal(240, loadedAfterNoTouch.Y);
+        Assert.Equal(initialTimestamp, loadedAfterNoTouch.UpdatedAtUtc);
+        Assert.Equal(initialTimestamp, preservedNote.UpdatedAtUtc);
+
+        Thread.Sleep(15);
+        preservedNote.ContentMarkdown = "Texto editado";
+        var updatedWithTouch = _notes.UpdateIfExists(preservedNote, touchUpdatedAt: true);
+        Assert.True(updatedWithTouch);
+
+        var loadedAfterTouch = _notes.GetById(note.Id)!;
+        Assert.Equal("Texto editado", loadedAfterTouch.ContentMarkdown);
+        Assert.True(loadedAfterTouch.UpdatedAtUtc > initialTimestamp);
+        Assert.Equal(loadedAfterTouch.UpdatedAtUtc, preservedNote.UpdatedAtUtc);
+    }
+
+    [Fact]
+    public void NoteRepository_TargetedUpdates_DoNotClobberContentOrTimestampAndReturnFalseIfMissing()
+    {
+        var note = new StickyNote
+        {
+            Title = "Título actual",
+            ContentMarkdown = "Contenido más reciente",
+            ColorTheme = "yellow",
+            X = 100,
+            Y = 120,
+            Width = 300,
+            Height = 320,
+            ExpandedHeight = 320,
+            IsCollapsed = false,
+            AlwaysOnTop = false,
+            Opacity = 1.0,
+            IsOpen = true,
+            IsArchived = false,
+            VirtualDesktopId = null
+        };
+        _notes.Upsert(note);
+
+        var originalTimestamp = _notes.GetById(note.Id)!.UpdatedAtUtc;
+
+        Thread.Sleep(15);
+
+        // 1. UpdateColor touches only color_theme
+        Assert.True(_notes.UpdateColor(note.Id, "purple"));
+        var afterColor = _notes.GetById(note.Id)!;
+        Assert.Equal("purple", afterColor.ColorTheme);
+        Assert.Equal("Título actual", afterColor.Title);
+        Assert.Equal("Contenido más reciente", afterColor.ContentMarkdown);
+        Assert.Equal(originalTimestamp, afterColor.UpdatedAtUtc);
+
+        // 2. UpdateArchived touches only is_archived and is_open
+        Assert.True(_notes.UpdateArchived(note.Id, isArchived: true, isOpen: false));
+        var afterArchive = _notes.GetById(note.Id)!;
+        Assert.True(afterArchive.IsArchived);
+        Assert.False(afterArchive.IsOpen);
+        Assert.Equal("purple", afterArchive.ColorTheme);
+        Assert.Equal("Contenido más reciente", afterArchive.ContentMarkdown);
+        Assert.Equal(originalTimestamp, afterArchive.UpdatedAtUtc);
+
+        // 3. UpdateGeometryAndWindowState uses a stale copy with old title/content/color,
+        //    and must NEVER overwrite title, content_markdown, color_theme, or updated_at_utc.
+        var staleCopy = new StickyNote
+        {
+            Id = note.Id,
+            Title = "Título viejo",
+            ContentMarkdown = "Contenido obsoleto",
+            ColorTheme = "green",
+            X = 500,
+            Y = 600,
+            Width = 420,
+            Height = 40,
+            ExpandedHeight = 480,
+            IsCollapsed = true,
+            AlwaysOnTop = true,
+            Opacity = 0.75,
+            IsOpen = true,
+            VirtualDesktopId = "desktop-guid-1"
+        };
+
+        Assert.True(_notes.UpdateGeometryAndWindowState(staleCopy));
+        var afterGeometry = _notes.GetById(note.Id)!;
+        Assert.Equal(500, afterGeometry.X);
+        Assert.Equal(600, afterGeometry.Y);
+        Assert.Equal(420, afterGeometry.Width);
+        Assert.Equal(40, afterGeometry.Height);
+        Assert.Equal(480, afterGeometry.ExpandedHeight);
+        Assert.True(afterGeometry.IsCollapsed);
+        Assert.True(afterGeometry.AlwaysOnTop);
+        Assert.Equal(0.75, afterGeometry.Opacity);
+        Assert.True(afterGeometry.IsOpen);
+        Assert.Equal("desktop-guid-1", afterGeometry.VirtualDesktopId);
+
+        // Unchanged columns
+        Assert.Equal("Título actual", afterGeometry.Title);
+        Assert.Equal("Contenido más reciente", afterGeometry.ContentMarkdown);
+        Assert.Equal("purple", afterGeometry.ColorTheme);
+        Assert.True(afterGeometry.IsArchived);
+        Assert.Equal(originalTimestamp, afterGeometry.UpdatedAtUtc);
+
+        // 4. Targeted updates return false for deleted/missing notes without resurrecting them
+        _notes.Delete(note.Id);
+        Assert.False(_notes.UpdateColor(note.Id, "blue"));
+        Assert.False(_notes.UpdateArchived(note.Id, isArchived: false, isOpen: true));
+        Assert.False(_notes.UpdateGeometryAndWindowState(staleCopy));
+        Assert.Null(_notes.GetById(note.Id));
+    }
 }

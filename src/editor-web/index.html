@@ -4,6 +4,27 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>WinStickies Editor</title>
+    <script>
+      (function () {
+        var params = new URLSearchParams(window.location.search);
+        var rawTheme = (params.get('theme') || '').trim().toLowerCase();
+        var allowed = ['yellow', 'blue', 'green', 'pink', 'purple', 'gray'];
+        var theme = allowed.indexOf(rawTheme) !== -1 ? rawTheme : 'yellow';
+        document.documentElement.dataset.theme = theme;
+        if (params.get('compact') === '1') {
+          document.documentElement.dataset.compact = 'true';
+        }
+      })();
+    </script>
+    <style>
+      html, body { margin: 0; padding: 0; }
+      html[data-theme="yellow"], html[data-theme="yellow"] body { background: #fff7d1; }
+      html[data-theme="green"],  html[data-theme="green"] body  { background: #e4f9e0; }
+      html[data-theme="pink"],   html[data-theme="pink"] body   { background: #ffe4f1; }
+      html[data-theme="purple"], html[data-theme="purple"] body { background: #f2e6ff; }
+      html[data-theme="blue"],   html[data-theme="blue"] body   { background: #e2f1ff; }
+      html[data-theme="gray"],   html[data-theme="gray"] body   { background: #333333; }
+    </style>
   </head>
   <body>
     <div id="editor-root"></div>

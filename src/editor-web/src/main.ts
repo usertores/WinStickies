@@ -11,11 +11,13 @@ import Color from '@tiptap/extension-color';
 import Highlight from '@tiptap/extension-highlight';
 import Placeholder from '@tiptap/extension-placeholder';
 import { Fragment, Slice } from '@tiptap/pm/model';
+import { EditorState } from '@tiptap/pm/state';
 import { Markdown } from 'tiptap-markdown';
 
 interface HostMessage {
   type:
     | 'load'
+    | 'focus'
     | 'setTheme'
     | 'setTypography'
     | 'format'
@@ -24,8 +26,10 @@ interface HostMessage {
     | 'insertImage'
     | 'insertLink'
     | 'pastePlainText';
+  noteId?: string;
   markdown?: string;
   theme?: string;
+  focus?: boolean;
   fontFamily?: string;
   fontSize?: number;
   command?: string;
@@ -33,6 +37,11 @@ interface HostMessage {
   src?: string;
   url?: string;
   text?: string;
+}
+
+interface LinkContext {
+  href: string;
+  text: string;
 }
 
 declare global {
@@ -43,6 +52,8 @@ declare global {
         addEventListener(type: 'message', listener: (ev: { data: HostMessage }) => void): void;
       };
     };
+    flushEditor?: () => string;
+    getLinkContext?: () => LinkContext;
   }
 }
 
@@ -57,12 +68,151 @@ const escapeHtmlAttr = (value: string): string =>
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;');
 
+const DEFAULT_FONT_FALLBACK = "'Segoe UI Variable Text', 'Segoe UI', sans-serif";
+
+const formatFontFamilyStack = (fontFamily: string): string => {
+  const trimmed = fontFamily.trim();
+  if (!trimmed) {
+    return DEFAULT_FONT_FALLBACK;
+  }
+  if (trimmed.includes(',')) {
+    return trimmed;
+  }
+  const unquoted = trimmed
+    .replace(/^['"]+|['"]+$/g, '')
+    .replace(/\\/g, '\\\\')
+    .replace(/'/g, "\\'");
+  if (!unquoted) {
+    return DEFAULT_FONT_FALLBACK;
+  }
+  return `'${unquoted}', ${DEFAULT_FONT_FALLBACK}`;
+};
+
 const isSafeUrl = (url: string): boolean => {
   const trimmed = url.trim();
   if (!trimmed) return false;
-  const lower = trimmed.toLowerCase();
-  return !lower.startsWith('javascript:') && !lower.startsWith('vbscript:') && !lower.startsWith('data:');
+  const cleaned = trimmed.replace(/[\u0000-\u001f\s]+/g, '').toLowerCase();
+  return (
+    !cleaned.startsWith('javascript:') &&
+    !cleaned.startsWith('vbscript:') &&
+    !cleaned.startsWith('data:')
+  );
 };
+
+const toHexByte = (value: number): string =>
+  Math.max(0, Math.min(255, Math.round(value)))
+    .toString(16)
+    .padStart(2, '0');
+
+let colorParserCtx: CanvasRenderingContext2D | null | undefined;
+
+const parseRgbToHex = (value: string): string => {
+  const match =
+    /^rgba?\(\s*([0-9.]+%?)\s*[,\s]\s*([0-9.]+%?)\s*[,\s]\s*([0-9.]+%?)(?:\s*[,/]\s*([0-9.]+%?))?\s*\)$/i.exec(
+      value
+    );
+  if (!match) return '';
+  const parseChannel = (token: string): number =>
+    token.endsWith('%') ? (parseFloat(token) / 100) * 255 : parseFloat(token);
+  const r = parseChannel(match[1]);
+  const g = parseChannel(match[2]);
+  const b = parseChannel(match[3]);
+  if (!Number.isFinite(r) || !Number.isFinite(g) || !Number.isFinite(b)) {
+    return '';
+  }
+  return `#${toHexByte(r)}${toHexByte(g)}${toHexByte(b)}`.toUpperCase();
+};
+
+const normalizeColorToHex = (raw?: string | null): string => {
+  const value = (raw ?? '').trim();
+  if (!value) return '';
+
+  const hex6 = /^#([0-9a-f]{6})$/i.exec(value);
+  if (hex6) {
+    return `#${hex6[1].toUpperCase()}`;
+  }
+
+  const hex3 = /^#([0-9a-f])([0-9a-f])([0-9a-f])$/i.exec(value);
+  if (hex3) {
+    return `#${hex3[1]}${hex3[1]}${hex3[2]}${hex3[2]}${hex3[3]}${hex3[3]}`.toUpperCase();
+  }
+
+  const hex8 = /^#([0-9a-f]{6})[0-9a-f]{2}$/i.exec(value);
+  if (hex8) {
+    return `#${hex8[1].toUpperCase()}`;
+  }
+
+  const rgbHex = parseRgbToHex(value);
+  if (rgbHex) {
+    return rgbHex;
+  }
+
+  if (colorParserCtx === undefined) {
+    colorParserCtx = document.createElement('canvas').getContext('2d');
+  }
+  if (!colorParserCtx) return '';
+
+  colorParserCtx.fillStyle = '#010203';
+  colorParserCtx.fillStyle = value;
+  let parsed = colorParserCtx.fillStyle;
+  if (parsed === '#010203') {
+    colorParserCtx.fillStyle = '#040506';
+    colorParserCtx.fillStyle = value;
+    if (colorParserCtx.fillStyle === '#040506') {
+      return '';
+    }
+    parsed = colorParserCtx.fillStyle;
+  }
+
+  if (parsed.startsWith('#') && parsed.length === 7) {
+    return parsed.toUpperCase();
+  }
+  return parseRgbToHex(parsed);
+};
+
+const isImageOnlyHtml = (html: string): boolean => {
+  const trimmed = html.trim();
+  if (!trimmed) return true;
+
+  const doc = new DOMParser().parseFromString(trimmed, 'text/html');
+  const body = doc.body;
+  if (!body) return true;
+
+  body.querySelectorAll('style, script, meta, link, title').forEach((el) => el.remove());
+
+  const visibleText = (body.textContent ?? '').replace(/\u00a0/g, ' ').trim();
+  if (visibleText.length > 0) {
+    return false;
+  }
+
+  const imgs = body.querySelectorAll('img');
+  if (imgs.length === 0) {
+    return false;
+  }
+
+  if (body.querySelector('table, ul, ol, pre, blockquote, hr, video, audio, iframe')) {
+    return false;
+  }
+
+  return true;
+};
+
+const inferImageMimeType = (file: File): string => {
+  if (file.type && file.type.startsWith('image/')) {
+    return file.type;
+  }
+  const lowerName = file.name.toLowerCase();
+  if (lowerName.endsWith('.jpg') || lowerName.endsWith('.jpeg')) return 'image/jpeg';
+  if (lowerName.endsWith('.webp')) return 'image/webp';
+  if (lowerName.endsWith('.gif')) return 'image/gif';
+  if (lowerName.endsWith('.svg')) return 'image/svg+xml';
+  if (lowerName.endsWith('.bmp')) return 'image/bmp';
+  return 'image/png';
+};
+
+const isImageFile = (file: File): boolean =>
+  file.type.startsWith('image/') ||
+  (!file.type && /\.(png|jpe?g|webp|gif|svg|bmp)$/i.test(file.name));
 
 const ResizableImage = Image.extend({
   addAttributes() {
@@ -238,13 +388,29 @@ const ResizableImage = Image.extend({
   },
 });
 
+let activeNoteId: string | null = null;
+let hasLoaded = false;
+let isDirty = false;
+let suppressUpdate = false;
+let debounceHandle: number | undefined;
+let selectionDebounceHandle: number | undefined;
+
+const editorRoot = document.querySelector('#editor-root') as HTMLElement;
+
+const serializeMarkdown = (ed: Editor): string => {
+  const storage = ed.storage as Record<string, { getMarkdown?: () => string }>;
+  return storage.markdown?.getMarkdown?.() ?? ed.getText();
+};
+
 const sendImageFileToHost = (file: File) => {
+  const targetNoteId = activeNoteId;
   const reader = new FileReader();
   reader.onload = () => {
     if (typeof reader.result === 'string') {
       postToHost({
         type: 'saveImageDataUrl',
-        mimeType: file.type || 'image/png',
+        noteId: targetNoteId,
+        mimeType: inferImageMimeType(file),
         dataUrl: reader.result,
       });
     }
@@ -252,35 +418,39 @@ const sendImageFileToHost = (file: File) => {
   reader.readAsDataURL(file);
 };
 
-let suppressUpdate = false;
-let debounceHandle: number | undefined;
-let selectionDebounceHandle: number | undefined;
+const postSelectionState = (ed: Editor) => {
+  const textStyleAttrs = ed.getAttributes('textStyle') as { color?: string };
+  postToHost({
+    type: 'selectionState',
+    bold: ed.isActive('bold'),
+    italic: ed.isActive('italic'),
+    underline: ed.isActive('underline'),
+    strike: ed.isActive('strike'),
+    highlight: ed.isActive('highlight'),
+    bulletList: ed.isActive('bulletList'),
+    orderedList: ed.isActive('orderedList'),
+    taskList: ed.isActive('taskList'),
+    heading1: ed.isActive('heading', { level: 1 }),
+    heading2: ed.isActive('heading', { level: 2 }),
+    heading3: ed.isActive('heading', { level: 3 }),
+    blockquote: ed.isActive('blockquote'),
+    link: ed.isActive('link'),
+    codeBlock: ed.isActive('codeBlock'),
+    textColor: normalizeColorToHex(textStyleAttrs.color),
+  });
+};
 
-const editorRoot = document.querySelector('#editor-root') as HTMLElement;
-
-const emitSelectionState = (ed: Editor) => {
+const emitSelectionState = (ed: Editor, immediate = false) => {
   window.clearTimeout(selectionDebounceHandle);
+  selectionDebounceHandle = undefined;
+  if (immediate) {
+    postSelectionState(ed);
+    return;
+  }
   selectionDebounceHandle = window.setTimeout(() => {
-    const textStyleAttrs = ed.getAttributes('textStyle') as { color?: string };
-    postToHost({
-      type: 'selectionState',
-      bold: ed.isActive('bold'),
-      italic: ed.isActive('italic'),
-      underline: ed.isActive('underline'),
-      strike: ed.isActive('strike'),
-      highlight: ed.isActive('highlight'),
-      bulletList: ed.isActive('bulletList'),
-      orderedList: ed.isActive('orderedList'),
-      taskList: ed.isActive('taskList'),
-      heading1: ed.isActive('heading', { level: 1 }),
-      heading2: ed.isActive('heading', { level: 2 }),
-      heading3: ed.isActive('heading', { level: 3 }),
-      blockquote: ed.isActive('blockquote'),
-      link: ed.isActive('link'),
-      codeBlock: ed.isActive('codeBlock'),
-      textColor: textStyleAttrs.color ?? '',
-    });
-  }, 50);
+    selectionDebounceHandle = undefined;
+    postSelectionState(ed);
+  }, 30);
 };
 
 const editor = new Editor({
@@ -302,7 +472,10 @@ const editor = new Editor({
     TaskList,
     TaskItem.configure({ nested: true }),
     Placeholder.configure({
-      placeholder: 'Escribe una nota… soporta Markdown, listas, enlaces e imágenes',
+      placeholder:
+        document.documentElement.dataset.compact === 'true'
+          ? 'Escribe algo para recordar…'
+          : 'Escribe una nota… soporta Markdown, listas, enlaces e imágenes',
     }),
     Markdown.configure({
       html: true,
@@ -311,20 +484,113 @@ const editor = new Editor({
       transformCopiedText: true,
     }),
   ],
+  editorProps: {
+    handlePaste(_view, event) {
+      const dt = event.clipboardData;
+      if (!dt) return false;
+
+      const imageFiles: File[] = [];
+      for (const item of Array.from(dt.items ?? [])) {
+        if (item.kind === 'file' && item.type.startsWith('image/')) {
+          const file = item.getAsFile();
+          if (file) {
+            imageFiles.push(file);
+          }
+        }
+      }
+
+      if (imageFiles.length === 0) {
+        return false;
+      }
+
+      const plainText = dt.getData('text/plain').trim();
+      const html = dt.getData('text/html').trim();
+
+      // Only intercept clipboard images when there is no meaningful text/HTML
+      // (HTML that only wraps <img> elements is treated as image-only).
+      const hasMeaningfulPlainText = plainText.length > 0;
+      const hasMeaningfulHtml = html.length > 0 && !isImageOnlyHtml(html);
+
+      if (hasMeaningfulPlainText || hasMeaningfulHtml) {
+        return false;
+      }
+
+      event.preventDefault();
+      for (const file of imageFiles) {
+        sendImageFileToHost(file);
+      }
+      return true;
+    },
+  },
   content: '',
-  onUpdate: ({ editor: ed }) => {
+  onUpdate: () => {
     if (suppressUpdate) return;
+    isDirty = true;
     window.clearTimeout(debounceHandle);
     debounceHandle = window.setTimeout(() => {
-      const storage = ed.storage as Record<string, { getMarkdown?: () => string }>;
-      const md = storage.markdown?.getMarkdown?.() ?? ed.getText();
-      postToHost({ type: 'contentChanged', markdown: md });
-    }, 180);
-    emitSelectionState(ed);
+      flushContent();
+    }, 80);
   },
-  onSelectionUpdate: ({ editor: ed }) => {
-    emitSelectionState(ed);
+  onTransaction: ({ editor: ed, transaction }) => {
+    if (suppressUpdate) return;
+    if (transaction.docChanged || transaction.selectionSet || transaction.storedMarksSet) {
+      emitSelectionState(ed, Boolean(transaction.storedMarksSet || !transaction.docChanged));
+    }
   },
+});
+
+const flushContent = (force = false): string => {
+  window.clearTimeout(debounceHandle);
+  debounceHandle = undefined;
+
+  if (!isDirty || (!activeNoteId && !hasLoaded)) {
+    return force ? serializeMarkdown(editor) : '';
+  }
+
+  isDirty = false;
+  const md = serializeMarkdown(editor);
+  postToHost({
+    type: 'contentChanged',
+    noteId: activeNoteId,
+    markdown: md,
+  });
+  return md;
+};
+
+window.flushEditor = () => flushContent(true);
+
+window.getLinkContext = () => {
+  const attrs = editor.getAttributes('link') as { href?: string };
+  const { from, to } = editor.state.selection;
+  const text = from !== to ? editor.state.doc.textBetween(from, to, ' ') : '';
+  return { href: attrs.href ?? '', text };
+};
+
+window.addEventListener('blur', () => {
+  flushContent();
+});
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    flushContent();
+  }
+});
+
+window.addEventListener('pagehide', () => {
+  flushContent();
+});
+
+// Ctrl+Click / Cmd+Click opens links externally via the native host
+editorRoot.addEventListener('click', (event: MouseEvent) => {
+  if (!(event.ctrlKey || event.metaKey)) return;
+  const target = event.target as HTMLElement | null;
+  const anchor = target?.closest('a[href]') as HTMLAnchorElement | null;
+  if (!anchor) return;
+  const rawHref = (anchor.getAttribute('href') ?? '').trim();
+  if (!rawHref || !isSafeUrl(rawHref) || !isSafeUrl(anchor.href)) return;
+  event.preventDefault();
+  event.stopPropagation();
+  postToHost({ type: 'openExternalUrl', url: anchor.href });
 });
 
 // Quick font-size scaling shortcuts (Ctrl + '+'/'=', Ctrl + '-', Ctrl + '0')
@@ -347,50 +613,49 @@ document.addEventListener(
   { capture: true }
 );
 
-// Intercept pasted images and delegate storage to the native C# host
-document.addEventListener('paste', (event: ClipboardEvent) => {
-  const items = event.clipboardData?.items;
-  if (!items) return;
-
-  for (const item of items) {
-    if (item.type.startsWith('image/')) {
-      event.preventDefault();
-      const file = item.getAsFile();
-      if (file) {
-        sendImageFileToHost(file);
-      }
-      return;
-    }
-  }
-});
-
-// Intercept dragged-and-dropped image files
+// Intercept dragged-and-dropped files: block ALL file drops from navigating WebView2,
+// and highlight/insert only when image files are dragged.
 let dragDepth = 0;
+
+const hasFiles = (dt: DataTransfer | null): boolean =>
+  Boolean(dt && Array.from(dt.types ?? []).includes('Files'));
 
 const hasImageFiles = (dt: DataTransfer | null): boolean => {
   if (!dt) return false;
+  if (dt.files && dt.files.length > 0) {
+    return Array.from(dt.files).some((f) => isImageFile(f));
+  }
   if (dt.items && dt.items.length > 0) {
+    let sawFileItem = false;
     for (const item of dt.items) {
-      if (item.kind === 'file' && (item.type.startsWith('image/') || item.type === '')) {
-        return true;
+      if (item.kind === 'file') {
+        sawFileItem = true;
+        if (item.type.startsWith('image/')) {
+          return true;
+        }
       }
     }
+    if (sawFileItem) {
+      return false;
+    }
   }
-  return Array.from(dt.types ?? []).includes('Files');
+  return false;
 };
 
 document.addEventListener('dragenter', (event: DragEvent) => {
-  if (!hasImageFiles(event.dataTransfer)) return;
+  if (!hasFiles(event.dataTransfer)) return;
   event.preventDefault();
-  dragDepth++;
-  editorRoot.classList.add('is-drag-over');
+  if (hasImageFiles(event.dataTransfer)) {
+    dragDepth++;
+    editorRoot.classList.add('is-drag-over');
+  }
 });
 
 document.addEventListener('dragover', (event: DragEvent) => {
-  if (!hasImageFiles(event.dataTransfer)) return;
+  if (!hasFiles(event.dataTransfer)) return;
   event.preventDefault();
   if (event.dataTransfer) {
-    event.dataTransfer.dropEffect = 'copy';
+    event.dataTransfer.dropEffect = hasImageFiles(event.dataTransfer) ? 'copy' : 'none';
   }
 });
 
@@ -401,22 +666,27 @@ document.addEventListener('dragleave', () => {
   }
 });
 
-document.addEventListener('drop', (event: DragEvent) => {
-  dragDepth = 0;
-  editorRoot.classList.remove('is-drag-over');
+document.addEventListener(
+  'drop',
+  (event: DragEvent) => {
+    dragDepth = 0;
+    editorRoot.classList.remove('is-drag-over');
 
-  const files = event.dataTransfer?.files;
-  if (!files || files.length === 0) return;
+    if (!hasFiles(event.dataTransfer)) return;
 
-  const imageFiles = Array.from(files).filter((f) => f.type.startsWith('image/'));
-  if (imageFiles.length === 0) return;
+    event.preventDefault();
+    event.stopPropagation();
 
-  event.preventDefault();
-  event.stopPropagation();
-  for (const imgFile of imageFiles) {
-    sendImageFileToHost(imgFile);
-  }
-});
+    const files = event.dataTransfer?.files;
+    if (!files || files.length === 0) return;
+
+    const imageFiles = Array.from(files).filter((f) => isImageFile(f));
+    for (const imgFile of imageFiles) {
+      sendImageFileToHost(imgFile);
+    }
+  },
+  { capture: true }
+);
 
 // Receive commands from the WPF host
 window.chrome?.webview?.addEventListener('message', (event) => {
@@ -424,12 +694,55 @@ window.chrome?.webview?.addEventListener('message', (event) => {
   if (!msg || typeof msg !== 'object') return;
 
   switch (msg.type) {
-    case 'load':
+    case 'load': {
+      // Flush pending dirty edits for the previous note before switching notes
+      if (msg.noteId && activeNoteId && msg.noteId !== activeNoteId) {
+        flushContent();
+      } else {
+        window.clearTimeout(debounceHandle);
+        debounceHandle = undefined;
+        isDirty = false;
+      }
+
+      activeNoteId = msg.noteId ?? activeNoteId;
+      hasLoaded = true;
+
+      if (msg.theme) {
+        document.documentElement.dataset.theme = msg.theme;
+      }
+
+      const nextMarkdown = msg.markdown ?? '';
       suppressUpdate = true;
-      editor.commands.setContent(msg.markdown ?? '');
-      suppressUpdate = false;
-      if (msg.theme) document.documentElement.dataset.theme = msg.theme;
-      emitSelectionState(editor);
+      try {
+        if (nextMarkdown === '') {
+          editor.commands.clearContent(false);
+        } else {
+          editor.commands.setContent(nextMarkdown, false);
+        }
+
+        // Replace EditorState with a fresh instance so ProseMirror's undo/redo history
+        // never leaks across notes or wipes a newly loaded note on Ctrl+Z.
+        const freshState = EditorState.create({
+          doc: editor.state.doc,
+          schema: editor.state.schema,
+          plugins: editor.state.plugins,
+        });
+        editor.view.updateState(freshState);
+      } finally {
+        suppressUpdate = false;
+      }
+
+      isDirty = false;
+
+      if (msg.focus) {
+        editor.commands.focus('end');
+      }
+      emitSelectionState(editor, true);
+      break;
+    }
+
+    case 'focus':
+      editor.commands.focus('end');
       break;
 
     case 'setTheme':
@@ -438,7 +751,10 @@ window.chrome?.webview?.addEventListener('message', (event) => {
 
     case 'setTypography':
       if (msg.fontFamily) {
-        document.documentElement.style.setProperty('--font-family', msg.fontFamily);
+        document.documentElement.style.setProperty(
+          '--font-family',
+          formatFontFamilyStack(msg.fontFamily)
+        );
       }
       if (msg.fontSize) {
         document.documentElement.style.setProperty('--font-size', `${msg.fontSize}px`);
@@ -454,17 +770,53 @@ window.chrome?.webview?.addEventListener('message', (event) => {
     case 'insertLink': {
       const url = (msg.url ?? '').trim();
       if (!url) {
-        editor.chain().focus().unsetLink().run();
+        if (editor.state.selection.empty && editor.isActive('link')) {
+          editor.chain().focus().extendMarkRange('link').unsetLink().run();
+        } else {
+          editor.chain().focus().unsetLink().run();
+        }
+        emitSelectionState(editor, true);
         break;
       }
       if (!isSafeUrl(url)) {
         break;
       }
 
-      if (!editor.state.selection.empty) {
-        editor.chain().focus().setLink({ href: url }).run();
+      const providedText = (msg.text ?? '').trim();
+      const { from, to, empty } = editor.state.selection;
+      const selectedText = empty ? '' : editor.state.doc.textBetween(from, to, ' ');
+
+      if (!empty) {
+        if (providedText && providedText !== selectedText) {
+          editor
+            .chain()
+            .focus()
+            .insertContent({
+              type: 'text',
+              text: providedText,
+              marks: [{ type: 'link', attrs: { href: url } }],
+            })
+            .run();
+        } else {
+          editor.chain().focus().setLink({ href: url }).run();
+        }
+      } else if (editor.isActive('link')) {
+        if (providedText) {
+          editor
+            .chain()
+            .focus()
+            .extendMarkRange('link')
+            .insertContent({
+              type: 'text',
+              text: providedText,
+              marks: [{ type: 'link', attrs: { href: url } }],
+            })
+            .run();
+        } else {
+          editor.chain().focus().extendMarkRange('link').setLink({ href: url }).run();
+        }
       } else {
-        const label = (msg.text ?? '').trim() || url;
+        const label = providedText || url;
         editor
           .chain()
           .focus()
@@ -475,7 +827,7 @@ window.chrome?.webview?.addEventListener('message', (event) => {
           })
           .run();
       }
-      emitSelectionState(editor);
+      emitSelectionState(editor, true);
       break;
     }
 
@@ -518,6 +870,7 @@ window.chrome?.webview?.addEventListener('message', (event) => {
       } else {
         editor.chain().focus().unsetColor().run();
       }
+      emitSelectionState(editor, true);
       break;
 
     case 'setHighlightColor':
@@ -526,6 +879,7 @@ window.chrome?.webview?.addEventListener('message', (event) => {
       } else {
         editor.chain().focus().unsetHighlight().run();
       }
+      emitSelectionState(editor, true);
       break;
 
     case 'format':
@@ -545,6 +899,7 @@ window.chrome?.webview?.addEventListener('message', (event) => {
         case 'blockquote': editor.chain().focus().toggleBlockquote().run(); break;
         case 'clearFormat': editor.chain().focus().unsetAllMarks().clearNodes().run(); break;
       }
+      emitSelectionState(editor, true);
       break;
   }
 });

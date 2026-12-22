@@ -3,11 +3,20 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>
+    <AssemblyName>WinStickies</AssemblyName>
+    <RootNamespace>WinStickies.App</RootNamespace>
+    <Product>WinStickies</Product>
+    <AssemblyTitle>WinStickies</AssemblyTitle>
+    <Version>1.0.0</Version>
+    <Authors>WinStickies</Authors>
+    <Description>Notas adhesivas nativas para Windows 11</Description>
     <UseWPF>true</UseWPF>
     <UseWindowsForms>true</UseWindowsForms>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- WPF ignores WinForms ApplicationHighDpiMode; app.manifest is required for true PerMonitorV2 awareness. -->
+    <NoWarn>$(NoWarn);WFO0003</NoWarn>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
   </PropertyGroup>
 
@@ -18,6 +27,7 @@
 
   <ItemGroup>
     <Resource Include="Assets\app.ico" />
+    <Resource Include="Assets\app-icon.png" />
     <Content Include="Assets\editor\**\*.*" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

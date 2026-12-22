@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Insertar enlace"
         Icon="pack://application:,,,/Assets/app.ico"
-        Width="344"
+        Width="360"
         SizeToContent="Height"
         WindowStyle="None"
         AllowsTransparency="False"
@@ -11,6 +11,10 @@
         ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner"
         FontFamily="Segoe UI Variable Text, Segoe UI"
+        SnapsToDevicePixels="True"
+        UseLayoutRounding="True"
+        TextOptions.TextFormattingMode="Display"
+        TextOptions.TextRenderingMode="ClearType"
         Background="#F7F7F8"
         Loaded="Window_Loaded">
 
@@ -20,17 +24,15 @@
         <SolidColorBrush x:Key="DlgHeaderBorderBrush" Color="#E5E7EB" />
         <SolidColorBrush x:Key="DlgInputBgBrush" Color="#FFFFFF" />
         <SolidColorBrush x:Key="DlgInputBorderBrush" Color="#CFD4DC" />
+        <SolidColorBrush x:Key="DlgInputHoverBorderBrush" Color="#B6BDC8" />
         <SolidColorBrush x:Key="DlgInputFocusBorderBrush" Color="#0067C0" />
         <SolidColorBrush x:Key="DlgTextBrush" Color="#1B1B1B" />
         <SolidColorBrush x:Key="DlgMutedBrush" Color="#5F6368" />
         <SolidColorBrush x:Key="DlgAccentBrush" Color="#0067C0" />
-        <SolidColorBrush x:Key="DlgAccentHoverBrush" Color="#1975C5" />
-        <SolidColorBrush x:Key="DlgAccentPressedBrush" Color="#00529B" />
-        <SolidColorBrush x:Key="DlgSecondaryBgBrush" Color="#FFFFFF" />
-        <SolidColorBrush x:Key="DlgSecondaryHoverBrush" Color="#F0F1F4" />
-        <SolidColorBrush x:Key="DlgSecondaryPressedBrush" Color="#E4E6EB" />
         <SolidColorBrush x:Key="DlgCloseHoverBrush" Color="#14000000" />
         <SolidColorBrush x:Key="DlgErrorBrush" Color="#C42B1C" />
+        <SolidColorBrush x:Key="DlgRemoveHoverBrush" Color="#14C42B1C" />
+        <SolidColorBrush x:Key="DlgRemovePressedBrush" Color="#24C42B1C" />
 
         <Style x:Key="DlgTextBoxStyle" TargetType="TextBox">
             <Setter Property="Height" Value="32" />
@@ -39,7 +41,8 @@
             <Setter Property="FontSize" Value="12.5" />
             <Setter Property="Background" Value="{DynamicResource DlgInputBgBrush}" />
             <Setter Property="Foreground" Value="{DynamicResource DlgTextBrush}" />
-            <Setter Property="CaretBrush" Value="{DynamicResource DlgTextBrush}" />
+            <Setter Property="CaretBrush" Value="{DynamicResource DlgAccentBrush}" />
+            <Setter Property="SelectionBrush" Value="{DynamicResource DlgAccentBrush}" />
             <Setter Property="BorderBrush" Value="{DynamicResource DlgInputBorderBrush}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="FocusVisualStyle" Value="{x:Null}" />
@@ -50,84 +53,30 @@
                                 Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="6">
-                            <ScrollViewer x:Name="PART_ContentHost"
-                                          Margin="{TemplateBinding Padding}"
-                                          VerticalAlignment="Center"
-                                          Focusable="False" />
+                                CornerRadius="4">
+                            <Grid>
+                                <ScrollViewer x:Name="PART_ContentHost"
+                                              VerticalAlignment="Center"
+                                              Focusable="False" />
+                                <Border x:Name="FocusLine"
+                                        Height="2"
+                                        VerticalAlignment="Bottom"
+                                        CornerRadius="0,0,3,3"
+                                        Background="Transparent"
+                                        IsHitTestVisible="False" />
+                            </Grid>
                         </Border>
                         <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource DlgInputHoverBorderBrush}" />
+                            </Trigger>
                             <Trigger Property="IsKeyboardFocused" Value="True">
                                 <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource DlgInputFocusBorderBrush}" />
-                                <Setter TargetName="Bd" Property="BorderThickness" Value="1.5" />
+                                <Setter TargetName="FocusLine" Property="Background" Value="{DynamicResource DlgInputFocusBorderBrush}" />
                             </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
-        <Style x:Key="DlgPrimaryButtonStyle" TargetType="Button">
-            <Setter Property="Height" Value="30" />
-            <Setter Property="MinWidth" Value="86" />
-            <Setter Property="Padding" Value="14,0" />
-            <Setter Property="Background" Value="{DynamicResource DlgAccentBrush}" />
-            <Setter Property="Foreground" Value="#FFFFFF" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="FontSize" Value="12.5" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bd"
-                                Background="{TemplateBinding Background}"
-                                CornerRadius="6"
-                                Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource DlgAccentHoverBrush}" />
-                            </Trigger>
-                            <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource DlgAccentPressedBrush}" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
-        <Style x:Key="DlgSecondaryButtonStyle" TargetType="Button">
-            <Setter Property="Height" Value="30" />
-            <Setter Property="MinWidth" Value="82" />
-            <Setter Property="Padding" Value="14,0" />
-            <Setter Property="Background" Value="{DynamicResource DlgSecondaryBgBrush}" />
-            <Setter Property="Foreground" Value="{DynamicResource DlgTextBrush}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource DlgInputBorderBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="FontSize" Value="12.5" />
-            <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bd"
-                                Background="{TemplateBinding Background}"
-                                BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="6"
-                                Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource DlgSecondaryHoverBrush}" />
-                            </Trigger>
-                            <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource DlgSecondaryPressedBrush}" />
+                            <Trigger Property="Tag" Value="Invalid">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource DlgErrorBrush}" />
+                                <Setter TargetName="FocusLine" Property="Background" Value="{DynamicResource DlgErrorBrush}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -148,7 +97,7 @@
                     <ControlTemplate TargetType="Button">
                         <Border x:Name="Bd"
                                 Background="{TemplateBinding Background}"
-                                CornerRadius="5">
+                                CornerRadius="4">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
@@ -161,12 +110,47 @@
                 </Setter.Value>
             </Setter>
         </Style>
+
+        <Style x:Key="DlgRemoveLinkButtonStyle" TargetType="Button">
+            <Setter Property="Height" Value="32" />
+            <Setter Property="Padding" Value="10,0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource DlgErrorBrush}" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="FontFamily" Value="Segoe UI Variable Text, Segoe UI" />
+            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="4"
+                                Padding="{TemplateBinding Padding}"
+                                SnapsToDevicePixels="True">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource DlgRemoveHoverBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource DlgRemovePressedBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </Window.Resources>
 
     <Border Background="{DynamicResource DlgSurfaceBrush}"
             BorderBrush="{DynamicResource DlgBorderBrush}"
             BorderThickness="1"
-            CornerRadius="8">
+            CornerRadius="8"
+            RenderOptions.ClearTypeHint="Enabled">
         <StackPanel>
             <!-- Draggable header -->
             <Border BorderBrush="{DynamicResource DlgHeaderBorderBrush}"
@@ -191,7 +175,8 @@
                               Stretch="Uniform"
                               Margin="0,0,8,0"
                               VerticalAlignment="Center" />
-                        <TextBlock Text="Insertar enlace"
+                        <TextBlock x:Name="DialogTitleText"
+                                   Text="Insertar enlace"
                                    FontSize="13.5"
                                    FontWeight="SemiBold"
                                    Foreground="{DynamicResource DlgTextBrush}"
@@ -241,18 +226,33 @@
                            Margin="0,8,0,0"
                            TextWrapping="Wrap" />
 
-                <StackPanel Orientation="Horizontal"
-                            HorizontalAlignment="Right"
-                            Margin="0,14,0,0">
-                    <Button Content="Cancelar"
-                            Style="{StaticResource DlgSecondaryButtonStyle}"
-                            IsCancel="True"
-                            Margin="0,0,8,0" />
-                    <Button Content="Aceptar"
-                            Style="{StaticResource DlgPrimaryButtonStyle}"
-                            IsDefault="True"
-                            Click="AcceptButton_Click" />
-                </StackPanel>
+                <Grid Margin="0,14,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <Button x:Name="RemoveLinkButton"
+                            Grid.Column="0"
+                            Content="Quitar enlace"
+                            Style="{StaticResource DlgRemoveLinkButtonStyle}"
+                            HorizontalAlignment="Left"
+                            Visibility="Collapsed"
+                            Click="RemoveLinkButton_Click" />
+
+                    <StackPanel Grid.Column="1"
+                                Orientation="Horizontal"
+                                HorizontalAlignment="Right">
+                        <Button Content="Cancelar"
+                                Style="{StaticResource FluentSecondaryButtonStyle}"
+                                IsCancel="True"
+                                Margin="0,0,8,0" />
+                        <Button Content="Aceptar"
+                                Style="{StaticResource FluentPrimaryButtonStyle}"
+                                IsDefault="True"
+                                Click="AcceptButton_Click" />
+                    </StackPanel>
+                </Grid>
             </StackPanel>
         </StackPanel>
     </Border>

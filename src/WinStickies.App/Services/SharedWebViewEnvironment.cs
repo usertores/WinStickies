@@ -1,4 +1,6 @@
+using System.Diagnostics;
 using System.IO;
+using System.Runtime.CompilerServices;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.Wpf;
 
@@ -19,10 +21,13 @@ public sealed class SharedWebViewEnvironment
     public const string EditorHostName = "appassets.local";
     public const string AttachmentsHostName = "attachments.local";
 
+    private static readonly object HookSentinel = new();
+
     private readonly string _userDataFolder;
     private readonly string _editorAssetsPath;
     private readonly string _attachmentsPath;
     private readonly SemaphoreSlim _initLock = new(1, 1);
+    private readonly ConditionalWeakTable<CoreWebView2, object> _hookedWebViews = new();
     private CoreWebView2Environment? _environment;
 
     public SharedWebViewEnvironment(string attachmentsPath)
@@ -58,13 +63,17 @@ public sealed class SharedWebViewEnvironment
         }
     }
 
-    public async Task InitializeWebViewAsync(WebView2 webView)
+    public async Task InitializeWebViewAsync(WebView2 webView, string initialTheme = "yellow", bool compact = false)
     {
+        var palette = NoteThemePalette.Get(initialTheme);
+        webView.DefaultBackgroundColor = palette.BodyDrawingColor;
+
         var env = await GetOrCreateAsync();
         await webView.EnsureCoreWebView2Async(env);
 
         var core = webView.CoreWebView2;
         core.Settings.AreDefaultContextMenusEnabled = true;
+        core.Settings.AreBrowserAcceleratorKeysEnabled = false;
 #if DEBUG
         core.Settings.AreDevToolsEnabled = true;
 #else
@@ -72,6 +81,12 @@ public sealed class SharedWebViewEnvironment
 #endif
         core.Settings.IsStatusBarEnabled = false;
         core.Settings.IsZoomControlEnabled = false;
+
+        if (_hookedWebViews.TryAdd(core, HookSentinel))
+        {
+            core.NavigationStarting += OnNavigationStarting;
+            core.NewWindowRequested += OnNewWindowRequested;
+        }
 
         if (Directory.Exists(_editorAssetsPath))
         {
@@ -86,7 +101,83 @@ public sealed class SharedWebViewEnvironment
             _attachmentsPath,
             CoreWebView2HostResourceAccessKind.Allow);
 
-        core.Navigate($"https://{EditorHostName}/index.html");
+        var normalizedTheme = palette.Key;
+        core.Navigate($"https://{EditorHostName}/index.html?theme={Uri.EscapeDataString(normalizedTheme)}&compact={(compact ? "1" : "0")}");
+    }
+
+    private static void OnNavigationStarting(object? sender, CoreWebView2NavigationStartingEventArgs e)
+    {
+        if (IsAllowedEditorNavigation(e.Uri))
+        {
+            return;
+        }
+
+        e.Cancel = true;
+
+        if (e.IsUserInitiated)
+        {
+            TryOpenExternalHttpUrl(e.Uri);
+        }
+    }
+
+    private static void OnNewWindowRequested(object? sender, CoreWebView2NewWindowRequestedEventArgs e)
+    {
+        e.Handled = true;
+        TryOpenExternalHttpUrl(e.Uri);
+    }
+
+    private static bool IsAllowedEditorNavigation(string? rawUri)
+    {
+        if (string.IsNullOrWhiteSpace(rawUri))
+        {
+            return false;
+        }
+
+        if (string.Equals(rawUri, "about:blank", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        return Uri.TryCreate(rawUri, UriKind.Absolute, out var uri) &&
+               uri.Scheme.Equals(Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase) &&
+               uri.Host.Equals(EditorHostName, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static void TryOpenExternalHttpUrl(string? rawUri)
+    {
+        if (string.IsNullOrWhiteSpace(rawUri) || !Uri.TryCreate(rawUri, UriKind.Absolute, out var uri))
+        {
+            return;
+        }
+
+        if (!uri.Scheme.Equals(Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase) &&
+            !uri.Scheme.Equals(Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        if (uri.Host.Equals(EditorHostName, StringComparison.OrdinalIgnoreCase) ||
+            uri.Host.Equals(AttachmentsHostName, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        try
+        {
+            Process.Start(new ProcessStartInfo(uri.AbsoluteUri)
+            {
+                UseShellExecute = true
+            });
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"[SharedWebViewEnvironment] Failed to open external URL '{uri.AbsoluteUri}': {ex.Message}");
+        }
+    }
+
+    public void ApplyWebViewBackground(WebView2 webView, string? themeKey)
+    {
+        webView.DefaultBackgroundColor = NoteThemePalette.Get(themeKey).BodyDrawingColor;
     }
 
     public SavedAttachmentInfo SaveDataUrlImageWithMetadata(string dataUrl, string mimeType)
@@ -100,15 +191,28 @@ public sealed class SharedWebViewEnvironment
         var base64 = dataUrl[(commaIndex + 1)..];
         var bytes = Convert.FromBase64String(base64);
 
-        var normalizedMime = string.IsNullOrWhiteSpace(mimeType)
+        var rawMime = string.IsNullOrWhiteSpace(mimeType)
+            ? ExtractMimeTypeFromDataUrl(dataUrl, commaIndex)
+            : mimeType;
+
+        var semicolonIndex = rawMime.IndexOf(';');
+        if (semicolonIndex >= 0)
+        {
+            rawMime = rawMime[..semicolonIndex];
+        }
+
+        var normalizedMime = string.IsNullOrWhiteSpace(rawMime)
             ? "image/png"
-            : mimeType.Trim().ToLowerInvariant();
+            : rawMime.Trim().ToLowerInvariant();
 
         var ext = normalizedMime switch
         {
-            "image/jpeg" => ".jpg",
+            "image/png" => ".png",
+            "image/jpeg" or "image/jpg" => ".jpg",
             "image/webp" => ".webp",
             "image/gif" => ".gif",
+            "image/svg+xml" => ".svg",
+            "image/bmp" => ".bmp",
             _ => ".png"
         };
 
@@ -118,6 +222,19 @@ public sealed class SharedWebViewEnvironment
 
         var virtualUrl = $"https://{AttachmentsHostName}/{fileName}";
         return new SavedAttachmentInfo(virtualUrl, fileName, normalizedMime, bytes.LongLength);
+    }
+
+    private static string ExtractMimeTypeFromDataUrl(string dataUrl, int commaIndex)
+    {
+        const string prefix = "data:";
+        if (!dataUrl.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) || commaIndex <= prefix.Length)
+        {
+            return "image/png";
+        }
+
+        var header = dataUrl[prefix.Length..commaIndex];
+        var semicolonIndex = header.IndexOf(';');
+        return semicolonIndex >= 0 ? header[..semicolonIndex] : header;
     }
 
     public string SaveDataUrlImage(string dataUrl, string mimeType) =>

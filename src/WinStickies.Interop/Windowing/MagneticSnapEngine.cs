@@ -4,6 +4,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using Windows.Win32;
 using Windows.Win32.Foundation;
+using Windows.Win32.Graphics.Dwm;
 using Windows.Win32.Graphics.Gdi;
 using Windows.Win32.UI.WindowsAndMessaging;
 
@@ -15,7 +16,6 @@ namespace WinStickies.Interop.Windowing;
 /// </summary>
 public sealed class MagneticSnapEngine : IDisposable
 {
-    private const uint SwpNoMove = 0x0002;
     private readonly Window _window;
     private readonly Func<IEnumerable<Window>> _getSiblingWindows;
     private int _snapThresholdDip;
@@ -67,9 +67,22 @@ public sealed class MagneticSnapEngine : IDisposable
     private unsafe void ApplyMagneticSnap(IntPtr lParam)
     {
         var pos = Marshal.PtrToStructure<WINDOWPOS>(lParam);
-        if (((uint)pos.flags & SwpNoMove) != 0 || pos.cx <= 0 || pos.cy <= 0)
+        if ((pos.flags & SET_WINDOW_POS_FLAGS.SWP_NOMOVE) != 0 || pos.cx <= 0 || pos.cy <= 0)
         {
             return;
+        }
+
+        // Skip snapping when the window is being resized so dragging a left/top border
+        // never teleports the window.
+        if ((pos.flags & SET_WINDOW_POS_FLAGS.SWP_NOSIZE) == 0 &&
+            PInvoke.GetWindowRect(new HWND(_hwnd), out var currentRect))
+        {
+            var currentWidth = currentRect.right - currentRect.left;
+            var currentHeight = currentRect.bottom - currentRect.top;
+            if (pos.cx != currentWidth || pos.cy != currentHeight)
+            {
+                return;
+            }
         }
 
         var dpi = VisualTreeHelper.GetDpi(_window);
@@ -115,7 +128,10 @@ public sealed class MagneticSnapEngine : IDisposable
                 continue;
             }
 
-            if (!PInvoke.GetWindowRect(new HWND(siblingHwnd), out var other))
+            var siblingNativeHwnd = new HWND(siblingHwnd);
+            if (IsWindowCloaked(siblingNativeHwnd) ||
+                PInvoke.IsIconic(siblingNativeHwnd) ||
+                !PInvoke.GetWindowRect(siblingNativeHwnd, out var other))
             {
                 continue;
             }
@@ -160,6 +176,17 @@ public sealed class MagneticSnapEngine : IDisposable
         {
             Marshal.StructureToPtr(pos, lParam, fDeleteOld: false);
         }
+    }
+
+    private static unsafe bool IsWindowCloaked(HWND hwnd)
+    {
+        int cloaked = 0;
+        var hr = PInvoke.DwmGetWindowAttribute(
+            hwnd,
+            DWMWINDOWATTRIBUTE.DWMWA_CLOAKED,
+            &cloaked,
+            sizeof(int));
+        return hr.Succeeded && cloaked != 0;
     }
 
     private static void TrySnapDelta(int delta, int thresholdPx, ref int currentBest)

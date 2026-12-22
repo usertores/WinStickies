@@ -14,7 +14,12 @@ public sealed record NoteThemeColors(
     SolidColorBrush MutedForegroundBrush,
     SolidColorBrush BadgeBackgroundBrush,
     SolidColorBrush SwatchBrush,
-    bool IsDark);
+    bool IsDark,
+    System.Drawing.Color BodyDrawingColor,
+    SolidColorBrush SourcePillBrush,
+    SolidColorBrush SourcePillHoverBrush,
+    SolidColorBrush SourceLinkBrush,
+    SolidColorBrush SourceLinkHoverBrush);
 
 public static class NoteThemePalette
 {
@@ -63,12 +68,31 @@ public static class NoteThemePalette
             BrushOf(mutedFg),
             BrushOf(badgeBg),
             BrushOf(swatch),
-            isDark);
+            isDark,
+            DrawingColorOf(body),
+            isDark ? BrushOf("#24FFFFFF") : BrushWithAlpha(header, 0xB3),
+            isDark ? BrushOf("#38FFFFFF") : BrushWithAlpha(badgeBg, 0xE6),
+            isDark ? BrushOf("#C0AAE4") : BrushOf("#5B2E91"),
+            isDark ? BrushOf("#D5C5F0") : BrushOf("#452170"));
 
     private static SolidColorBrush BrushOf(string hex)
     {
         var brush = (SolidColorBrush)new BrushConverter().ConvertFromString(hex)!;
         brush.Freeze();
         return brush;
+    }
+
+    private static SolidColorBrush BrushWithAlpha(string hex, byte alpha)
+    {
+        var color = (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(hex)!;
+        var brush = new SolidColorBrush(System.Windows.Media.Color.FromArgb(alpha, color.R, color.G, color.B));
+        brush.Freeze();
+        return brush;
+    }
+
+    private static System.Drawing.Color DrawingColorOf(string hex)
+    {
+        var color = (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(hex)!;
+        return System.Drawing.Color.FromArgb(255, color.R, color.G, color.B);
     }
 }

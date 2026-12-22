@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Windows;
+using System.Windows.Media;
 using WinStickies.Core.Models;
 using WinStickies.Core.Services;
 
@@ -7,54 +8,63 @@ namespace WinStickies.App.Services;
 
 /// <summary>
 /// Presentation model for a sticky note card inside HubWindow, carrying
-/// resolved theme brushes, cleaned Markdown preview, timestamp, and badges.
+/// resolved theme brushes, cleaned Markdown preview, timestamp, and Source metadata.
 /// </summary>
 public sealed class NoteCardItem
 {
     public StickyNote Note { get; }
     public NoteThemeColors Theme { get; }
-    public string Title => Note.Title;
+    public string Title { get; }
     public string PreviewText { get; }
     public string UpdatedLabel { get; }
-    public string? ContextBadgeText { get; }
-    public Visibility OpenBadgeVisibility => Note.IsOpen ? Visibility.Visible : Visibility.Collapsed;
-    public Visibility PinnedBadgeVisibility => Note.AlwaysOnTop ? Visibility.Visible : Visibility.Collapsed;
-    public Visibility ArchivedBadgeVisibility => Note.IsArchived ? Visibility.Visible : Visibility.Collapsed;
-    public Visibility ContextBadgeVisibility =>
-        string.IsNullOrWhiteSpace(ContextBadgeText) ? Visibility.Collapsed : Visibility.Visible;
-    public Visibility FooterVisibility =>
-        Note.IsOpen || Note.AlwaysOnTop || Note.IsArchived || !string.IsNullOrWhiteSpace(ContextBadgeText)
-            ? Visibility.Visible
-            : Visibility.Collapsed;
+
+    public NoteContextLink? PrimarySource { get; }
+    public ImageSource? SourceIcon { get; }
+    public string SourceDisplayText { get; }
+    public bool HasSource { get; }
+    public bool HasSourceIcon { get; }
+    public bool IsSourceWebUrl { get; }
+
+    public bool IsOpenInWindow { get; }
+    public bool IsPinned => Note.AlwaysOnTop;
+    public bool IsArchived => Note.IsArchived;
     public double CardOpacity => Note.IsArchived ? 0.72 : 1.0;
     public string ArchiveActionHeader => Note.IsArchived ? "Restaurar nota" : "Archivar nota";
 
-    public NoteCardItem(StickyNote note, string? matchedLinkLabel = null)
+    public Visibility SourceVisibility => HasSource ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility SourceIconVisibility => HasSource && HasSourceIcon ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility OpenBadgeVisibility => IsOpenInWindow ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility ArchivedBadgeVisibility => IsArchived ? Visibility.Visible : Visibility.Collapsed;
+    public string? SourceTooltip =>
+        !HasSource || PrimarySource is null
+            ? null
+            : IsSourceWebUrl
+                ? $"{SourceDisplayText}\n{PrimarySource.MatchValue}"
+                : SourceDisplayText;
+
+    public NoteCardItem(StickyNote note, NoteContextLink? matchedSource = null, bool isOpenInWindow = false)
     {
         Note = note;
         Theme = NoteThemePalette.Get(note.ColorTheme);
-        PreviewText = MarkdownPreviewHelper.ExtractPreview(note.ContentMarkdown, note.Title, maxLength: 115);
+        var cleanedTitle = MarkdownPreviewHelper.StripMarkdownLine(note.Title);
+        Title = string.IsNullOrWhiteSpace(cleanedTitle) ? MarkdownPreviewHelper.DefaultTitle : cleanedTitle;
+        PreviewText = MarkdownPreviewHelper.ExtractPreview(note.ContentMarkdown, Title, maxLength: 140);
         UpdatedLabel = FormatTimestamp(note.UpdatedAtUtc.ToLocalTime());
+        IsOpenInWindow = isOpenInWindow;
 
-        if (!string.IsNullOrWhiteSpace(matchedLinkLabel))
-        {
-            ContextBadgeText = matchedLinkLabel;
-        }
-        else if (note.ContextLinks.Count > 0)
-        {
-            var first = note.ContextLinks[0];
-            var label = string.IsNullOrWhiteSpace(first.DisplayLabel) ? first.MatchValue : first.DisplayLabel;
-            ContextBadgeText = note.ContextLinks.Count > 1
-                ? $"{label} +{note.ContextLinks.Count - 1}"
-                : label;
-        }
+        PrimarySource = matchedSource ?? note.ContextLinks.FirstOrDefault();
+        SourceDisplayText = SourceIconHelper.GetSourceDisplayText(PrimarySource);
+        HasSource = PrimarySource is not null && !string.IsNullOrWhiteSpace(SourceDisplayText);
+        SourceIcon = HasSource ? SourceIconHelper.DecodeIcon(PrimarySource!.IconBase64) : null;
+        HasSourceIcon = SourceIcon is not null;
+        IsSourceWebUrl = HasSource && SourceIconHelper.IsWebUrl(PrimarySource);
     }
 
     private static string FormatTimestamp(DateTime localTime)
     {
         var now = DateTime.Now;
         var diff = now - localTime;
-        if (diff.TotalMinutes < 1)
+        if (diff.TotalMinutes < 1 && diff.TotalSeconds >= -60)
         {
             return "Ahora";
         }
@@ -66,6 +76,6 @@ public sealed class NoteCardItem
         {
             return "Ayer";
         }
-        return localTime.ToString("d MMM", CultureInfo.CurrentCulture);
+        return localTime.ToString("d", CultureInfo.CurrentCulture);
     }
 }

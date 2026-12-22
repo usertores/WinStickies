@@ -18,6 +18,25 @@ public sealed class PrivacyFilter
         "dashlane"
     ];
 
+    private static readonly HashSet<string> KnownBrowserProcesses = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "chrome",
+        "msedge",
+        "brave",
+        "firefox",
+        "opera",
+        "vivaldi",
+        "arc",
+        "chromium",
+        "waterfox",
+        "librewolf",
+        "zen",
+        "floorp",
+        "tor",
+        "iexplore",
+        "duckduckgo"
+    };
+
     private static readonly string[] PrivateBrowsingMarkers =
     [
         "InPrivate",
@@ -109,7 +128,9 @@ public sealed class PrivacyFilter
             }
         }
 
-        if (rules.IgnorePrivateBrowsingWindows && !string.IsNullOrWhiteSpace(context.WindowTitle))
+        if (rules.IgnorePrivateBrowsingWindows &&
+            !string.IsNullOrWhiteSpace(context.WindowTitle) &&
+            IsKnownBrowserProcess(context))
         {
             foreach (var marker in PrivateBrowsingMarkers)
             {
@@ -117,6 +138,26 @@ public sealed class PrivacyFilter
                 {
                     return true;
                 }
+            }
+        }
+
+        return false;
+    }
+
+    private static bool IsKnownBrowserProcess(ActiveContext context)
+    {
+        var processName = NormalizeAppName(context.ProcessName);
+        if (!string.IsNullOrEmpty(processName) && KnownBrowserProcesses.Contains(processName))
+        {
+            return true;
+        }
+
+        if (!string.IsNullOrWhiteSpace(context.ExecutablePath))
+        {
+            var exeName = NormalizeAppName(context.ExecutablePath);
+            if (!string.IsNullOrEmpty(exeName) && KnownBrowserProcesses.Contains(exeName))
+            {
+                return true;
             }
         }
 

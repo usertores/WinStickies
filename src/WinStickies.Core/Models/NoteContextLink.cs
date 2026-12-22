@@ -16,5 +16,6 @@ public sealed class NoteContextLink
     public ContextLinkType LinkType { get; set; }
     public string MatchValue { get; set; } = string.Empty;
     public string DisplayLabel { get; set; } = string.Empty;
+    public string? IconBase64 { get; set; }
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
 }

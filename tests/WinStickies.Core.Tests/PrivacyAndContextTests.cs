@@ -101,6 +101,32 @@ public sealed class PrivacyAndContextTests
         Assert.False(permissiveFilter.IsExcluded(ctx));
     }
 
+    [Theory]
+    [InlineData("code", "Incognito mode notes.md - Visual Studio Code")]
+    [InlineData("notepad", "InPrivate checklist.txt - Notepad")]
+    [InlineData("winword", "Private Browsing spec.docx - Microsoft Word")]
+    [InlineData("obsidian", "Ventana privada - Obsidian")]
+    public void PrivateBrowsingMarkers_DoNotExcludeNonBrowserProcesses(string processName, string windowTitle)
+    {
+        var filter = new PrivacyFilter(excludedApps: [], excludedDomains: [], ignorePrivateBrowsingWindows: true);
+        var ctx = MakeContext(processName: processName, windowTitle: windowTitle);
+
+        Assert.False(filter.IsExcluded(ctx));
+    }
+
+    [Theory]
+    [InlineData("msedge", "Banco - [InPrivate] - Microsoft Edge")]
+    [InlineData("firefox.exe", "Mozilla Firefox (Private Browsing)")]
+    [InlineData("brave", "Brave - Private Window")]
+    [InlineData("opera", "Opera - Ventana privada")]
+    public void PrivateBrowsingMarkers_StillExcludeKnownBrowserProcesses(string processName, string windowTitle)
+    {
+        var filter = new PrivacyFilter(excludedApps: [], excludedDomains: [], ignorePrivateBrowsingWindows: true);
+        var ctx = MakeContext(processName: processName, windowTitle: windowTitle);
+
+        Assert.True(filter.IsExcluded(ctx));
+    }
+
     [Fact]
     public void IsExcluded_ReturnsFalseForEmptyContext()
     {
