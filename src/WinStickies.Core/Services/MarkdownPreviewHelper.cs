@@ -10,7 +10,8 @@ namespace WinStickies.Core.Services;
 /// </summary>
 public static partial class MarkdownPreviewHelper
 {
-    public const string DefaultTitle = "Nueva nota";
+    public const string DefaultTitle = "New note";
+    private const string LegacySpanishDefaultTitle = "Nueva nota";
 
     public static string StripMarkdownLine(string? line) =>
         StripMarkdownLineCore(line, imagePlaceholder: null, preserveTaskMarker: false);
@@ -65,7 +66,8 @@ public static partial class MarkdownPreviewHelper
         }
 
         var trimmed = title.Trim();
-        if (string.Equals(trimmed, DefaultTitle, StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(trimmed, DefaultTitle, StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(trimmed, LegacySpanishDefaultTitle, StringComparison.OrdinalIgnoreCase))
         {
             return true;
         }
@@ -95,7 +97,7 @@ public static partial class MarkdownPreviewHelper
     {
         if (string.IsNullOrWhiteSpace(markdown))
         {
-            return "Nota vacía";
+            return "Empty note";
         }
 
         var rawLines = markdown.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
@@ -106,7 +108,7 @@ public static partial class MarkdownPreviewHelper
 
         foreach (var raw in rawLines)
         {
-            var previewLine = StripMarkdownLineCore(raw, imagePlaceholder: "[Imagen]", preserveTaskMarker: true);
+            var previewLine = StripMarkdownLineCore(raw, imagePlaceholder: "[Image]", preserveTaskMarker: true);
             if (string.IsNullOrWhiteSpace(previewLine))
             {
                 continue;
@@ -141,7 +143,7 @@ public static partial class MarkdownPreviewHelper
 
         if (cleanedLines.Count == 0)
         {
-            return "Sin contenido adicional";
+            return "No additional content";
         }
 
         var joined = string.Join(" · ", cleanedLines);

@@ -99,15 +99,15 @@ public sealed class NoteWindowManager
         {
             var welcome = new StickyNote
             {
-                Title = "Bienvenido a WinStickies",
+                Title = "Welcome to WinStickies",
                 ColorTheme = "yellow",
                 ContentMarkdown = """
-                    # Bienvenido a WinStickies
+                    # Welcome to WinStickies
 
-                    - **Doble clic** en la barra superior para colapsar como en macOS
-                    - **Arrastra** cerca de bordes, esquinas u otras notas para activar el imán
-                    - Soporta **Markdown**, listas, checklists (`- [ ]`) e **imágenes pegadas** (`Ctrl+V`)
-                    - Usa el **Hub** para crear/editar notas inline, vincular fuentes y acoplar al escritorio
+                    - **Double-click** the title bar to collapse a note (Window Shade)
+                    - **Drag** near screen edges, corners, or other notes for magnetic snapping
+                    - Supports **Markdown**, lists, checklists (`- [ ]`), and **pasted images** (`Ctrl+V`)
+                    - Use the **Hub** to edit notes inline, link context sources, and dock to the desktop
                     """,
                 X = 140,
                 Y = 120,
@@ -145,7 +145,7 @@ public sealed class NoteWindowManager
         var offset = (_openWindows.Count % 6) * 28;
         var note = new StickyNote
         {
-            Title = "Nueva nota",
+            Title = MarkdownPreviewHelper.DefaultTitle,
             ColorTheme = colorTheme,
             X = 140 + offset,
             Y = 120 + offset,
@@ -186,7 +186,7 @@ public sealed class NoteWindowManager
         var offset = (_openWindows.Count % 6) * 28;
         var note = new StickyNote
         {
-            Title = "Nueva nota",
+            Title = MarkdownPreviewHelper.DefaultTitle,
             ColorTheme = colorTheme,
             X = 140 + offset,
             Y = 120 + offset,
@@ -315,7 +315,7 @@ public sealed class NoteWindowManager
 
         var copy = new StickyNote
         {
-            Title = string.IsNullOrWhiteSpace(latestSource.Title) ? "Copia de nota" : $"{latestSource.Title} (copia)",
+            Title = string.IsNullOrWhiteSpace(latestSource.Title) ? "Note copy" : $"{latestSource.Title} (copy)",
             ContentMarkdown = updatedMarkdown,
             ColorTheme = latestSource.ColorTheme,
             X = latestSource.X + 26,

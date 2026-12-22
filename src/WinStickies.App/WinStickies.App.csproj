@@ -2,14 +2,15 @@
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net10.0-windows</TargetFramework>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
     <AssemblyName>WinStickies</AssemblyName>
     <RootNamespace>WinStickies.App</RootNamespace>
     <Product>WinStickies</Product>
     <AssemblyTitle>WinStickies</AssemblyTitle>
     <Version>1.0.1</Version>
     <Authors>WinStickies</Authors>
-    <Description>Notas adhesivas nativas para Windows 11</Description>
+    <Description>Native sticky notes for Windows 11</Description>
     <UseWPF>true</UseWPF>
     <UseWindowsForms>true</UseWindowsForms>
     <ImplicitUsings>enable</ImplicitUsings>

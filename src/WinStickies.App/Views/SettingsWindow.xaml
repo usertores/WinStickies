@@ -1,7 +1,7 @@
 <Window x:Class="WinStickies.App.Views.SettingsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Ajustes de WinStickies"
+        Title="WinStickies Settings"
         Icon="pack://application:,,,/Assets/app.ico"
         Width="560"
         Height="620"
@@ -311,6 +311,42 @@
             <Setter Property="Padding" Value="16,14" />
             <Setter Property="Margin" Value="0,0,0,12" />
         </Style>
+
+        <!-- Fluent Hyperlink Button -->
+        <Style x:Key="SettingsLinkButtonStyle" TargetType="Button">
+            <Setter Property="Height" Value="28" />
+            <Setter Property="Padding" Value="9,0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource SettingsAccentBrush}" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="5"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center"
+                                              VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource SettingsCaptionHover}" />
+                                <Setter Property="Foreground" Value="{DynamicResource SettingsAccentHoverBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource SettingsCaptionPressed}" />
+                                <Setter Property="Foreground" Value="{DynamicResource SettingsAccentPressedBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </Window.Resources>
 
     <Border Background="{DynamicResource SettingsWindowBg}"
@@ -350,12 +386,12 @@
                               VerticalAlignment="Center" />
                     </Border>
                     <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="Ajustes de WinStickies"
+                        <TextBlock Text="WinStickies Settings"
                                    FontFamily="Segoe UI Variable Display, Segoe UI"
                                    FontSize="16"
                                    FontWeight="SemiBold"
                                    Foreground="{DynamicResource SettingsTextPrimary}" />
-                        <TextBlock Text="Apariencia, avisos, atajos globales, privacidad y sistema"
+                        <TextBlock Text="Appearance, notifications, global hotkeys, privacy, and system"
                                    FontSize="11.5"
                                    Foreground="{DynamicResource SettingsTextSecondary}" />
                     </StackPanel>
@@ -363,7 +399,7 @@
 
                 <Button Grid.Column="1"
                         Style="{StaticResource SettingsCloseButtonStyle}"
-                        ToolTip="Cerrar"
+                        ToolTip="Close"
                         Click="CloseButton_Click"
                         VerticalAlignment="Top">
                     <Path Data="M1,1 L10,10 M10,1 L1,10"
@@ -387,7 +423,7 @@
 
                 <StackPanel Margin="0,0,4,4"
                             RenderOptions.ClearTypeHint="Enabled">
-                    <!-- Section 1: Apariencia -->
+                    <!-- Section 1: Appearance -->
                     <Border Style="{StaticResource SettingsCardStyle}">
                         <StackPanel>
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
@@ -399,24 +435,24 @@
                                       Stretch="None"
                                       Margin="0,0,8,0"
                                       VerticalAlignment="Center" />
-                                <TextBlock Text="Apariencia"
+                                <TextBlock Text="Appearance"
                                            FontSize="13.5"
                                            FontWeight="SemiBold"
                                            Foreground="{DynamicResource SettingsTextPrimary}"
                                            VerticalAlignment="Center" />
                             </StackPanel>
 
-                            <!-- Tema del Hub -->
+                            <!-- Hub theme -->
                             <Grid Margin="0,0,0,11">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
-                                    <TextBlock Text="Tema del Hub"
+                                    <TextBlock Text="Hub theme"
                                                FontSize="13"
                                                Foreground="{DynamicResource SettingsTextPrimary}" />
-                                    <TextBlock Text="Sigue el tema de Windows o fuerza claro u oscuro"
+                                    <TextBlock Text="Follow Windows theme or force light or dark mode"
                                                FontSize="11.5"
                                                Foreground="{DynamicResource SettingsTextSecondary}" />
                                 </StackPanel>
@@ -426,25 +462,25 @@
                                           Style="{StaticResource FluentComboBoxStyle}"
                                           SelectedValuePath="Tag"
                                           SelectionChanged="ThemeModeCombo_SelectionChanged">
-                                    <ComboBoxItem Content="Automático" Tag="auto" />
-                                    <ComboBoxItem Content="Claro" Tag="light" />
-                                    <ComboBoxItem Content="Oscuro" Tag="dark" />
+                                    <ComboBoxItem Content="Auto" Tag="auto" />
+                                    <ComboBoxItem Content="Light" Tag="light" />
+                                    <ComboBoxItem Content="Dark" Tag="dark" />
                                 </ComboBox>
                             </Grid>
 
                             <Border Height="1" Background="{DynamicResource SettingsDivider}" Margin="0,0,0,11" />
 
-                            <!-- Material de fondo -->
+                            <!-- Backdrop material -->
                             <Grid Margin="0,0,0,11">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
-                                    <TextBlock Text="Material de fondo"
+                                    <TextBlock Text="Backdrop material"
                                                FontSize="13"
                                                Foreground="{DynamicResource SettingsTextPrimary}" />
-                                    <TextBlock Text="Mica o Acrylic si la transparencia del sistema está activa"
+                                    <TextBlock Text="Mica or Acrylic, if Windows transparency is on"
                                                FontSize="11.5"
                                                Foreground="{DynamicResource SettingsTextSecondary}" />
                                 </StackPanel>
@@ -455,13 +491,13 @@
                                           SelectedValuePath="Tag">
                                     <ComboBoxItem Content="Mica" Tag="mica" />
                                     <ComboBoxItem Content="Acrylic" Tag="acrylic" />
-                                    <ComboBoxItem Content="Sólido" Tag="none" />
+                                    <ComboBoxItem Content="Solid" Tag="none" />
                                 </ComboBox>
                             </Grid>
 
                             <Border Height="1" Background="{DynamicResource SettingsDivider}" Margin="0,0,0,11" />
 
-                            <!-- Umbral de imán -->
+                            <!-- Magnetic snap threshold -->
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
@@ -469,10 +505,10 @@
                                     <ColumnDefinition Width="48" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
-                                    <TextBlock Text="Umbral de imán"
+                                    <TextBlock Text="Magnetic snap threshold"
                                                FontSize="13"
                                                Foreground="{DynamicResource SettingsTextPrimary}" />
-                                    <TextBlock Text="Distancia de acople magnético (4–32 px)"
+                                    <TextBlock Text="Magnetic snapping distance (4–32 px)"
                                                FontSize="11.5"
                                                Foreground="{DynamicResource SettingsTextSecondary}" />
                                 </StackPanel>
@@ -497,7 +533,7 @@
                         </StackPanel>
                     </Border>
 
-                    <!-- Section 2: Avisos -->
+                    <!-- Section 2: Notifications -->
                     <Border Style="{StaticResource SettingsCardStyle}">
                         <StackPanel>
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
@@ -511,7 +547,7 @@
                                       Stretch="None"
                                       Margin="0,0,8,0"
                                       VerticalAlignment="Center" />
-                                <TextBlock Text="Avisos"
+                                <TextBlock Text="Notifications"
                                            FontSize="13.5"
                                            FontWeight="SemiBold"
                                            Foreground="{DynamicResource SettingsTextPrimary}"
@@ -520,8 +556,8 @@
 
                             <CheckBox x:Name="ShowContextToastCheckBox"
                                       Style="{StaticResource SettingsCheckBoxStyle}"
-                                      Content="Mostrar avisos de notas vinculadas" />
-                            <TextBlock Text="El recuadro «1 nota para…» que aparece abajo a la derecha al abrir una app, archivo o web con notas. Si lo desactivas, las notas siguen saliendo en el Hub."
+                                      Content="Show linked note notifications" />
+                            <TextBlock Text="The &quot;1 note for…&quot; toast shown at the bottom-right when opening an app, file, or website with linked notes. When off, notes still appear in the Hub."
                                        FontSize="11.5"
                                        TextWrapping="Wrap"
                                        Foreground="{DynamicResource SettingsTextSecondary}"
@@ -529,7 +565,7 @@
                         </StackPanel>
                     </Border>
 
-                    <!-- Section 3: Atajos globales -->
+                    <!-- Section 3: Global hotkeys -->
                     <Border Style="{StaticResource SettingsCardStyle}">
                         <StackPanel>
                             <Grid Margin="0,0,0,12">
@@ -547,7 +583,7 @@
                                           Stretch="None"
                                           Margin="0,0,8,0"
                                           VerticalAlignment="Center" />
-                                    <TextBlock Text="Atajos globales"
+                                    <TextBlock Text="Global hotkeys"
                                                FontSize="13.5"
                                                FontWeight="SemiBold"
                                                Foreground="{DynamicResource SettingsTextPrimary}"
@@ -560,11 +596,11 @@
                                         MinWidth="0"
                                         Padding="10,0"
                                         FontSize="11.5"
-                                        Content="Restaurar predeterminados"
+                                        Content="Reset defaults"
                                         Click="ResetHotkeys_Click" />
                             </Grid>
 
-                            <TextBlock Text="Usa modificadores (Win, Ctrl, Alt, Shift) + tecla (A–Z, 0–9, Space, F1–F12)."
+                            <TextBlock Text="Use modifiers (Win, Ctrl, Alt, Shift) + key (A–Z, 0–9, Space, F1–F12)."
                                        FontSize="11.5"
                                        Foreground="{DynamicResource SettingsTextMuted}"
                                        Margin="0,0,0,10" />
@@ -575,7 +611,7 @@
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="176" />
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="Nueva nota" FontSize="12.5" Foreground="{DynamicResource SettingsTextPrimary}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="0" Text="New note" FontSize="12.5" Foreground="{DynamicResource SettingsTextPrimary}" VerticalAlignment="Center" />
                                 <TextBox x:Name="HotkeyNewNoteBox" Grid.Column="1" Style="{StaticResource SettingsTextBoxStyle}" TextChanged="HotkeyBox_TextChanged" />
                             </Grid>
 
@@ -584,7 +620,7 @@
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="176" />
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="Mostrar u ocultar Hub" FontSize="12.5" Foreground="{DynamicResource SettingsTextPrimary}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="0" Text="Show or hide Hub" FontSize="12.5" Foreground="{DynamicResource SettingsTextPrimary}" VerticalAlignment="Center" />
                                 <TextBox x:Name="HotkeyToggleHubBox" Grid.Column="1" Style="{StaticResource SettingsTextBoxStyle}" TextChanged="HotkeyBox_TextChanged" />
                             </Grid>
 
@@ -593,7 +629,7 @@
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="176" />
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="Traer todas al frente" FontSize="12.5" Foreground="{DynamicResource SettingsTextPrimary}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="0" Text="Bring all notes to front" FontSize="12.5" Foreground="{DynamicResource SettingsTextPrimary}" VerticalAlignment="Center" />
                                 <TextBox x:Name="HotkeyBringAllToFrontBox" Grid.Column="1" Style="{StaticResource SettingsTextBoxStyle}" TextChanged="HotkeyBox_TextChanged" />
                             </Grid>
 
@@ -602,7 +638,7 @@
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="176" />
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="Nueva nota contextual" FontSize="12.5" Foreground="{DynamicResource SettingsTextPrimary}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="0" Text="New contextual note" FontSize="12.5" Foreground="{DynamicResource SettingsTextPrimary}" VerticalAlignment="Center" />
                                 <TextBox x:Name="HotkeyNewContextNoteBox" Grid.Column="1" Style="{StaticResource SettingsTextBoxStyle}" TextChanged="HotkeyBox_TextChanged" />
                             </Grid>
 
@@ -611,7 +647,7 @@
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="176" />
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="Colapsar o expandir nota activa" FontSize="12.5" Foreground="{DynamicResource SettingsTextPrimary}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="0" Text="Collapse or expand active note" FontSize="12.5" Foreground="{DynamicResource SettingsTextPrimary}" VerticalAlignment="Center" />
                                 <TextBox x:Name="HotkeyToggleCollapseActiveBox" Grid.Column="1" Style="{StaticResource SettingsTextBoxStyle}" TextChanged="HotkeyBox_TextChanged" />
                             </Grid>
 
@@ -663,7 +699,7 @@
                         </StackPanel>
                     </Border>
 
-                    <!-- Section 4: Contexto y privacidad -->
+                    <!-- Section 4: Context & privacy -->
                     <Border Style="{StaticResource SettingsCardStyle}">
                         <StackPanel>
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
@@ -677,7 +713,7 @@
                                       Stretch="None"
                                       Margin="0,0,8,0"
                                       VerticalAlignment="Center" />
-                                <TextBlock Text="Contexto y privacidad"
+                                <TextBlock Text="Context &amp; privacy"
                                            FontSize="13.5"
                                            FontWeight="SemiBold"
                                            Foreground="{DynamicResource SettingsTextPrimary}"
@@ -686,15 +722,15 @@
 
                             <CheckBox x:Name="AutoCaptureSourceCheckBox"
                                       Style="{StaticResource SettingsCheckBoxStyle}"
-                                      Content="Capturar fuente automáticamente al crear una nota"
+                                      Content="Automatically capture source when creating a note"
                                       Margin="0,0,0,10" />
 
                             <CheckBox x:Name="IgnorePrivateBrowsingCheckBox"
                                       Style="{StaticResource SettingsCheckBoxStyle}"
-                                      Content="Ignorar ventanas privadas / incógnito"
+                                      Content="Ignore private / incognito windows"
                                       Margin="0,0,0,12" />
 
-                            <TextBlock Text="Apps excluidas (.exe, separadas por comas)"
+                            <TextBlock Text="Excluded apps (.exe, comma-separated)"
                                        FontSize="12"
                                        Foreground="{DynamicResource SettingsTextSecondary}"
                                        Margin="0,0,0,4" />
@@ -702,7 +738,7 @@
                                      Style="{StaticResource SettingsTextBoxStyle}"
                                      Margin="0,0,0,10" />
 
-                            <TextBlock Text="Dominios excluidos (separados por comas)"
+                            <TextBlock Text="Excluded domains (comma-separated)"
                                        FontSize="12"
                                        Foreground="{DynamicResource SettingsTextSecondary}"
                                        Margin="0,0,0,4" />
@@ -711,7 +747,7 @@
                         </StackPanel>
                     </Border>
 
-                    <!-- Section 5: Sistema -->
+                    <!-- Section 5: System -->
                     <Border Style="{StaticResource SettingsCardStyle}" Margin="0,0,0,4">
                         <StackPanel>
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
@@ -724,7 +760,7 @@
                                       Stretch="None"
                                       Margin="0,0,8,0"
                                       VerticalAlignment="Center" />
-                                <TextBlock Text="Sistema"
+                                <TextBlock Text="System"
                                            FontSize="13.5"
                                            FontWeight="SemiBold"
                                            Foreground="{DynamicResource SettingsTextPrimary}"
@@ -733,7 +769,48 @@
 
                             <CheckBox x:Name="StartWithWindowsCheckBox"
                                       Style="{StaticResource SettingsCheckBoxStyle}"
-                                      Content="Arrancar WinStickies con Windows" />
+                                      Content="Start WinStickies with Windows" />
+
+                            <Border Height="1" Background="{DynamicResource SettingsDivider}" Margin="0,12,0,11" />
+
+                            <!-- About & Privacy -->
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
+                                    <TextBlock x:Name="AppVersionText"
+                                               Text="WinStickies"
+                                               FontSize="12.5"
+                                               FontWeight="SemiBold"
+                                               Foreground="{DynamicResource SettingsTextPrimary}" />
+                                    <TextBlock Text="100% local &amp; offline — your notes never leave this PC."
+                                               FontSize="11.5"
+                                               Foreground="{DynamicResource SettingsTextSecondary}"
+                                               TextWrapping="Wrap" />
+                                </StackPanel>
+                                <Button x:Name="PrivacyPolicyButton"
+                                        Grid.Column="1"
+                                        Style="{StaticResource SettingsLinkButtonStyle}"
+                                        ToolTip="Open WinStickies Privacy Policy in your browser"
+                                        VerticalAlignment="Center"
+                                        Click="PrivacyPolicyButton_Click">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="Privacy Policy" VerticalAlignment="Center" />
+                                        <Path Data="M5.5,2.5 H2.5 A1,1 0 0 0 1.5,3.5 V11.5 A1,1 0 0 0 2.5,12.5 H10.5 A1,1 0 0 0 11.5,11.5 V8.5 M8,1.5 H12.5 V6 M12.5,1.5 L6.5,7.5"
+                                              Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                              StrokeThickness="1.3"
+                                              StrokeStartLineCap="Round"
+                                              StrokeEndLineCap="Round"
+                                              StrokeLineJoin="Round"
+                                              Width="10" Height="10"
+                                              Stretch="Uniform"
+                                              Margin="5,0,0,0"
+                                              VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                            </Grid>
                         </StackPanel>
                     </Border>
                 </StackPanel>
@@ -749,7 +826,7 @@
                             Style="{StaticResource FluentSecondaryButtonStyle}"
                             MinWidth="92"
                             Height="34"
-                            Content="Cancelar"
+                            Content="Cancel"
                             IsCancel="True"
                             Margin="0,0,8,0"
                             Click="CancelButton_Click" />
@@ -757,7 +834,7 @@
                             Style="{StaticResource FluentPrimaryButtonStyle}"
                             MinWidth="96"
                             Height="34"
-                            Content="Guardar"
+                            Content="Save"
                             IsDefault="True"
                             Click="SaveButton_Click" />
                 </StackPanel>

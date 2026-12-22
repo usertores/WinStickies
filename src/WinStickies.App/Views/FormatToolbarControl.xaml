@@ -7,7 +7,7 @@
              UseLayoutRounding="True"
              FontFamily="Segoe UI Variable Text, Segoe UI">
     <UserControl.Resources>
-        <!-- Dynamic theme brushes (updated by ApplyThemeBrushes for light themes & Grafito dark) -->
+        <!-- Dynamic theme brushes (updated by ApplyThemeBrushes for light themes & Charcoal dark) -->
         <SolidColorBrush x:Key="FmtHoverBrush" Color="#1A000000" />
         <SolidColorBrush x:Key="FmtPressedBrush" Color="#2C000000" />
         <SolidColorBrush x:Key="FmtActiveBgBrush" Color="#300067C0" />
@@ -464,13 +464,13 @@
                           Style="{StaticResource FluentComboBoxStyle}"
                           MinWidth="100"
                           Margin="0,1,4,1"
-                          ToolTip="Tipografía"
+                          ToolTip="Font family"
                           SelectionChanged="FontFamilyCombo_SelectionChanged" />
 
                 <Button Grid.Column="1"
                         Content="A-"
                         Style="{StaticResource FmtButtonStyle}"
-                        ToolTip="Reducir tamaño de fuente (Ctrl+-)"
+                        ToolTip="Decrease font size (Ctrl+-)"
                         Click="DecreaseFontSize_Click" />
 
                 <ComboBox x:Name="FontSizeCombo"
@@ -478,26 +478,26 @@
                           Style="{StaticResource FluentComboBoxStyle}"
                           Width="50"
                           Margin="1,1"
-                          ToolTip="Tamaño de fuente"
+                          ToolTip="Font size"
                           SelectionChanged="FontSizeCombo_SelectionChanged" />
 
                 <Button Grid.Column="3"
                         Content="A+"
                         Style="{StaticResource FmtButtonStyle}"
-                        ToolTip="Aumentar tamaño de fuente (Ctrl++)"
+                        ToolTip="Increase font size (Ctrl++)"
                         Click="IncreaseFontSize_Click" />
             </Grid>
 
             <!-- Row 2: Advanced formatting (headings, ordered list, quote, code, colors, clear) -->
             <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
-                <Button x:Name="H1Button" Content="H1" FontWeight="SemiBold" FontSize="10.5" Style="{StaticResource FmtButtonStyle}" ToolTip="Título 1" Tag="heading1" Click="FormatButton_Click" />
-                <Button x:Name="H2Button" Content="H2" FontWeight="SemiBold" FontSize="10.5" Style="{StaticResource FmtButtonStyle}" ToolTip="Título 2" Tag="heading2" Click="FormatButton_Click" />
-                <Button x:Name="H3Button" Content="H3" FontWeight="SemiBold" FontSize="10.5" Style="{StaticResource FmtButtonStyle}" ToolTip="Título 3" Tag="heading3" Click="FormatButton_Click" />
+                <Button x:Name="H1Button" Content="H1" FontWeight="SemiBold" FontSize="10.5" Style="{StaticResource FmtButtonStyle}" ToolTip="Heading 1" Tag="heading1" Click="FormatButton_Click" />
+                <Button x:Name="H2Button" Content="H2" FontWeight="SemiBold" FontSize="10.5" Style="{StaticResource FmtButtonStyle}" ToolTip="Heading 2" Tag="heading2" Click="FormatButton_Click" />
+                <Button x:Name="H3Button" Content="H3" FontWeight="SemiBold" FontSize="10.5" Style="{StaticResource FmtButtonStyle}" ToolTip="Heading 3" Tag="heading3" Click="FormatButton_Click" />
 
                 <Rectangle Style="{StaticResource FmtSeparatorStyle}" />
 
                 <!-- Ordered List -->
-                <Button x:Name="OrderedListButton" Style="{StaticResource FmtButtonStyle}" ToolTip="Lista numerada" Tag="orderedList" Click="FormatButton_Click">
+                <Button x:Name="OrderedListButton" Style="{StaticResource FmtButtonStyle}" ToolTip="Numbered list" Tag="orderedList" Click="FormatButton_Click">
                     <Path Data="M1.5,2.5 L2.5,1.5 V5.5 M1.5,5.5 H3.5 M6,3.5 H13 M1.2,9.5 C1.2,8.3 3.6,8.3 3.6,9.5 C3.6,10.5 1.2,11.6 1.2,12.5 H3.8 M6,10.5 H13"
                           Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
                           StrokeThickness="1.1"
@@ -510,7 +510,7 @@
                 </Button>
 
                 <!-- Blockquote -->
-                <Button x:Name="BlockquoteButton" Style="{StaticResource FmtButtonStyle}" ToolTip="Cita" Tag="blockquote" Click="FormatButton_Click">
+                <Button x:Name="BlockquoteButton" Style="{StaticResource FmtButtonStyle}" ToolTip="Blockquote" Tag="blockquote" Click="FormatButton_Click">
                     <Path Data="M2.5,1.5 V10.5 M5.5,2.5 H12.5 M5.5,6.5 H11.5 M5.5,10.5 H9.5"
                           Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
                           StrokeThickness="1.2"
@@ -522,7 +522,7 @@
                 </Button>
 
                 <!-- Code Block -->
-                <Button x:Name="CodeBlockButton" Style="{StaticResource FmtButtonStyle}" ToolTip="Bloque de código" Tag="codeBlock" Click="FormatButton_Click">
+                <Button x:Name="CodeBlockButton" Style="{StaticResource FmtButtonStyle}" ToolTip="Code block" Tag="codeBlock" Click="FormatButton_Click">
                     <Path Data="M4.5,2.5 L1.5,6 L4.5,9.5 M9.5,2.5 L12.5,6 L9.5,9.5 M8,1.5 L6,10.5"
                           Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
                           StrokeThickness="1.2"
@@ -537,7 +537,7 @@
                 <Rectangle Style="{StaticResource FmtSeparatorStyle}" />
 
                 <!-- Text color popup button -->
-                <Button x:Name="TextColorMenuButton" Style="{StaticResource FmtButtonStyle}" ToolTip="Color de texto" Click="TextColorMenuButton_Click">
+                <Button x:Name="TextColorMenuButton" Style="{StaticResource FmtButtonStyle}" ToolTip="Text color" Click="TextColorMenuButton_Click">
                     <StackPanel Orientation="Vertical" HorizontalAlignment="Center">
                         <TextBlock Text="A" FontWeight="Bold" FontSize="10.5" LineHeight="10.5" HorizontalAlignment="Center" />
                         <Border x:Name="TextColorIndicator" Height="2" Width="11" Background="#D92D20" CornerRadius="1" />
@@ -545,7 +545,7 @@
                 </Button>
 
                 <!-- Highlight color popup button (vector highlighter replacing emoji) -->
-                <Button x:Name="HighlightMenuButton" Style="{StaticResource FmtButtonStyle}" ToolTip="Color de resaltado" Click="HighlightMenuButton_Click">
+                <Button x:Name="HighlightMenuButton" Style="{StaticResource FmtButtonStyle}" ToolTip="Highlight color" Click="HighlightMenuButton_Click">
                     <StackPanel Orientation="Vertical" HorizontalAlignment="Center">
                         <Path Data="M7.8,1.2 L10.8,4.2 L5.2,9.8 L2.6,10.4 L3.2,7.8 Z M6.6,2.4 L9.6,5.4"
                               Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
@@ -562,12 +562,12 @@
                 </Button>
 
                 <!-- Clear formatting -->
-                <Button Content="Tx" FontSize="10.5" FontWeight="SemiBold" Style="{StaticResource FmtButtonStyle}" ToolTip="Limpiar formato" Tag="clearFormat" Click="FormatButton_Click" />
+                <Button Content="Tx" FontSize="10.5" FontWeight="SemiBold" Style="{StaticResource FmtButtonStyle}" ToolTip="Clear formatting" Tag="clearFormat" Click="FormatButton_Click" />
             </WrapPanel>
 
             <!-- Row 3: Dedicated Opacity Slider row (never wraps at 300px) -->
             <Grid Margin="2,3,2,0"
-                  ToolTip="Opacidad de la nota">
+                  ToolTip="Note opacity">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
@@ -584,7 +584,7 @@
                 </Grid>
 
                 <TextBlock Grid.Column="1"
-                           Text="Opacidad"
+                           Text="Opacity"
                            FontSize="10.5"
                            Foreground="{DynamicResource FmtMutedForegroundBrush}"
                            VerticalAlignment="Center"
@@ -645,7 +645,7 @@
                             <Button Style="{StaticResource SwatchButtonStyle}"
                                     Background="{DynamicResource FmtClearSwatchBgBrush}"
                                     Foreground="{DynamicResource FmtComboDropdownForegroundBrush}"
-                                    ToolTip="Color predeterminado"
+                                    ToolTip="Default color"
                                     Tag=""
                                     Click="TextColorSwatch_Click">
                                 <Path Data="M1.5,1.5 L6.5,6.5 M6.5,1.5 L1.5,6.5"
@@ -656,13 +656,13 @@
                                       Height="8"
                                       Stretch="None" />
                             </Button>
-                            <Button Style="{StaticResource SwatchButtonStyle}" Background="#1E1E1E" ToolTip="Carbón" Tag="#1E1E1E" Click="TextColorSwatch_Click" />
-                            <Button Style="{StaticResource SwatchButtonStyle}" Background="#F3F4F6" ToolTip="Claro" Tag="#F3F4F6" Click="TextColorSwatch_Click" />
-                            <Button Style="{StaticResource SwatchButtonStyle}" Background="#D92D20" ToolTip="Rojo" Tag="#D92D20" Click="TextColorSwatch_Click" />
-                            <Button Style="{StaticResource SwatchButtonStyle}" Background="#D97706" ToolTip="Naranja" Tag="#D97706" Click="TextColorSwatch_Click" />
-                            <Button Style="{StaticResource SwatchButtonStyle}" Background="#15803D" ToolTip="Verde" Tag="#15803D" Click="TextColorSwatch_Click" />
-                            <Button Style="{StaticResource SwatchButtonStyle}" Background="#1D4ED8" ToolTip="Azul" Tag="#1D4ED8" Click="TextColorSwatch_Click" />
-                            <Button Style="{StaticResource SwatchButtonStyle}" Background="#7C3AED" ToolTip="Morado" Tag="#7C3AED" Click="TextColorSwatch_Click" />
+                            <Button Style="{StaticResource SwatchButtonStyle}" Background="#1E1E1E" ToolTip="Charcoal" Tag="#1E1E1E" Click="TextColorSwatch_Click" />
+                            <Button Style="{StaticResource SwatchButtonStyle}" Background="#F3F4F6" ToolTip="Light" Tag="#F3F4F6" Click="TextColorSwatch_Click" />
+                            <Button Style="{StaticResource SwatchButtonStyle}" Background="#D92D20" ToolTip="Red" Tag="#D92D20" Click="TextColorSwatch_Click" />
+                            <Button Style="{StaticResource SwatchButtonStyle}" Background="#D97706" ToolTip="Orange" Tag="#D97706" Click="TextColorSwatch_Click" />
+                            <Button Style="{StaticResource SwatchButtonStyle}" Background="#15803D" ToolTip="Green" Tag="#15803D" Click="TextColorSwatch_Click" />
+                            <Button Style="{StaticResource SwatchButtonStyle}" Background="#1D4ED8" ToolTip="Blue" Tag="#1D4ED8" Click="TextColorSwatch_Click" />
+                            <Button Style="{StaticResource SwatchButtonStyle}" Background="#7C3AED" ToolTip="Purple" Tag="#7C3AED" Click="TextColorSwatch_Click" />
                         </StackPanel>
                     </Border>
                 </Grid>
@@ -700,7 +700,7 @@
                             <Button Style="{StaticResource SwatchButtonStyle}"
                                     Background="{DynamicResource FmtClearSwatchBgBrush}"
                                     Foreground="{DynamicResource FmtComboDropdownForegroundBrush}"
-                                    ToolTip="Quitar resaltado"
+                                    ToolTip="Remove highlight"
                                     Tag=""
                                     Click="HighlightSwatch_Click">
                                 <Path Data="M1.5,1.5 L6.5,6.5 M6.5,1.5 L1.5,6.5"
@@ -711,11 +711,11 @@
                                       Height="8"
                                       Stretch="None" />
                             </Button>
-                            <Button Style="{StaticResource SwatchButtonStyle}" Background="#FDE047" ToolTip="Amarillo" Tag="#FDE047" Click="HighlightSwatch_Click" />
-                            <Button Style="{StaticResource SwatchButtonStyle}" Background="#86EFAC" ToolTip="Verde" Tag="#86EFAC" Click="HighlightSwatch_Click" />
-                            <Button Style="{StaticResource SwatchButtonStyle}" Background="#93C5FD" ToolTip="Azul" Tag="#93C5FD" Click="HighlightSwatch_Click" />
-                            <Button Style="{StaticResource SwatchButtonStyle}" Background="#F9A8D4" ToolTip="Rosa" Tag="#F9A8D4" Click="HighlightSwatch_Click" />
-                            <Button Style="{StaticResource SwatchButtonStyle}" Background="#DDD6FE" ToolTip="Lavanda" Tag="#DDD6FE" Click="HighlightSwatch_Click" />
+                            <Button Style="{StaticResource SwatchButtonStyle}" Background="#FDE047" ToolTip="Yellow" Tag="#FDE047" Click="HighlightSwatch_Click" />
+                            <Button Style="{StaticResource SwatchButtonStyle}" Background="#86EFAC" ToolTip="Green" Tag="#86EFAC" Click="HighlightSwatch_Click" />
+                            <Button Style="{StaticResource SwatchButtonStyle}" Background="#93C5FD" ToolTip="Blue" Tag="#93C5FD" Click="HighlightSwatch_Click" />
+                            <Button Style="{StaticResource SwatchButtonStyle}" Background="#F9A8D4" ToolTip="Pink" Tag="#F9A8D4" Click="HighlightSwatch_Click" />
+                            <Button Style="{StaticResource SwatchButtonStyle}" Background="#DDD6FE" ToolTip="Lavender" Tag="#DDD6FE" Click="HighlightSwatch_Click" />
                         </StackPanel>
                     </Border>
                 </Grid>

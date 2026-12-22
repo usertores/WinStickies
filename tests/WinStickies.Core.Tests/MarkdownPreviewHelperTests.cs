@@ -82,10 +82,10 @@ public sealed class MarkdownPreviewHelperTests
     }
 
     [Theory]
-    [InlineData(null, "Nueva nota")]
-    [InlineData("", "Nueva nota")]
-    [InlineData("   \r\n\t  ", "Nueva nota")]
-    [InlineData("![](https://attachments.local/a.png)", "Nueva nota")]
+    [InlineData(null, "New note")]
+    [InlineData("", "New note")]
+    [InlineData("   \r\n\t  ", "New note")]
+    [InlineData("![](https://attachments.local/a.png)", "New note")]
     [InlineData("**Notas**", "Notas")]
     [InlineData("<u>text</u>", "text")]
     [InlineData("<mark>hi</mark>", "hi")]
@@ -111,10 +111,13 @@ public sealed class MarkdownPreviewHelperTests
     [Fact]
     public void IsAutoDerivedTitle_RecognizesDefaultCurrentAndLegacyBuggyTitles()
     {
-        // Null / whitespace / default
+        // Null / whitespace / current and legacy default titles
         Assert.True(MarkdownPreviewHelper.IsAutoDerivedTitle(null, "**Notas**"));
         Assert.True(MarkdownPreviewHelper.IsAutoDerivedTitle("   ", "**Notas**"));
+        Assert.True(MarkdownPreviewHelper.IsAutoDerivedTitle("New note", "**Notas**"));
+        Assert.True(MarkdownPreviewHelper.IsAutoDerivedTitle("new note", "**Notas**"));
         Assert.True(MarkdownPreviewHelper.IsAutoDerivedTitle("Nueva nota", "**Notas**"));
+        Assert.True(MarkdownPreviewHelper.IsAutoDerivedTitle("nueva nota", "**Notas**"));
 
         // Current clean derivation (case-insensitive)
         Assert.True(MarkdownPreviewHelper.IsAutoDerivedTitle("Notas", "**Notas**"));
@@ -179,7 +182,16 @@ public sealed class MarkdownPreviewHelperTests
 
         // Single-line note with truncated title should report no additional content
         var singleLinePreview = MarkdownPreviewHelper.ExtractPreview(firstLine, title: truncatedUnicode);
-        Assert.Equal("Sin contenido adicional", singleLinePreview);
+        Assert.Equal("No additional content", singleLinePreview);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   \r\n\t  ")]
+    public void ExtractPreview_EmptyMarkdown_ReturnsEmptyNoteLabel(string? markdown)
+    {
+        Assert.Equal("Empty note", MarkdownPreviewHelper.ExtractPreview(markdown));
     }
 
     [Fact]
@@ -202,7 +214,7 @@ public sealed class MarkdownPreviewHelperTests
 
         var preview = MarkdownPreviewHelper.ExtractPreview(md, title: "Título");
 
-        Assert.Equal("[Imagen]", preview);
+        Assert.Equal("[Image]", preview);
     }
 
     [Fact]

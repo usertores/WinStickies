@@ -32,4 +32,4 @@ if (Test-Path $InstallDir) {
     Start-Process -FilePath "powershell.exe" -ArgumentList @("-NoProfile", "-WindowStyle", "Hidden", "-Command", $cmd)
 }
 
-Write-Host "WinStickies desinstalado."
+Write-Host "WinStickies has been uninstalled."

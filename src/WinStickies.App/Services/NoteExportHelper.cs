@@ -37,7 +37,7 @@ public static partial class NoteExportHelper
     {
         if (string.IsNullOrWhiteSpace(title))
         {
-            return "nota";
+            return "note";
         }
 
         var invalidChars = Path.GetInvalidFileNameChars();
@@ -66,7 +66,7 @@ public static partial class NoteExportHelper
 
         if (sanitized.Length == 0)
         {
-            return "nota";
+            return "note";
         }
 
         if (ReservedDeviceNames.Contains(sanitized))
@@ -83,8 +83,8 @@ public static partial class NoteExportHelper
 
         var dialog = new Microsoft.Win32.SaveFileDialog
         {
-            Title = "Exportar nota",
-            Filter = "Markdown (*.md)|*.md|Texto plano (*.txt)|*.txt",
+            Title = "Export note",
+            Filter = "Markdown (*.md)|*.md|Plain text (*.txt)|*.txt",
             DefaultExt = ".md",
             AddExtension = true,
             OverwritePrompt = true,
@@ -114,12 +114,12 @@ public static partial class NoteExportHelper
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
         {
-            var message = $"No se pudo exportar la nota:\n{ex.Message}";
+            var message = $"Could not export note:\n{ex.Message}";
             Views.FluentConfirmDialog.Show(
                 owner,
-                "Exportar nota",
+                "Export note",
                 message,
-                confirmText: "Aceptar",
+                confirmText: "OK",
                 cancelText: string.Empty,
                 isDanger: false,
                 isDark: WinStickies.Interop.Windowing.DwmHelper.IsWindowsDarkTheme());
@@ -165,7 +165,7 @@ public static partial class NoteExportHelper
         var exportBaseName = Path.GetFileNameWithoutExtension(exportFilePath);
         if (string.IsNullOrWhiteSpace(exportBaseName))
         {
-            exportBaseName = "nota";
+            exportBaseName = "note";
         }
 
         var folderName = $"{exportBaseName}_attachments";
@@ -308,14 +308,14 @@ public static partial class NoteExportHelper
             var alt = altMatch.Success
                 ? (altMatch.Groups[1].Success ? altMatch.Groups[1].Value : altMatch.Groups[2].Value).Trim()
                 : string.Empty;
-            return alt.Length > 0 ? $"[Imagen: {alt}]" : "[Imagen]";
+            return alt.Length > 0 ? $"[Image: {alt}]" : "[Image]";
         });
 
         // Markdown images ![alt](url)
         s = MarkdownImageRegex().Replace(s, m =>
         {
             var alt = m.Groups[1].Value.Trim();
-            return alt.Length > 0 ? $"[Imagen: {alt}]" : "[Imagen]";
+            return alt.Length > 0 ? $"[Image: {alt}]" : "[Image]";
         });
 
         // Markdown links [text](url) -> text (url) when text differs from url

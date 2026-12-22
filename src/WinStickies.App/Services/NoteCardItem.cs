@@ -29,7 +29,7 @@ public sealed class NoteCardItem
     public bool IsPinned => Note.AlwaysOnTop;
     public bool IsArchived => Note.IsArchived;
     public double CardOpacity => Note.IsArchived ? 0.72 : 1.0;
-    public string ArchiveActionHeader => Note.IsArchived ? "Restaurar nota" : "Archivar nota";
+    public string ArchiveActionHeader => Note.IsArchived ? "Restore note" : "Archive note";
 
     public Visibility SourceVisibility => HasSource ? Visibility.Visible : Visibility.Collapsed;
     public Visibility SourceIconVisibility => HasSource && HasSourceIcon ? Visibility.Visible : Visibility.Collapsed;
@@ -66,7 +66,7 @@ public sealed class NoteCardItem
         var diff = now - localTime;
         if (diff.TotalMinutes < 1 && diff.TotalSeconds >= -60)
         {
-            return "Ahora";
+            return "Just now";
         }
         if (localTime.Date == now.Date)
         {
@@ -74,7 +74,7 @@ public sealed class NoteCardItem
         }
         if (localTime.Date == now.Date.AddDays(-1))
         {
-            return "Ayer";
+            return "Yesterday";
         }
         return localTime.ToString("d", CultureInfo.CurrentCulture);
     }

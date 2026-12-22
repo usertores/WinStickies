@@ -95,10 +95,10 @@ public partial class ContextToastWindow : Window
 
         var contextLabel = FormatContextLabel(context);
         var count = matchedNotes.Count;
-        var noun = count == 1 ? "nota" : "notas";
+        var noun = count == 1 ? "note" : "notes";
         ContextSummaryText.Text = string.IsNullOrWhiteSpace(contextLabel)
-            ? (count == 1 ? "1 nota sugerida" : $"{count} notas sugeridas")
-            : $"{count} {noun} para {contextLabel}";
+            ? (count == 1 ? "1 suggested note" : $"{count} suggested notes")
+            : $"{count} {noun} for {contextLabel}";
 
         var cleanedTitle = MarkdownPreviewHelper.StripMarkdownLine(_primaryNote.Title);
         PrimaryNoteTitleText.Text = string.IsNullOrWhiteSpace(cleanedTitle)
@@ -107,7 +107,7 @@ public partial class ContextToastWindow : Window
 
         if (count > 1)
         {
-            ExtraCountText.Text = $"+{count - 1} más";
+            ExtraCountText.Text = $"+{count - 1} more";
             ExtraCountBadge.Visibility = Visibility.Visible;
         }
         else

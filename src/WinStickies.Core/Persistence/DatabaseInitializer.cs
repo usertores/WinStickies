@@ -45,7 +45,7 @@ public sealed class DatabaseInitializer
 
             CREATE TABLE IF NOT EXISTS notes (
                 id TEXT PRIMARY KEY,
-                title TEXT NOT NULL DEFAULT 'Nueva nota',
+                title TEXT NOT NULL DEFAULT 'New note',
                 content_markdown TEXT NOT NULL DEFAULT '',
                 color_theme TEXT NOT NULL DEFAULT 'yellow',
                 x REAL NOT NULL DEFAULT 120,

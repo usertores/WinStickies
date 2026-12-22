@@ -13,10 +13,10 @@ if ([string]::IsNullOrWhiteSpace($SourceDir)) {
     $repoRoot = Split-Path -Parent $PSScriptRoot
     $csproj = Join-Path $repoRoot "src\WinStickies.App\WinStickies.App.csproj"
     if (-not (Test-Path $csproj)) {
-        throw "No se encontro $csproj. Especifica -SourceDir con una carpeta publicada."
+        throw "Could not find $csproj. Specify -SourceDir with a published folder."
     }
 
-    # The compiled TipTap editor is not versioned: build it when missing or older than its sources,
+    # The compiled TipTap editor is not committed to git: build it when missing or older than its sources,
     # otherwise notes would open without an editor.
     $editorIndex = Join-Path $repoRoot "src\WinStickies.App\Assets\editor\index.html"
     $editorSource = Join-Path $repoRoot "src\editor-web"
@@ -24,41 +24,41 @@ if ([string]::IsNullOrWhiteSpace($SourceDir)) {
         Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 1
     if (-not (Test-Path $editorIndex) -or (Get-Item $editorIndex).LastWriteTimeUtc -lt $newestSource.LastWriteTimeUtc) {
         if (-not (Get-Command npm.cmd -ErrorAction SilentlyContinue)) {
-            throw "Falta compilar el editor (src\editor-web) y no se encontro npm. Instala Node.js 20 o posterior y vuelve a ejecutar el instalador."
+            throw "The rich-text editor (src\editor-web) has not been built and npm was not found. Install Node.js 20 or later and re-run the installer."
         }
 
-        Write-Host "Compilando el editor (src\editor-web)..."
+        Write-Host "Building rich-text editor (src\editor-web)..."
         Push-Location $editorSource
         try {
             & npm.cmd ci --no-audit --no-fund
-            if ($LASTEXITCODE -ne 0) { throw "Error en npm ci (codigo $LASTEXITCODE)." }
+            if ($LASTEXITCODE -ne 0) { throw "npm ci failed (exit code $LASTEXITCODE)." }
             & npm.cmd run build
-            if ($LASTEXITCODE -ne 0) { throw "Error al compilar el editor (codigo $LASTEXITCODE)." }
+            if ($LASTEXITCODE -ne 0) { throw "Editor build failed (exit code $LASTEXITCODE)." }
         }
         finally {
             Pop-Location
         }
     }
 
-    Write-Host "Publicando WinStickies (Release win-x64)..."
+    Write-Host "Publishing WinStickies (Release win-x64)..."
     & dotnet publish $csproj -c Release -r win-x64 --self-contained false
     if ($LASTEXITCODE -ne 0) {
-        throw "Error en dotnet publish (codigo $LASTEXITCODE)."
+        throw "dotnet publish failed (exit code $LASTEXITCODE)."
     }
 
-    $SourceDir = Join-Path $repoRoot "src\WinStickies.App\bin\Release\net10.0-windows\win-x64\publish"
+    $SourceDir = Join-Path $repoRoot "src\WinStickies.App\bin\Release\net10.0-windows10.0.19041.0\win-x64\publish"
 }
 
 $sourceExe = Join-Path $SourceDir "WinStickies.exe"
 if (-not (Test-Path $sourceExe)) {
-    throw "No se encontro WinStickies.exe en '$SourceDir'."
+    throw "WinStickies.exe was not found in '$SourceDir'."
 }
 
 # Stop running instances cleanly before replacing files
 foreach ($procName in @("WinStickies", "WinStickies.App")) {
     $running = Get-Process -Name $procName -ErrorAction SilentlyContinue
     if ($running) {
-        Write-Host "Cerrando instancias activas de $procName..."
+        Write-Host "Stopping running instances of $procName..."
         $running | Stop-Process -Force
         Start-Sleep -Milliseconds 400
     }
@@ -90,7 +90,7 @@ $shortcut = $wsh.CreateShortcut($shortcutPath)
 $shortcut.TargetPath = $installedExe
 $shortcut.WorkingDirectory = $InstallDir
 $shortcut.IconLocation = "$installedExe,0"
-$shortcut.Description = "WinStickies - Notas adhesivas nativas para Windows 11"
+$shortcut.Description = "WinStickies - Native sticky notes for Windows 11"
 $shortcut.Save()
 
 # Register in Windows Installed Apps (per-user HKCU\...\Uninstall\WinStickies)
@@ -118,8 +118,8 @@ if (-not [string]::IsNullOrWhiteSpace($existingRun)) {
     Set-ItemProperty -Path $runRegPath -Name "WinStickies" -Value "`"$installedExe`""
 }
 
-Write-Host "WinStickies v$AppVersion instalado correctamente en: $InstallDir"
-Write-Host "Acceso directo en Menu Inicio: $shortcutPath"
+Write-Host "WinStickies v$AppVersion installed successfully in: $InstallDir"
+Write-Host "Start Menu shortcut: $shortcutPath"
 
 if ($Launch) {
     Start-Process -FilePath $installedExe -WorkingDirectory $InstallDir

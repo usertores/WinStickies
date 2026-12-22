@@ -58,7 +58,7 @@ html[data-compact="true"] .ProseMirror p:first-child {
 }
 
 #editor-root.is-drag-over::after {
-  content: "Suelta la imagen aquí";
+  content: "Drop image here";
   position: fixed;
   inset: 10px;
   display: flex;

@@ -28,7 +28,7 @@ namespace WinStickies.App.Views;
 
 /// <summary>
 /// Microsoft OneNote Sticky Notes-styled Hub with inline note editing, Source linking,
-/// contextual "Tus notas de ..." recommendations, and Dock to Desktop via AppBarDockHelper.
+/// contextual "Your notes for ..." recommendations, and Dock to Desktop via AppBarDockHelper.
 /// Closing the Hub hides it to tray while keeping all open floating sticky notes alive.
 /// </summary>
 public partial class HubWindow : Window
@@ -211,7 +211,7 @@ public partial class HubWindow : Window
 
     private void UpdateDockChromeState(bool isDocked)
     {
-        DockMenuItem.Header = isDocked ? "Desacoplar del escritorio" : "Acoplar al escritorio";
+        DockMenuItem.Header = isDocked ? "Undock from desktop" : "Dock to desktop";
         RootBorder.CornerRadius = isDocked ? new CornerRadius(0) : new CornerRadius(8);
         RootBorder.BorderThickness = isDocked ? new Thickness(1, 0, 0, 0) : new Thickness(1);
         if (_sourceInitialized)
@@ -536,7 +536,7 @@ public partial class HubWindow : Window
             var allIncludingArchived = _manager.GetAllNotes(includeArchived: true);
             activeNotes = allIncludingArchived.Where(n => !n.IsArchived).ToList();
             baseNotes = allIncludingArchived.Where(n => n.IsArchived);
-            RecentSectionTitle.Text = "Archivadas";
+            RecentSectionTitle.Text = "Archived";
         }
         else
         {
@@ -546,10 +546,10 @@ public partial class HubWindow : Window
                 HubStatusFilter.Linked => activeNotes.Where(n => n.ContextLinks.Count > 0),
                 _ => activeNotes
             };
-            RecentSectionTitle.Text = "Notas recientes";
+            RecentSectionTitle.Text = "Recent notes";
         }
 
-        // Section A: "Tus notas de [icon] <App>"
+        // Section A: "Your notes for [icon] <App>"
         var query = SearchBox.Text?.Trim() ?? string.Empty;
         if (!_currentContext.IsEmpty && _statusFilter != HubStatusFilter.Archived && string.IsNullOrWhiteSpace(query))
         {
@@ -583,7 +583,7 @@ public partial class HubWindow : Window
             RelatedNotesPanel.Visibility = Visibility.Collapsed;
         }
 
-        // Section B: "Notas recientes" / filtered list
+        // Section B: "Recent notes" / filtered list
         if (!string.IsNullOrWhiteSpace(_selectedColorFilter))
         {
             baseNotes = baseNotes.Where(n =>
@@ -612,21 +612,21 @@ public partial class HubWindow : Window
             EmptyStatePanel.Visibility = Visibility.Visible;
             if (!string.IsNullOrWhiteSpace(query))
             {
-                EmptyStateTitle.Text = "Sin coincidencias";
-                EmptyStateSubtitle.Text = $"No hay notas que contengan «{query}».";
+                EmptyStateTitle.Text = "No matches";
+                EmptyStateSubtitle.Text = $"No notes contain \"{query}\".";
             }
             else if (!string.IsNullOrWhiteSpace(_selectedColorFilter))
             {
-                EmptyStateTitle.Text = "Sin notas de este color";
-                EmptyStateSubtitle.Text = "Pulsa el mismo color de nuevo para quitar el filtro.";
+                EmptyStateTitle.Text = "No notes with this color";
+                EmptyStateSubtitle.Text = "Click the same color again to clear the filter.";
             }
             else
             {
                 (EmptyStateTitle.Text, EmptyStateSubtitle.Text) = _statusFilter switch
                 {
-                    HubStatusFilter.Archived => ("No hay notas archivadas", "Las notas que archives aparecerán aquí."),
-                    HubStatusFilter.Linked => ("No hay notas vinculadas", "Vincula una nota a una app, archivo o web para verla aquí."),
-                    _ => ("No hay notas todavía", "Pulsa «+ Nota» arriba para crear la primera.")
+                    HubStatusFilter.Archived => ("No archived notes", "Notes you archive will appear here."),
+                    HubStatusFilter.Linked => ("No linked notes", "Link a note to an app, file, or website to see it here."),
+                    _ => ("No notes yet", "Click \"+ Note\" above to create your first one.")
                 };
             }
         }
@@ -749,6 +749,7 @@ public partial class HubWindow : Window
                 InlineEditorCard.Visibility == Visibility.Visible)
             {
                 InlineEditorWebView.Visibility = Visibility.Visible;
+                InlineEditorWebView.UpdateWindowPos(); // See StickyNoteWindow.RevealEditor
                 if (shouldFocus)
                 {
                     InlineEditorWebView.Focus();
@@ -1173,7 +1174,7 @@ public partial class HubWindow : Window
             return;
         }
 
-        InlineArchivePopupText.Text = _inlineNote.IsArchived ? "Restaurar nota" : "Archivar nota";
+        InlineArchivePopupText.Text = _inlineNote.IsArchived ? "Restore note" : "Archive note";
 
         var source = _inlineNote.ContextLinks.FirstOrDefault();
         if (source is not null)
@@ -1202,8 +1203,8 @@ public partial class HubWindow : Window
             var ctxIcon = SourceIconHelper.DecodeIcon(ctx.IconBase64);
             InlineLinkCurrentIcon.Source = ctxIcon;
             InlineLinkCurrentIcon.Visibility = ctxIcon is not null ? Visibility.Visible : Visibility.Collapsed;
-            InlineLinkCurrentText.Text = $"Vincular con {ctx.DisplayTitle}";
-            InlineLinkCurrentButton.ToolTip = $"Vincular esta nota con «{ctx.DisplayTitle}»";
+            InlineLinkCurrentText.Text = $"Link to {ctx.DisplayTitle}";
+            InlineLinkCurrentButton.ToolTip = $"Link this note to \"{ctx.DisplayTitle}\"";
             InlineLinkCurrentButton.Visibility = Visibility.Visible;
         }
         else
@@ -1324,7 +1325,7 @@ public partial class HubWindow : Window
             {
                 Style = swatchButtonStyle,
                 Tag = theme.Key,
-                ToolTip = $"Filtrar por {theme.DisplayName}",
+                ToolTip = $"Filter by {theme.DisplayName}",
                 Margin = new Thickness(0, 0, 5, 0),
                 Content = ring
             };
@@ -1418,10 +1419,10 @@ public partial class HubWindow : Window
     {
         var confirmed = FluentConfirmDialog.Show(
             this,
-            "Eliminar nota",
-            "¿Seguro que quieres eliminar esta nota? Esta acción no se puede deshacer.",
-            confirmText: "Eliminar",
-            cancelText: "Cancelar",
+            "Delete note",
+            "Are you sure you want to delete this note? This action cannot be undone.",
+            confirmText: "Delete",
+            cancelText: "Cancel",
             isDanger: true,
             isDark: _isDark);
 

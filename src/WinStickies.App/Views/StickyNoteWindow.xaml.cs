@@ -319,6 +319,11 @@ public partial class StickyNoteWindow : Window
         Dispatcher.BeginInvoke(DispatcherPriority.Render, new Action(() =>
         {
             EditorWebView.Visibility = _note.IsCollapsed ? Visibility.Collapsed : Visibility.Visible;
+
+            // The editor is created while hidden, and WPF does not send its size to a hidden HwndHost. Showing it
+            // does not trigger a layout pass, so WebView2 could keep its default size and the note looked empty.
+            EditorWebView.UpdateWindowPos();
+
             if (_focusEditor && !_note.IsCollapsed && !_isClosing && !_isClosed)
             {
                 EditorWebView.Focus();
@@ -777,7 +782,7 @@ public partial class StickyNoteWindow : Window
         PopupDivider1.Background = dividerBrush;
         PopupDivider2.Background = dividerBrush;
         PopupDivider3.Background = dividerBrush;
-        PopupCollapseLabel.Text = _note.IsCollapsed ? "Desplegar nota" : "Colapsar nota";
+        PopupCollapseLabel.Text = _note.IsCollapsed ? "Expand note" : "Collapse note";
 
         MoreMenuSurface.Background = FreezeBrush(isDarkFlyout
             ? MediaColor.FromRgb(0x2C, 0x2E, 0x34)
@@ -912,8 +917,8 @@ public partial class StickyNoteWindow : Window
         if (ctx.IsEmpty)
         {
             LinkContextButton.ToolTip = existing is not null
-                ? $"Fuente vinculada: {SourceIconHelper.GetSourceDisplayText(existing)}"
-                : "Sin aplicación activa detectada";
+                ? $"Linked source: {SourceIconHelper.GetSourceDisplayText(existing)}"
+                : "No active app detected";
             return;
         }
 
@@ -922,11 +927,11 @@ public partial class StickyNoteWindow : Window
 
         if (existing is not null && IsSameSource(existing, candidate))
         {
-            LinkContextButton.ToolTip = $"Fuente vinculada: {targetName} (clic para quitar)";
+            LinkContextButton.ToolTip = $"Linked source: {targetName} (click to unlink)";
         }
         else
         {
-            LinkContextButton.ToolTip = $"Vincular con {targetName}";
+            LinkContextButton.ToolTip = $"Link to {targetName}";
         }
     }
 
@@ -1184,7 +1189,7 @@ public partial class StickyNoteWindow : Window
 
     private void NoteContextMenu_Opened(object sender, RoutedEventArgs e)
     {
-        CollapseMenuItem.Header = _note.IsCollapsed ? "Desplegar nota" : "Colapsar nota";
+        CollapseMenuItem.Header = _note.IsCollapsed ? "Expand note" : "Collapse note";
         AlwaysOnTopMenuItem.IsChecked = _note.AlwaysOnTop;
     }
 
@@ -1332,8 +1337,8 @@ public partial class StickyNoteWindow : Window
     {
         var dlg = new WpfOpenFileDialog
         {
-            Title = "Insertar imagen en la nota",
-            Filter = "Imágenes|*.png;*.jpg;*.jpeg;*.webp;*.gif|Todos los archivos|*.*"
+            Title = "Insert image into note",
+            Filter = "Images|*.png;*.jpg;*.jpeg;*.webp;*.gif|All files|*.*"
         };
 
         if (dlg.ShowDialog(this) != true || !File.Exists(dlg.FileName))
@@ -1407,10 +1412,10 @@ public partial class StickyNoteWindow : Window
     {
         var confirmed = FluentConfirmDialog.Show(
             this,
-            "Eliminar nota",
-            "¿Seguro que quieres eliminar esta nota? Esta acción no se puede deshacer.",
-            confirmText: "Eliminar",
-            cancelText: "Cancelar",
+            "Delete note",
+            "Are you sure you want to delete this note? This action cannot be undone.",
+            confirmText: "Delete",
+            cancelText: "Cancel",
             isDanger: true,
             isDark: NoteThemePalette.Get(_note.ColorTheme).IsDark);
 
