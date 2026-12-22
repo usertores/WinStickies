@@ -183,7 +183,7 @@ KEY FEATURES
 
 ### A. GitHub Releases (Automated)
 
-Pushing a semantic version tag triggers `.github/workflows/release.yml`, which builds `src/editor-web`, runs all xUnit tests, creates the portable `.zip` + unsigned `.msix` + `SHA256SUMS.txt`, and publishes a GitHub Release automatically:
+Pushing a semantic version tag triggers `.github/workflows/release.yml`, which builds `src/editor-web`, runs all xUnit tests, creates the portable `.zip` + `SHA256SUMS.txt`, and publishes a GitHub Release automatically. The unsigned `.msix` is kept as a workflow artifact for Partner Center only, because Windows cannot install it until the Store signs it:
 
 ```powershell
 git tag v1.0.1
@@ -296,7 +296,7 @@ Template `bucket/winstickies.json` (replace `<SHA256>` from `SHA256SUMS.txt`):
 
 ### D. Launch & Discovery Checklist
 
-- [ ] **GitHub Release:** Tag `v1.0.1`, verify `release.yml` finishes green and attaches portable `.zip`, `.msix`, and `SHA256SUMS.txt`.
+- [ ] **GitHub Release:** Tag `v1.0.1`, verify `release.yml` finishes green and attaches the portable `.zip` and `SHA256SUMS.txt`.
 - [ ] **Microsoft Store:** Publish listing with 4–6 clean Windows 11 screenshots (1920×1080 showing floating notes, Window Shade, Hub with contextual suggestions, dark Mica mode, and formatting toolbar).
 - [ ] **WinGet & Scoop:** Submit `winget-pkgs` PR and `scoop-extras` PR (once GitHub repo meets community popularity thresholds or via personal Scoop bucket first).
 - [ ] **AlternativeTo:** Submit WinStickies as an open-source, free alternative to **Microsoft Sticky Notes**, **Stickies (Zhorn)**, **macOS Stickies**, and **Simple Sticky Notes**.
