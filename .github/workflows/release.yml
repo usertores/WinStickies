@@ -90,7 +90,6 @@ jobs:
 
       - name: Build MSIX package (win-x64)
         run: |
-          $ver = "${{ steps.version.outputs.semver }}"
           $msixVer = "${{ steps.version.outputs.msix_version }}"
 
           .\scripts\Build-Msix.ps1 `
@@ -98,10 +97,6 @@ jobs:
             -Architecture x64 `
             -OutputDir "artifacts/msix" `
             -SkipEditorBuild
-
-          $builtMsix = "artifacts/msix/WinStickies-$msixVer-x64.msix"
-          $releaseMsix = "artifacts/release/WinStickies-v$ver-x64.msix"
-          Copy-Item -Path $builtMsix -Destination $releaseMsix -Force
 
       - name: Compute SHA256SUMS
         run: |
@@ -123,9 +118,12 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: winstickies-v${{ steps.version.outputs.semver }}-release
-          path: artifacts/release/*
+          path: |
+            artifacts/release/*
+            artifacts/msix/*.msix
           if-no-files-found: error
 
+      # The MSIX is unsigned (the Store signs it), so Windows refuses to install it: keep it as a workflow artifact only.
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
@@ -134,5 +132,4 @@ jobs:
           generate_release_notes: true
           files: |
             artifacts/release/WinStickies-v${{ steps.version.outputs.semver }}-win-x64-portable.zip
-            artifacts/release/WinStickies-v${{ steps.version.outputs.semver }}-x64.msix
             artifacts/release/SHA256SUMS.txt
