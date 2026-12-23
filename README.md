@@ -155,6 +155,13 @@ Everything is configurable through a crisp, `PerMonitorV2` DPI-aware Fluent sett
 
 Nothing else to install: .NET is included and WebView2 ships with Windows 11 (64-bit).
 
+Or install via **[Scoop](https://github.com/usertores/scoop-winstickies)** *(WinGet `WinStickies.WinStickies` [PR #515328](https://github.com/microsoft/winget-pkgs/pull/515328) pending merge)*:
+
+```powershell
+scoop bucket add winstickies https://github.com/usertores/scoop-winstickies
+scoop install winstickies/winstickies
+```
+
 ### Building from source: prerequisites
 - **Windows 11** (64-bit)
 - **[.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)** and **[Node.js 20+](https://nodejs.org/)**
