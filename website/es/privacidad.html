@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Política de privacidad: WinStickies</title>
+  <meta name="description" content="Qué guarda WinStickies en tu PC, qué lee de otras ventanas y los únicos datos que salen de tu equipo.">
+  <link rel="canonical" href="https://winstickies.pages.dev/es/privacidad">
+  <link rel="alternate" hreflang="en" href="https://winstickies.pages.dev/privacy">
+  <link rel="alternate" hreflang="es" href="https://winstickies.pages.dev/es/privacidad">
+  <link rel="alternate" hreflang="x-default" href="https://winstickies.pages.dev/privacy">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="es_ES">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:site_name" content="WinStickies">
+  <meta property="og:title" content="Política de privacidad: WinStickies">
+  <meta property="og:url" content="https://winstickies.pages.dev/es/privacidad">
+  <meta property="og:image" content="https://winstickies.pages.dev/assets/share.png">
+  <meta name="theme-color" content="#FFE66D" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#24221B" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" href="/assets/icon-180.png">
+  <link rel="stylesheet" href="/styles.css?v=2">
+</head>
+<body>
+  <a class="skip" href="#main">Saltar al contenido</a>
+  <div class="plain-top">
+    <header class="top wrap">
+      <a class="brand" href="/es/"><img src="/assets/icon-96.png" alt="" width="32" height="32">WinStickies</a>
+      <nav aria-label="Principal">
+        <a href="/es/#instalar">Instalar</a>
+        <a href="/es/#atajos">Atajos</a>
+        <a href="https://github.com/usertores/WinStickies">GitHub</a>
+        <a href="/privacy" lang="en" hreflang="en">English</a>
+      </nav>
+    </header>
+  </div>
+
+  <main id="main" class="wrap">
+    <article class="article">
+      <h1>Política de privacidad</h1>
+      <p class="aside">Para la aplicación WinStickies y esta web. Última actualización: <time datetime="2026-12-23">23 de diciembre de 2026</time>.</p>
+
+      <p>WinStickies guarda tus notas en tu PC. No tiene cuentas, ni sincronización, ni anuncios, ni analíticas, y su desarrollador no recibe nada: ni tus notas, ni cómo usas la app, ni informes de errores.</p>
+      <p>La única parte que se comunica con Microsoft es un componente de Windows que usa la aplicación, explicado en <a href="#webview2">Microsoft WebView2</a>.</p>
+
+      <h2>Qué se guarda en tu PC</h2>
+      <p>Todo está en una sola carpeta, <code>%LocalAppData%\WinStickies</code>:</p>
+      <ul>
+        <li><code>winstickies.db</code> guarda tus notas, sus colores, tamaños y posiciones, los orígenes vinculados y tus ajustes.</li>
+        <li><code>attachments</code> guarda las imágenes que añades a las notas.</li>
+        <li><code>WebView2Data</code> guarda archivos de trabajo del componente que muestra el editor de texto.</li>
+      </ul>
+      <p>Si instalas WinStickies desde la Microsoft Store, Windows mantiene esa carpeta dentro del espacio privado de la app, <code>%LocalAppData%\Packages\RafaTorres.WinStickies_0mr4yb00z4a8e\LocalCache\Local\WinStickies</code>. Si ya habías usado la versión zip, la de la Store sigue usando la carpeta original.</p>
+      <p>Las notas no están cifradas, así que cualquiera que pueda abrir los archivos de tu cuenta de Windows puede leerlas.</p>
+
+      <h2>Qué lee de otras ventanas</h2>
+      <p>Para vincular notas con lo que estás haciendo, WinStickies consulta la ventana activa: el nombre y el icono del programa, el título de la ventana y, en los navegadores compatibles, la dirección de la página. Lo compara localmente con los orígenes de tus notas en tu propio PC.</p>
+      <p>Solo guarda ese dato cuando una nota recibe un origen. Por defecto ocurre al crear una nota, y el origen aparece arriba en la propia nota, donde puedes quitarlo.</p>
+      <p>Puedes limitarlo cuando quieras:</p>
+      <ul>
+        <li>Desactiva los orígenes automáticos o los avisos de notas vinculadas en los ajustes.</li>
+        <li>Páusalo desde el icono de WinStickies junto al reloj.</li>
+        <li>Excluye programas y webs en los ajustes. 1Password, KeePass, KeePassXC y Bitwarden vienen excluidos de serie.</li>
+        <li>Las ventanas privadas y de incógnito se ignoran salvo que cambies ese ajuste.</li>
+      </ul>
+
+      <h2 id="webview2">Microsoft WebView2</h2>
+      <p>El editor de texto dentro de cada nota se muestra con Microsoft Edge WebView2, incluido en Windows&nbsp;11. El editor se carga desde los archivos locales de la app, no desde internet.</p>
+      <p>WebView2 es software de Microsoft y envía a Microsoft datos de diagnóstico sobre su funcionamiento. La cantidad depende de tu configuración en Windows (Configuración → Privacidad y seguridad → Diagnósticos y comentarios). También incluye Microsoft Defender SmartScreen, que puede enviar información a Microsoft para comprobar contenido no seguro. Ambos están cubiertos por la <a href="https://privacy.microsoft.com/privacystatement">Declaración de privacidad de Microsoft</a> y explicados en <a href="https://learn.microsoft.com/microsoft-edge/webview2/concepts/data-privacy">Datos y privacidad en WebView2</a>.</p>
+
+      <h2>Enlaces en tus notas</h2>
+      <p>Cuando haces clic en un enlace o en un origen web de una nota, se abre en tu navegador y se aplica la política de esa página.</p>
+
+      <h2>Cómo borrar tus datos</h2>
+      <p>Puedes borrar cualquier nota desde la lista de la app. Para borrarlo todo, cierra WinStickies desde el icono junto al reloj y borra la carpeta <code>%LocalAppData%\WinStickies</code>.</p>
+      <p>Desinstalar la versión de Microsoft Store también borra las notas guardadas en el espacio privado de la app. Exporta antes como archivos Markdown las que quieras conservar.</p>
+
+      <h2>Esta web</h2>
+      <p>Esta web no usa cookies, analíticas ni formularios. Lo que escribes en las notas de ejemplo de la portada se queda en tu navegador y desaparece al cerrar la página. La web está alojada en Cloudflare, que procesa la dirección IP de las visitas para servirla, y la descarga viene de GitHub. Se aplican sus políticas: <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare</a> y <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">GitHub</a>.</p>
+
+      <h2>Menores</h2>
+      <p>WinStickies no recopila datos personales de nadie, incluidos menores.</p>
+
+      <h2>Cambios y preguntas</h2>
+      <p>Si esta política cambia, la nueva versión aparecerá en esta página con su fecha. Si tienes dudas, <a href="https://github.com/usertores/WinStickies/issues">abre un issue en GitHub</a>. Los issues son públicos, así que no incluyas datos privados.</p>
+    </article>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <p>WinStickies es gratis y de código abierto bajo licencia MIT.</p>
+      <nav aria-label="Pie de página">
+        <a href="https://github.com/usertores/WinStickies">Código fuente</a>
+        <a href="https://github.com/usertores/WinStickies/issues">Informar de un fallo</a>
+        <a href="https://github.com/usertores/WinStickies/releases">Todas las versiones</a>
+        <a href="/es/">Inicio</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>

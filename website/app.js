@@ -3,6 +3,10 @@
   const desk = document.getElementById("notes");
   if (!desk) return;
 
+  const isEs = (document.documentElement.lang || "").toLowerCase().startsWith("es");
+  const COLOR_NAMES = isEs
+    ? { yellow: "Amarillo", green: "Verde", pink: "Rosa", purple: "Morado", blue: "Azul", gray: "Carbón" }
+    : { yellow: "Yellow", green: "Green", pink: "Pink", purple: "Purple", blue: "Blue", gray: "Charcoal" };
   const restore = document.getElementById("restore");
   const SNAP = 14;
   const COLORS = { yellow: "#FFE66D", green: "#A1EF9B", pink: "#FFBBDD", purple: "#D8AEFF", blue: "#9EDFFF", gray: "#696969" };
@@ -52,7 +56,7 @@
       const b = document.createElement("button");
       b.type = "button";
       b.style.setProperty("--c", hex);
-      b.setAttribute("aria-label", name === "gray" ? "Charcoal" : name[0].toUpperCase() + name.slice(1));
+      b.setAttribute("aria-label", COLOR_NAMES[name] || name);
       b.addEventListener("click", () => { note.dataset.color = name; closeMenu(note); tried("color"); });
       row.append(b);
     }
@@ -64,7 +68,7 @@
     note.removeAttribute("id");
     note.classList.remove("rolled", "moving");
     closeMenu(note);
-    note.querySelector(".title").textContent = "New note";
+    note.querySelector(".title").textContent = isEs ? "Nueva nota" : "New note";
     note.querySelector(".text").innerHTML = "<p><br></p>";
     note.querySelector(".tools")?.remove();
     note.style.width = `${Math.min(260, desk.clientWidth - 36)}px`;
@@ -123,7 +127,9 @@
     // The same from the keyboard: arrows move the note, Enter rolls it up.
     title.tabIndex = 0;
     title.setAttribute("role", "button");
-    title.setAttribute("aria-label", `${title.textContent}. Arrow keys move this note, Enter rolls it up`);
+    title.setAttribute("aria-label", isEs
+      ? `${title.textContent}. Las flechas mueven esta nota, Intro la enrolla`
+      : `${title.textContent}. Arrow keys move this note, Enter rolls it up`);
     title.addEventListener("keydown", (e) => {
       const step = { ArrowLeft: [-16, 0], ArrowRight: [16, 0], ArrowUp: [0, -16], ArrowDown: [0, 16] }[e.key];
       if (step) {

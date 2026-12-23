@@ -1,13 +1,38 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
     <loc>https://winstickies.pages.dev/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://winstickies.pages.dev/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://winstickies.pages.dev/es/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://winstickies.pages.dev/"/>
+    <lastmod>2026-12-23</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+  </url>
+  <url>
+    <loc>https://winstickies.pages.dev/es/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://winstickies.pages.dev/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://winstickies.pages.dev/es/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://winstickies.pages.dev/"/>
     <lastmod>2026-12-23</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
     <loc>https://winstickies.pages.dev/privacy</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://winstickies.pages.dev/privacy"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://winstickies.pages.dev/es/privacidad"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://winstickies.pages.dev/privacy"/>
+    <lastmod>2026-12-23</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://winstickies.pages.dev/es/privacidad</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://winstickies.pages.dev/privacy"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://winstickies.pages.dev/es/privacidad"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://winstickies.pages.dev/privacy"/>
     <lastmod>2026-12-23</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
