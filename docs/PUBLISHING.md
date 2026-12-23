@@ -328,14 +328,14 @@ npx wrangler pages deploy website --project-name winstickies --branch main
 
 ### E. Launch & Discovery Checklist
 
-- [ ] **GitHub Release:** Tag `v1.0.1`, verify `release.yml` finishes green and attaches the portable `.zip` and `SHA256SUMS.txt`.
-- [ ] **Microsoft Store:** Publish listing with 4–6 clean Windows 11 screenshots (1920×1080 showing floating notes, Window Shade, Hub with contextual suggestions, dark Mica mode, and formatting toolbar).
-- [ ] **WinGet & Scoop:** Submit `winget-pkgs` PR and `scoop-extras` PR (once GitHub repo meets community popularity thresholds or via personal Scoop bucket first).
-- [ ] **AlternativeTo:** Submit WinStickies as an open-source, free alternative to **Microsoft Sticky Notes**, **Stickies (Zhorn)**, **macOS Stickies**, and **Simple Sticky Notes**.
-- [ ] **Product Hunt:** Schedule a Tuesday–Thursday launch with a 30-second GIF/video showing Window Shade, magnetic snapping, and 1-click contextual linking.
-- [ ] **Reddit:** Share a genuine, demo-first post (short video + GitHub/Store link, highlighting 100% local privacy & 0% idle CPU) in:
-  - `r/Windows11` (respecting self-promotion day/rules)
-  - `r/windows`
-  - `r/software`
-  - `r/dotnet` (technical breakdown of `.NET 10` + `WPF` + `CsWin32` + shared `WebView2` + `SetWinEventHook`)
-  - `r/opensource`
+Ready-to-paste copy for every directory and community launch lives in [`docs/LAUNCH_KIT.md`](LAUNCH_KIT.md).
+
+- [x] **GitHub Release:** Tag `v1.0.1`, verify `release.yml` finishes green and attaches `WinStickies-v1.0.1-win-x64-portable.zip` and `SHA256SUMS.txt`.
+- [x] **Official Website & Search Indexing:** Live at `https://winstickies.pages.dev` (`/`, `/es/`, `/privacy`, `/es/privacidad`) with `WebSite` + `SoftwareApplication` Schema.org graph, verified in Google Search Console (`sitemap.xml` submitted) and pushed via IndexNow.
+- [x] **Microsoft Store Submission (`9P3K5HQ2S82H`):** App name `WinStickies` reserved (`RafaTorres.WinStickies`), unsigned `WinStickies-1.0.1.0-x64.msix` built and submitted in Partner Center with four `1920×1080` captures (`docs/images/store/`).
+  - [ ] Once Microsoft Store certification approves `https://apps.microsoft.com/detail/9P3K5HQ2S82H`, add the Store badge/button to `website/index.html`, `website/es/index.html`, and `README.md`.
+- [x] **Scoop (Official Bucket):** Published at [`usertores/scoop-winstickies`](https://github.com/usertores/scoop-winstickies) (`scoop bucket add winstickies https://github.com/usertores/scoop-winstickies && scoop install winstickies/winstickies`). *(Submit to `ScoopInstaller/Extras` once the GitHub repo reaches its 75-star threshold.)*
+- [x] **WinGet (`microsoft/winget-pkgs`):** Submitted `WinStickies.WinStickies` `1.0.1` in [microsoft/winget-pkgs#515328](https://github.com/microsoft/winget-pkgs/pull/515328) — Microsoft CLA signed and automated pipeline passed (`Azure-Pipeline-Passed`, `Validation-Completed`; awaiting moderator merge).
+- [ ] **AlternativeTo:** Submit WinStickies using the copy in [`docs/LAUNCH_KIT.md`](LAUNCH_KIT.md#1-alternativeto-httpsalternativetonetmanageadd-item).
+- [ ] **Product Hunt:** Launch Tuesday–Thursday once the Microsoft Store link is live, using the copy in [`docs/LAUNCH_KIT.md`](LAUNCH_KIT.md#2-product-hunt-httpswwwproducthuntcompostsnew).
+- [ ] **Reddit & Hacker News (`Show HN`):** Share using the templates in [`docs/LAUNCH_KIT.md`](LAUNCH_KIT.md#3-reddit) (`r/opensource` & `r/dotnet` anytime; `r/Windows11`, `r/windows`, `r/software` & `Show HN` once the Microsoft Store listing is live).

@@ -18,5 +18,5 @@ Lista organizada del estado actual y las mejoras pendientes para pulir WinSticki
 
 ## Pendiente (V2 / Futuro)
 - [ ] **Extensión companion opcional para navegadores (V2):** Native Messaging para URL exacta, título real y favicon incluso cuando UI Automation esté limitado.
-- [ ] **Empaquetado instalable (MSIX / instalador):** publicación self-contained o instalador listo para distribución.
+- [x] **Empaquetado instalable (MSIX / instalador):** script de instalación de usuario (`scripts/Install-WinStickies.ps1`), release portable self-contained (`v1.0.1`), bucket oficial de Scoop (`usertores/scoop-winstickies`), PR en WinGet (`microsoft/winget-pkgs#515328`) y paquete MSIX `1.0.1.0` enviado a Microsoft Store (`9P3K5HQ2S82H`).
 - [ ] **Animación fluida de Window Shade:** interpolación animada de altura al colapsar/desplegar una nota adhesiva.
