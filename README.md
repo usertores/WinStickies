@@ -152,7 +152,7 @@ Everything is configurable through a crisp, `PerMonitorV2` DPI-aware Fluent sett
 
 ### Option 1: Download the ready-made app (Recommended)
 
-1. Download **[WinStickies-v1.0.2-win-x64-portable.zip](https://github.com/usertores/WinStickies/releases/download/v1.0.2/WinStickies-v1.0.2-win-x64-portable.zip)** and extract it to a permanent folder.
+1. Download **[WinStickies-v1.0.3-win-x64-portable.zip](https://github.com/usertores/WinStickies/releases/download/v1.0.3/WinStickies-v1.0.3-win-x64-portable.zip)** and extract it to a permanent folder.
 2. Run `WinStickies.exe`. The app is not signed yet, so Windows SmartScreen may warn you: choose **More info → Run anyway**.
 
 Nothing else to install: .NET is included and WebView2 ships with Windows 11 (64-bit).
