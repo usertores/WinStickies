@@ -46,7 +46,7 @@ Windows users shouldn't have to choose between the tactile speed of **macOS Stic
 | :--- | :---: | :---: | :---: |
 | **Window Shade** (double-click header to collapse to 32 px strip) | ✅ | ❌ | ✅ |
 | **Magnetic Snapping** (monitors, corners & other notes, DPI-aware) | ✅ | ❌ | ❌ |
-| **Native Per-Note Opacity & Always-on-Top** | ✅ | ❌ | ✅ |
+| **Native Per-Note Opacity & Always-on-Top** | ✅ | ⚠️ Always-on-top only | ✅ |
 | **Live Markdown, Checklists, Code Blocks & Resizable Images** | ✅ | ⚠️ Basic | ⚠️ Rich Text |
 | **Inline Hub Editing + 1-Click Pop-Out (`↗`)** | ✅ | ✅ | ❌ |
 | **True Desktop Side Docking (`AppBar`)** | ✅ | ✅ | ❌ |
@@ -148,13 +148,19 @@ Everything is configurable through a crisp, `PerMonitorV2` DPI-aware Fluent sett
 
 ## 🚀 Installation
 
-### Prerequisites
+### Option 1: Download the ready-made app (Recommended)
+
+1. Download **[WinStickies-v1.0.1-win-x64-portable.zip](https://github.com/usertores/WinStickies/releases/download/v1.0.1/WinStickies-v1.0.1-win-x64-portable.zip)** and extract it to a permanent folder.
+2. Run `WinStickies.exe`. The app is not signed yet, so Windows SmartScreen may warn you: choose **More info → Run anyway**.
+
+Nothing else to install: .NET is included and WebView2 ships with Windows 11 (64-bit).
+
+### Building from source: prerequisites
 - **Windows 11** (64-bit)
-- **[.NET 10 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/10.0)**
-- **[.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)** and **[Node.js 20+](https://nodejs.org/)** to build from source (both options below)
+- **[.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)** and **[Node.js 20+](https://nodejs.org/)**
 - **Microsoft Edge WebView2 Runtime** *(pre-installed on Windows 11)*
 
-### Option 1: Install as a standard Windows 11 app (Recommended)
+### Option 2: Build and install as a standard Windows 11 app
 
 Clone the repository and run the included user-level installer — no administrator privileges required:
 
@@ -166,7 +172,7 @@ cd WinStickies
 
 This builds `Release (win-x64)`, installs `WinStickies.exe` to `%LocalAppData%\Programs\WinStickies\`, creates a **Start Menu shortcut**, and registers WinStickies in **Settings → Installed Apps** with a clean uninstaller (`.\scripts\Uninstall-WinStickies.ps1` — keeps your notes safe unless you pass `-PurgeData`).
 
-### Option 2: Run directly from source (Developers)
+### Option 3: Run directly from source (Developers)
 
 ```powershell
 # Required on a fresh clone, and whenever you modify the TipTap editor in src/editor-web

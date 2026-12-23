@@ -3,313 +3,92 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Privacy Policy — WinStickies</title>
-  <meta name="description" content="WinStickies Privacy Policy: 100% offline local SQLite storage, zero cloud sync, zero analytics or telemetry, and transparent explanation of local Win32 context linking.">
-  <meta name="robots" content="index, follow">
+  <title>Privacy policy: WinStickies</title>
+  <meta name="description" content="What WinStickies stores on your PC, what it reads from other windows, and the only data that leaves your computer.">
   <link rel="canonical" href="https://winstickies.pages.dev/privacy">
-
-  <!-- Open Graph -->
-  <meta property="og:type" content="article">
+  <meta property="og:type" content="website">
   <meta property="og:site_name" content="WinStickies">
-  <meta property="og:title" content="Privacy Policy — WinStickies">
-  <meta property="og:description" content="WinStickies stores all sticky notes locally on your Windows 11 PC in SQLite. Zero accounts, zero cloud sync, zero telemetry, and zero data sent off-device.">
+  <meta property="og:title" content="Privacy policy: WinStickies">
   <meta property="og:url" content="https://winstickies.pages.dev/privacy">
-  <meta property="og:image" content="https://winstickies.pages.dev/assets/hero-showcase.png">
-
-  <!-- Theme & Icons -->
-  <meta name="theme-color" content="#F3F5F8" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#17191E" media="(prefers-color-scheme: dark)">
-  <link rel="icon" href="/assets/favicon.ico" sizes="any">
-  <link rel="icon" type="image/png" href="/assets/app-icon.png" sizes="512x512">
-  <link rel="apple-touch-icon" href="/assets/app-icon.png">
-
-  <script>
-    (() => {
-      try {
-        const saved = localStorage.getItem("winstickies-theme");
-        if (saved === "dark" || saved === "light") {
-          document.documentElement.dataset.theme = saved;
-        }
-      } catch {}
-    })();
-  </script>
-
-  <link rel="stylesheet" href="/styles.css">
-
-  <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "WebPage",
-    "name": "Privacy Policy — WinStickies",
-    "url": "https://winstickies.pages.dev/privacy",
-    "dateModified": "2026-12-22",
-    "isPartOf": {
-      "@type": "WebSite",
-      "name": "WinStickies",
-      "url": "https://winstickies.pages.dev/"
-    }
-  }
-  </script>
+  <meta property="og:image" content="https://winstickies.pages.dev/assets/share.png">
+  <meta name="theme-color" content="#FFE66D" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#24221B" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" href="/assets/icon-180.png">
+  <link rel="stylesheet" href="/styles.css?v=2">
 </head>
 <body>
-  <a class="skip-link" href="#main-content">Skip to main content</a>
-
-  <header class="site-header">
-    <div class="container nav-inner">
-      <a class="brand" href="/" aria-label="WinStickies home">
-        <img src="/assets/app-icon.png" alt="WinStickies app icon" width="30" height="30">
-        <span>WinStickies</span>
-      </a>
-
-      <nav class="nav-links" id="primary-nav" data-nav-links aria-label="Primary navigation">
-        <a href="/">Home</a>
-        <a href="/#features">Features</a>
-        <a href="/#compare">Compare</a>
-        <a href="/#faq">FAQ</a>
-        <a href="/privacy" aria-current="page">Privacy</a>
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="plain-top">
+    <header class="top wrap">
+      <a class="brand" href="/"><img src="/assets/icon-96.png" alt="" width="32" height="32">WinStickies</a>
+      <nav aria-label="Main">
+        <a href="/#install">Install</a>
+        <a href="/#shortcuts">Shortcuts</a>
+        <a href="https://github.com/usertores/WinStickies">GitHub</a>
       </nav>
+    </header>
+  </div>
 
-      <div class="nav-actions">
-        <button
-          type="button"
-          class="icon-btn"
-          data-theme-toggle
-          aria-label="Toggle dark or light theme"
-          aria-pressed="false"
-        >
-          <svg class="theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"/>
-          </svg>
-          <svg class="theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="4"/>
-            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
-          </svg>
-        </button>
+  <main id="main" class="wrap">
+    <article class="article">
+      <h1>Privacy policy</h1>
+      <p class="aside">For the WinStickies app and this website. Last updated <time datetime="2026-12-23">December 23, 2026</time>.</p>
 
-        <a class="btn btn-primary btn-sm nav-cta-desktop" href="https://github.com/usertores/WinStickies/releases" rel="noopener">
-          Download
-        </a>
+      <p>WinStickies keeps your notes on your PC. It has no accounts, no sync, no ads and no analytics, and its developer receives nothing from it: not your notes, not how you use it, not crash reports.</p>
+      <p>The one part that contacts Microsoft is a Windows component the app uses, explained under <a href="#webview2">Microsoft WebView2</a>.</p>
 
-        <button
-          type="button"
-          class="icon-btn menu-toggle"
-          data-menu-toggle
-          aria-controls="primary-nav"
-          aria-expanded="false"
-          aria-label="Toggle navigation menu"
-        >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-            <line x1="4" y1="7" x2="20" y2="7"/>
-            <line x1="4" y1="12" x2="20" y2="12"/>
-            <line x1="4" y1="17" x2="20" y2="17"/>
-          </svg>
-        </button>
-      </div>
-    </div>
-  </header>
+      <h2>What is stored on your PC</h2>
+      <p>Everything is in one folder, <code>%LocalAppData%\WinStickies</code>:</p>
+      <ul>
+        <li><code>winstickies.db</code> has your notes, their colors, sizes and positions, the sources linked to them, and your settings.</li>
+        <li><code>attachments</code> has the images you add to notes.</li>
+        <li><code>WebView2Data</code> has working files of the component that displays the text editor.</li>
+      </ul>
+      <p>The notes are not encrypted, so anyone who can open your Windows account’s files can read them.</p>
 
-  <main id="main-content" class="legal-main">
-    <div class="container">
-      <article class="legal-shell">
-        <div class="legal-meta">
-          <span>Applies to: <strong>WinStickies for Windows 11</strong> (Microsoft Store &amp; GitHub releases)</span>
-          <span>Last updated: <time datetime="2026-12-22">December 22, 2026</time></span>
-        </div>
+      <h2>What it reads from other windows</h2>
+      <p>To link notes to what you are working on, WinStickies looks at the window you are using: the program’s name and icon, the window’s title and, in supported browsers, the address of the page. It compares them with the sources of your notes on your own PC.</p>
+      <p>It saves them only when a note gets a source. By default that happens when you create a note, and the source then appears at the top of the note, where you can remove it.</p>
+      <p>You can limit this:</p>
+      <ul>
+        <li>Turn off automatic sources, or the notices about linked notes, in the app’s settings.</li>
+        <li>Pause it from the WinStickies icon next to the clock.</li>
+        <li>Exclude programs and websites in settings. 1Password, KeePass, KeePassXC and Bitwarden are excluded from the start.</li>
+        <li>Private and incognito browser windows are ignored unless you change that setting.</li>
+      </ul>
 
-        <h1>Privacy Policy</h1>
-        <p>
-          WinStickies is a free, open-source, offline-first sticky notes application for Windows 11.
-          Protecting your privacy is a core architectural design principle: <strong>we do not collect, transmit,
-          sell, or have access to any of your notes, attachments, or usage data.</strong>
-        </p>
+      <h2 id="webview2">Microsoft WebView2</h2>
+      <p>The text editor inside each note is displayed with Microsoft Edge WebView2, which comes with Windows&nbsp;11. The editor itself is loaded from the app’s own files, not from the internet.</p>
+      <p>WebView2 is Microsoft’s software and sends Microsoft diagnostic data about how it is working. How much depends on what you chose in Windows, under Settings, Privacy &amp; security, Diagnostics &amp; feedback. It also includes Microsoft Defender SmartScreen, which can send Microsoft information to check for unsafe content. Both are covered by the <a href="https://privacy.microsoft.com/privacystatement">Microsoft Privacy Statement</a>, and Microsoft describes them in <a href="https://learn.microsoft.com/microsoft-edge/webview2/concepts/data-privacy">Data and privacy in WebView2</a>.</p>
 
-        <div class="legal-summary-grid" aria-label="Privacy policy summary">
-          <div class="legal-summary-item">
-            <span>Personal Data Collected</span>
-            <strong>None (Zero)</strong>
-          </div>
-          <div class="legal-summary-item">
-            <span>Data Sent Off-Device</span>
-            <strong>None — 100% Offline</strong>
-          </div>
-          <div class="legal-summary-item">
-            <span>Analytics / Telemetry / Ads</span>
-            <strong>None</strong>
-          </div>
-          <div class="legal-summary-item">
-            <span>Storage Location</span>
-            <strong>Local PC (<code>%LocalAppData%\WinStickies</code>)</strong>
-          </div>
-        </div>
+      <h2>Links in your notes</h2>
+      <p>When you click a link or a web source in a note, it opens in your browser, and that website’s own policy applies.</p>
 
-        <h2>1. Zero Data Collection &amp; Zero Telemetry</h2>
-        <p>
-          WinStickies operates entirely offline on your Windows 11 device. The application does not require an account,
-          does not connect to any cloud synchronization backend, and does not include third-party analytics, crash-reporting
-          SDKs, advertising frameworks, or usage telemetry.
-        </p>
+      <h2>Deleting your data</h2>
+      <p>You can delete any note from the list in the app. To delete everything, close WinStickies from its icon next to the clock and delete the folder <code>%LocalAppData%\WinStickies</code>.</p>
 
-        <h2>2. Data Stored Locally on Your Device</h2>
-        <p>
-          All content you create in WinStickies stays solely on your local storage under your Windows user profile:
-        </p>
-        <ul>
-          <li>
-            <strong>SQLite Database (<code>%LocalAppData%\WinStickies\winstickies.db</code>):</strong>
-            Stores your note Markdown text, color themes, window coordinates and dimensions, Window Shade collapsed state,
-            opacity, font preferences, application settings, and any <code>Source:</code> context links attached to notes.
-          </li>
-          <li>
-            <strong>Local Image Attachments (<code>%LocalAppData%\WinStickies\attachments\</code>):</strong>
-            Stores images that you explicitly drag, drop, or paste into your notes.
-          </li>
-          <li>
-            <strong>Local WebView2 Profile (<code>%LocalAppData%\WinStickies\WebView2Data\</code>):</strong>
-            Stores the local Microsoft Edge WebView2 runtime profile used exclusively to render the offline Markdown editor.
-          </li>
-        </ul>
+      <h2>This website</h2>
+      <p>The site has no cookies, analytics or forms. What you type in the sample notes on the home page stays in your browser and is gone when you close the page. The site is hosted by Cloudflare, which processes visitors’ IP addresses to deliver it, and the download comes from GitHub. Their own policies apply: <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare</a>, <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">GitHub</a>.</p>
 
-        <h2>3. Desktop Capabilities, Win32 Hooks &amp; Local Context Matching</h2>
-        <p>
-          When packaged for the Microsoft Store (MSIX), WinStickies declares the standard Windows desktop
-          <code>runFullTrust</code> capability strictly to provide native Windows 11 desktop features:
-        </p>
-        <ul>
-          <li>
-            <strong>Native Window Management:</strong> Borderless always-on-top sticky note windows, per-note opacity
-            (<code>WS_EX_LAYERED</code>), multi-monitor magnetic snapping, Windows 11 Mica/Acrylic backdrops, desktop edge
-            docking (<code>AppBar</code>), and customizable system-wide hotkeys.
-          </li>
-          <li>
-            <strong>Optional Local Context Linking (<code>SetWinEventHook</code> &amp; UI Automation):</strong>
-            To power 1-click <code>Source:</code> badges and surface notes you linked to a specific app, document, or webpage,
-            WinStickies listens locally to Windows foreground window events (<code>EVENT_SYSTEM_FOREGROUND</code> and
-            <code>EVENT_OBJECT_NAMECHANGE</code>) and, when a supported browser is active, reads the active address bar locally via
-            Windows UI Automation (<code>System.Windows.Automation</code>).
-          </li>
-        </ul>
-        <div class="legal-callout">
-          <strong>Strict local-only processing:</strong> Active window titles, application names, file paths, and browser URLs
-          observed for context matching are evaluated strictly in local RAM to match against your existing local notes. They are
-          <strong>never sent over the network</strong>, never logged to analytics, and only saved in your local SQLite database
-          when you create or keep a <code>Source:</code> link on a note.
-        </div>
+      <h2>Children</h2>
+      <p>WinStickies doesn’t collect personal data from anyone, including children.</p>
 
-        <h2>4. Built-In Context Privacy Controls</h2>
-        <p>
-          You are always in full control of local context detection:
-        </p>
-        <ul>
-          <li>
-            <strong>Default sensitive-app exclusions:</strong> Common password managers (<code>1password</code>,
-            <code>keepass</code>, <code>keepassxc</code>, <code>bitwarden</code>, <code>lastpass</code>, and
-            <code>dashlane</code>) are excluded out of the box. You can add or remove any application or domain in Settings.
-          </li>
-          <li>
-            <strong>Private &amp; incognito browsing protection:</strong> Browser windows identified as InPrivate, Incognito,
-            or Private Browsing are automatically ignored by default.
-          </li>
-          <li>
-            <strong>One-click pause &amp; opt-out:</strong> You can pause context detection at any time from the WinStickies
-            system tray icon, or disable automatic <code>Source:</code> capture and context suggestion toasts in Settings.
-          </li>
-        </ul>
-
-        <h2>5. Offline WebView2 Editor &amp; Network Behavior</h2>
-        <p>
-          WinStickies renders its Markdown editor inside a single shared Microsoft Edge <code>CoreWebView2Environment</code>
-          configured strictly for offline local assets:
-        </p>
-        <ul>
-          <li>
-            Editor scripts, styles, and note attachments are served exclusively from local virtual host mappings
-            (<code>https://appassets.local/</code> and <code>https://attachments.local/</code>) backed by local folders on your PC,
-            with network DNS resolution for those virtual hosts bypassed.
-          </li>
-          <li>
-            No remote scripts, fonts, or tracking pixels are loaded by the editor.
-          </li>
-          <li>
-            In-editor navigation to external URLs is blocked; external hyperlinks inside your notes are opened in your system's
-            default web browser only when you explicitly choose to open them (such as via <kbd>Ctrl</kbd> + <kbd>Click</kbd>
-            or clicking a <code>Source:</code> link).
-          </li>
-        </ul>
-
-        <h2>6. Third-Party Platforms &amp; Website Hosting</h2>
-        <p>
-          This static website does not use cookies, advertising trackers, or third-party analytics scripts. It stores at most
-          a single optional <code>winstickies-theme</code> preference (<code>light</code> or <code>dark</code>) in your
-          browser's <code>localStorage</code> if you click the theme toggle button.
-        </p>
-        <p>
-          If you install WinStickies through the Microsoft Store or download releases / open issues on GitHub, Microsoft's
-          or GitHub's respective privacy policies govern your interaction with their platforms.
-        </p>
-
-        <h2>7. Data Retention &amp; How to Delete All Local Data</h2>
-        <p>
-          Because all data lives exclusively on your PC, you can delete it permanently at any time:
-        </p>
-        <ol>
-          <li>Delete individual notes directly within WinStickies.</li>
-          <li>
-            To erase all WinStickies data (database, settings, image attachments, and WebView2 cache), close WinStickies
-            from the system tray and delete the folder:
-            <br>
-            <code>%LocalAppData%\WinStickies</code>
-          </li>
-          <li>
-            If you installed WinStickies via the PowerShell installer script, you can remove both the app and all local data
-            with: <code>.\scripts\Uninstall-WinStickies.ps1 -PurgeData</code>
-          </li>
-        </ol>
-
-        <h2>8. Children's Privacy</h2>
-        <p>
-          WinStickies does not collect personal data from any user, including children under the age of 13 (or the equivalent
-          minimum age in your jurisdiction).
-        </p>
-
-        <h2>9. Open Source Verification &amp; Policy Updates</h2>
-        <p>
-          WinStickies is open source under the MIT License; anyone can inspect the exact storage, WebView2, and privacy-filter
-          implementation in the public repository at
-          <a href="https://github.com/usertores/WinStickies" rel="noopener">github.com/usertores/WinStickies</a>.
-          If this Privacy Policy is ever updated, the revised version will be posted at this URL with an updated revision date.
-        </p>
-
-        <h2>10. Contact</h2>
-        <p>
-          If you have any questions about this Privacy Policy, Microsoft Store certification details, or data handling in
-          WinStickies, please open an issue on GitHub:
-          <br>
-          <a href="https://github.com/usertores/WinStickies/issues" rel="noopener">https://github.com/usertores/WinStickies/issues</a>
-        </p>
-      </article>
-    </div>
+      <h2>Changes and questions</h2>
+      <p>If this policy changes, the new version will be on this page with its date. If you have a question, <a href="https://github.com/usertores/WinStickies/issues">open an issue on GitHub</a>. Issues are public, so please don’t include anything private.</p>
+    </article>
   </main>
 
-  <footer class="site-footer">
-    <div class="container footer-inner">
-      <div class="footer-brand">
-        <a class="brand" href="/">
-          <img src="/assets/app-icon.png" alt="WinStickies icon" width="26" height="26">
-          <span>WinStickies</span>
-        </a>
-        <p>Open-source floating Markdown sticky notes for Windows 11 · MIT License</p>
-      </div>
-
-      <nav class="footer-links" aria-label="Footer links">
+  <footer>
+    <div class="wrap">
+      <p>WinStickies is free and open source, under the MIT license.</p>
+      <nav aria-label="Footer">
+        <a href="https://github.com/usertores/WinStickies">Source code</a>
+        <a href="https://github.com/usertores/WinStickies/issues">Report a problem</a>
+        <a href="https://github.com/usertores/WinStickies/releases">All versions</a>
         <a href="/">Home</a>
-        <a href="https://github.com/usertores/WinStickies" rel="noopener">GitHub</a>
-        <a href="https://github.com/usertores/WinStickies/releases" rel="noopener">Releases</a>
-        <a href="https://github.com/usertores/WinStickies/blob/main/LICENSE" rel="noopener">MIT License</a>
-        <a href="https://github.com/usertores/WinStickies/issues" rel="noopener">Report an Issue</a>
       </nav>
     </div>
   </footer>
-
-  <script src="/app.js" defer></script>
 </body>
 </html>
