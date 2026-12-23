@@ -248,7 +248,7 @@ dl { margin: 6px 0 0; }
 dt { font-weight: 650; margin-bottom: 4px; }
 dd { margin: 0 0 20px; }
 
-.keys { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 80px; margin-top: 28px; }
+.keys { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 32px 80px; margin-top: 28px; }
 .keys caption { text-align: left; font-weight: 650; padding-bottom: 10px; }
 .keys td { text-align: right; white-space: nowrap; padding-right: 0; }
 
@@ -333,4 +333,6 @@ footer nav { display: flex; flex-wrap: wrap; gap: 6px 24px; }
   #n-flat { --x: 18px; --y: 390px; --w: calc(100% - 36px); --h: 204px; }
 }
 
+/* The longest key combinations do not fit beside their label on small phones. */
+@media (max-width: 400px) { .keys td { white-space: normal; } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
