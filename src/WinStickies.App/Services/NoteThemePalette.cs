@@ -32,7 +32,11 @@ public static class NoteThemePalette
         Make("pink",   "Pink",     "#FFCCE5", "#FFE4F1", "#FFBBDD", "#EEB6D2", "#E086B4", "#2B1620", "#6E485B", "#FAC6DE", "#FFBBDD", isDark: false),
         Make("purple", "Purple",   "#E7CFFF", "#F2E6FF", "#D8AEFF", "#D4B9F0", "#AE78E8", "#221830", "#5C4978", "#E2C8FC", "#D8AEFF", isDark: false),
         Make("blue",   "Blue",     "#CDE9FF", "#E2F1FF", "#9EDFFF", "#B3D5EE", "#62B5EA", "#15222E", "#445E75", "#C4E3FC", "#9EDFFF", isDark: false),
-        Make("gray",   "Charcoal", "#444444", "#333333", "#696969", "#4C4C4C", "#737373", "#F5F5F5", "#BDBDBD", "#4A4A4A", "#696969", isDark: true)
+        // "silver" and "charcoal" are Sticky Notes' Gray and Charcoal. "gray" keeps its key so existing notes look the same.
+        Make("silver",   "Gray",     "#E1DFDD", "#EDEBE9", "#CCCCCC", "#D2D0CE", "#A8A6A4", "#201F1E", "#5C5A58", "#DCDAD8", "#CCCCCC", isDark: false),
+        Make("charcoal", "Charcoal", "#6B6B6B", "#5E5E5E", "#7E7E7E", "#777777", "#9C9C9C", "#FFFFFF", "#E1DFDD", "#727272", "#7E7E7E", isDark: true,
+             sourceLink: "#EADEFF", sourceLinkHover: "#F5EFFF"),
+        Make("gray",     "Graphite", "#444444", "#333333", "#696969", "#4C4C4C", "#737373", "#F5F5F5", "#BDBDBD", "#4A4A4A", "#3D3D3D", isDark: true)
     ];
 
     public static readonly IReadOnlyList<string> Keys = All.Select(t => t.Key).ToArray();
@@ -55,7 +59,9 @@ public static class NoteThemePalette
         string mutedFg,
         string badgeBg,
         string swatch,
-        bool isDark) =>
+        bool isDark,
+        string sourceLink = "#C0AAE4",
+        string sourceLinkHover = "#D5C5F0") =>
         new(
             key,
             displayName,
@@ -72,8 +78,8 @@ public static class NoteThemePalette
             DrawingColorOf(body),
             isDark ? BrushOf("#24FFFFFF") : BrushWithAlpha(header, 0xB3),
             isDark ? BrushOf("#38FFFFFF") : BrushWithAlpha(badgeBg, 0xE6),
-            isDark ? BrushOf("#C0AAE4") : BrushOf("#5B2E91"),
-            isDark ? BrushOf("#D5C5F0") : BrushOf("#452170"));
+            isDark ? BrushOf(sourceLink) : BrushOf("#5B2E91"),
+            isDark ? BrushOf(sourceLinkHover) : BrushOf("#452170"));
 
     private static SolidColorBrush BrushOf(string hex)
     {

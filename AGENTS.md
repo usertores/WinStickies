@@ -53,7 +53,7 @@ npx --yes wrangler pages deploy website --project-name=winstickies --branch=main
 
 ## Convenciones obligatorias
 1. **Un solo `CoreWebView2Environment`:** toda instancia de `WebView2` debe inicializarse mediante `SharedWebViewEnvironment`. Nunca crear entornos separados por nota.
-2. **Temas de color sincronizados:** los 6 temas (`yellow`, `blue`, `green`, `pink`, `purple`, `gray`) viven en `NoteThemePalette.cs` y deben coincidir con los selectores `html[data-theme="..."]` en `src/editor-web/src/styles.css`. Tanto `StickyNoteWindow` como las tarjetas del `HubWindow` deben usar `NoteThemePalette` (nunca hardcodear blanco ni colores sueltos).
+2. **Temas de color sincronizados:** los 8 temas (`yellow`, `blue`, `green`, `pink`, `purple`, `silver`, `charcoal`, `gray`) viven en `NoteThemePalette.cs` y deben coincidir con los selectores `html[data-theme="..."]` en `src/editor-web/src/styles.css`. Tanto `StickyNoteWindow` como las tarjetas del `HubWindow` deben usar `NoteThemePalette` (nunca hardcodear blanco ni colores sueltos).
 3. **Estética nativa Windows 11:** no dejar controles WPF con apariencia clásica gris/cuadrada. Reutilizar estilos en `src/WinStickies.App/Styles/FluentControls.xaml` y usar iconos vectoriales `Path` (evitar emojis de color inconsistentes en barras de título/botones).
 4. **Win32 centralizado:** cualquier API nativa nueva se declara en `src/WinStickies.Interop/NativeMethods.txt` y se encapsula en `WinStickies.Interop`. No añadir `DllImport` ad-hoc en vistas WPF.
 5. **Detección contextual con 0 % CPU en reposo:** basada en eventos (`SetWinEventHook`), con debounce y manejo seguro de excepciones; nunca sustituir por bucles de polling continuo.

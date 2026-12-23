@@ -392,20 +392,6 @@ public partial class StickyNoteWindow : Window
                     UpdateBottomBarActiveStates(state);
                     break;
 
-                case "fontSizeDelta":
-                    if (doc.RootElement.TryGetProperty("delta", out var deltaProp) && deltaProp.TryGetInt32(out var delta))
-                    {
-                        var nextSize = delta == 0 ? 14.0 : Math.Clamp(_note.FontSize + delta, 10.0, 32.0);
-                        if (Math.Abs(nextSize - _note.FontSize) > 0.01)
-                        {
-                            _note.FontSize = nextSize;
-                            FormatToolbar.InitializeState(_note.FontFamily, _note.FontSize, _note.Opacity);
-                            PostToEditor(new { type = "setTypography", fontFamily = _note.FontFamily, fontSize = _note.FontSize });
-                            _manager.SaveNote(_note);
-                        }
-                    }
-                    break;
-
                 case "saveImageDataUrl":
                     if (!MatchesNoteIdIfPresent(doc.RootElement))
                     {
@@ -801,7 +787,7 @@ public partial class StickyNoteWindow : Window
             ? MediaColor.FromArgb(0x22, 0xFF, 0xFF, 0xFF)
             : MediaColor.FromArgb(0x14, 0x00, 0x00, 0x00));
 
-        // Rebuild the signature Microsoft Sticky Notes 6-color swatch strip across the top of the menu
+        // Rebuild the signature Microsoft Sticky Notes color swatch strip across the top of the menu
         ColorSwatchesBar.Children.Clear();
         var swatchStyle = (Style)FindResource("ColorBlockSwatchButtonStyle");
         var firstSwatchStyle = (Style)FindResource("ColorBlockSwatchFirstStyle");
@@ -821,7 +807,7 @@ public partial class StickyNoteWindow : Window
             var btn = new WpfButton
             {
                 Style = style,
-                Background = theme.CardAccentBrush,
+                Background = theme.SwatchBrush,
                 Tag = theme.Key,
                 ToolTip = theme.DisplayName
             };

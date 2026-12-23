@@ -26,6 +26,7 @@ public sealed class NoteCardItem
     public bool IsSourceWebUrl { get; }
 
     public bool IsOpenInWindow { get; }
+    public bool IsEditing { get; }
     public bool IsPinned => Note.AlwaysOnTop;
     public bool IsArchived => Note.IsArchived;
     public double CardOpacity => Note.IsArchived ? 0.72 : 1.0;
@@ -42,7 +43,7 @@ public sealed class NoteCardItem
                 ? $"{SourceDisplayText}\n{PrimarySource.MatchValue}"
                 : SourceDisplayText;
 
-    public NoteCardItem(StickyNote note, NoteContextLink? matchedSource = null, bool isOpenInWindow = false)
+    public NoteCardItem(StickyNote note, NoteContextLink? matchedSource = null, bool isOpenInWindow = false, bool isEditing = false)
     {
         Note = note;
         Theme = NoteThemePalette.Get(note.ColorTheme);
@@ -51,6 +52,7 @@ public sealed class NoteCardItem
         PreviewText = MarkdownPreviewHelper.ExtractPreview(note.ContentMarkdown, Title, maxLength: 140);
         UpdatedLabel = FormatTimestamp(note.UpdatedAtUtc.ToLocalTime());
         IsOpenInWindow = isOpenInWindow;
+        IsEditing = isEditing;
 
         PrimarySource = matchedSource ?? note.ContextLinks.FirstOrDefault();
         SourceDisplayText = SourceIconHelper.GetSourceDisplayText(PrimarySource);

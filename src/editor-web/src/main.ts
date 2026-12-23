@@ -10,7 +10,7 @@ import TextStyle from '@tiptap/extension-text-style';
 import Color from '@tiptap/extension-color';
 import Highlight from '@tiptap/extension-highlight';
 import Placeholder from '@tiptap/extension-placeholder';
-import { Fragment, Slice } from '@tiptap/pm/model';
+import { Fragment, Slice, type Mark } from '@tiptap/pm/model';
 import { EditorState } from '@tiptap/pm/state';
 import { Markdown } from 'tiptap-markdown';
 
@@ -37,6 +37,7 @@ interface HostMessage {
   src?: string;
   url?: string;
   text?: string;
+  doubleClickMs?: number;
 }
 
 interface LinkContext {
@@ -519,6 +520,25 @@ const emitSelectionState = (ed: Editor, immediate = false) => {
   }, 30);
 };
 
+const FontSize = Extension.create({
+  name: 'fontSize',
+  addGlobalAttributes() {
+    return [
+      {
+        types: ['textStyle'],
+        attributes: {
+          fontSize: {
+            default: null,
+            parseHTML: (element: HTMLElement) => element.style.fontSize || null,
+            renderHTML: (attributes: Record<string, unknown>) =>
+              attributes.fontSize ? { style: `font-size: ${attributes.fontSize}` } : {},
+          },
+        },
+      },
+    ];
+  },
+});
+
 const editor = new Editor({
   element: editorRoot,
   extensions: [
@@ -526,6 +546,7 @@ const editor = new Editor({
     Underline,
     TextStyle,
     Color,
+    FontSize,
     Highlight.configure({ multicolor: true }),
     Link.configure({
       openOnClick: false,
@@ -552,6 +573,9 @@ const editor = new Editor({
     }),
   ],
   editorProps: {
+    // Only text copied from a note keeps its size; web and Office pages would bring theirs along.
+    transformPastedHTML: (html) =>
+      html.includes('data-pm-slice') ? html : html.replace(/font-size\s*:[^;"']*;?/gi, ''),
     handlePaste(_view, event) {
       const dt = event.clipboardData;
       if (!dt) return false;
@@ -666,7 +690,63 @@ editorRoot.addEventListener('click', (event: MouseEvent) => {
   postToHost({ type: 'openExternalUrl', url: anchor.href });
 });
 
-// Quick font-size scaling shortcuts (Ctrl + '+'/'=', Ctrl + '-', Ctrl + '0')
+// The Hub opens a note on the first click; a second one arriving here completes a double-click.
+let doubleClickDeadline = 0;
+
+document.addEventListener(
+  'mousedown',
+  (event: MouseEvent) => {
+    if (event.button !== 0 || performance.now() > doubleClickDeadline) return;
+    doubleClickDeadline = 0;
+    event.preventDefault();
+    postToHost({ type: 'popOut' });
+  },
+  { capture: true }
+);
+
+const MIN_FONT_PX = 8;
+const MAX_FONT_PX = 72;
+
+const renderedFontSize = (pos: number): number => {
+  const { node } = editor.view.domAtPos(pos, 1);
+  const element = node instanceof HTMLElement ? node : node.parentElement;
+  return parseFloat(getComputedStyle(element ?? editorRoot).fontSize);
+};
+
+// As in macOS Stickies, Ctrl +/-/0 resizes the selected text, or what is typed next when nothing is selected.
+const resizeSelection = (delta: number) => {
+  const { state, view } = editor;
+  const type = state.schema.marks.textStyle;
+  const { from, to, empty, $from } = state.selection;
+  const tr = state.tr;
+
+  // Returns the run's new text style, or null when nothing but the default is left.
+  const restyle = (mark: Mark | undefined, pos: number): Mark | null => {
+    const current = parseFloat(mark?.attrs.fontSize) || renderedFontSize(pos);
+    const next = Math.min(MAX_FONT_PX, Math.max(MIN_FONT_PX, Math.round(current) + delta));
+    const attrs = { ...mark?.attrs, fontSize: delta === 0 ? null : `${next}px` };
+    return Object.values(attrs).some(Boolean) ? type.create(attrs) : null;
+  };
+
+  if (empty) {
+    if (!$from.parent.type.allowsMarkType(type)) return;
+    const next = restyle(type.isInSet(state.storedMarks ?? $from.marks()), from);
+    if (next) tr.addStoredMark(next);
+    else tr.removeStoredMark(type);
+  } else {
+    state.doc.nodesBetween(from, to, (node, pos, parent) => {
+      if (!node.isText || !parent?.type.allowsMarkType(type)) return;
+      const start = Math.max(pos, from);
+      const end = Math.min(pos + node.nodeSize, to);
+      const next = restyle(type.isInSet(node.marks), start);
+      if (next) tr.addMark(start, end, next);
+      else tr.removeMark(start, end, type);
+    });
+  }
+
+  view.dispatch(tr);
+};
+
 document.addEventListener(
   'keydown',
   (event: KeyboardEvent) => {
@@ -674,13 +754,13 @@ document.addEventListener(
 
     if (event.key === '+' || event.key === '=' || event.code === 'NumpadAdd') {
       event.preventDefault();
-      postToHost({ type: 'fontSizeDelta', delta: 1 });
+      resizeSelection(1);
     } else if (event.key === '-' || event.code === 'NumpadSubtract') {
       event.preventDefault();
-      postToHost({ type: 'fontSizeDelta', delta: -1 });
+      resizeSelection(-1);
     } else if (event.key === '0' || event.code === 'Numpad0') {
       event.preventDefault();
-      postToHost({ type: 'fontSizeDelta', delta: 0 });
+      resizeSelection(0);
     }
   },
   { capture: true }
@@ -779,6 +859,7 @@ window.chrome?.webview?.addEventListener('message', (event) => {
 
       activeNoteId = msg.noteId ?? activeNoteId;
       hasLoaded = true;
+      doubleClickDeadline = performance.now() + (msg.doubleClickMs ?? 0);
 
       if (msg.theme) {
         document.documentElement.dataset.theme = msg.theme;

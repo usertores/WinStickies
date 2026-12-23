@@ -442,7 +442,6 @@
                                     <!-- Iconic Windows Sticky Notes Color Swatch Bar across the top -->
                                     <UniformGrid x:Name="ColorSwatchesBar"
                                                  Rows="1"
-                                                 Columns="6"
                                                  Height="36" />
 
                                     <Border Padding="5,6">

@@ -145,7 +145,7 @@ ON THE DESKTOP
 • Double-click a note's title bar to roll it up, and again to open it.
 • Notes snap to the edges of the screen and to each other.
 • Keep a note above other windows, or make it see-through so you can read what's behind it.
-• Six colors.
+• Eight colors.
 
 LINKED TO WHAT YOU'RE WORKING ON
 Start a note while a document, program or web page is open and WinStickies saves it as the note's source. When you open it again, the note is at the top of your list, or a small notice offers it. You can turn this off or exclude the programs and sites you choose. Private browser windows are ignored.

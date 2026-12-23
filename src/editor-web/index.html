@@ -8,7 +8,7 @@
       (function () {
         var params = new URLSearchParams(window.location.search);
         var rawTheme = (params.get('theme') || '').trim().toLowerCase();
-        var allowed = ['yellow', 'blue', 'green', 'pink', 'purple', 'gray'];
+        var allowed = ['yellow', 'blue', 'green', 'pink', 'purple', 'silver', 'charcoal', 'gray'];
         var theme = allowed.indexOf(rawTheme) !== -1 ? rawTheme : 'yellow';
         document.documentElement.dataset.theme = theme;
         if (params.get('compact') === '1') {
@@ -23,6 +23,8 @@
       html[data-theme="pink"],   html[data-theme="pink"] body   { background: #ffe4f1; }
       html[data-theme="purple"], html[data-theme="purple"] body { background: #f2e6ff; }
       html[data-theme="blue"],   html[data-theme="blue"] body   { background: #e2f1ff; }
+      html[data-theme="silver"], html[data-theme="silver"] body { background: #edebe9; }
+      html[data-theme="charcoal"], html[data-theme="charcoal"] body { background: #5e5e5e; }
       html[data-theme="gray"],   html[data-theme="gray"] body   { background: #333333; }
     </style>
   </head>

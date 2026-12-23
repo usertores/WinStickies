@@ -50,13 +50,17 @@ public partial class HubWindow : Window
         bool BulletList,
         bool TaskList);
 
+    private const double InlineCollapsedHeight = 44;
+    private static readonly TimeSpan InlineResizeDuration = TimeSpan.FromMilliseconds(200);
+
     private readonly NoteWindowManager _manager;
     private readonly AppSettingsService? _settingsService;
     private readonly AppBarDockHelper _dockHelper;
     private readonly ContextMatcher _matcher = new();
     private readonly Dictionary<string, (Border Ring, Ellipse Dot)> _colorSwatches =
         new(StringComparer.OrdinalIgnoreCase);
-    private readonly DispatcherTimer _singleClickTimer;
+    private readonly List<string> _noteOrder = [];
+    private readonly List<string> _relatedOrder = [];
 
     private ActiveContext _currentContext = ActiveContext.Empty;
     private HubStatusFilter _statusFilter = HubStatusFilter.All;
@@ -77,6 +81,7 @@ public partial class HubWindow : Window
     private bool _inlineEditorReady;
     private bool _pendingInlineFocus;
     private bool _inlineHasCustomTitle;
+    private bool _pressStartedOutsideInlineEditor;
     private bool _isSyncingInlineEdit;
     private int _openInlineSequence;
     private string _lastSyncedInlineMarkdown = string.Empty;
@@ -84,8 +89,16 @@ public partial class HubWindow : Window
     private InlineSelectionState _lastInlineSelectionState;
     private DateTime _inlineMorePopupClosedUtc = DateTime.MinValue;
 
-    // Card single vs double click disambiguation
-    private StickyNote? _pendingSingleClickNote;
+    // In-place editing: which list holds the edited note, and the screen position it should keep
+    private bool? _inlineHostRelated; // null until the lists decide where a newly opened note sits
+    private double? _inlineAnchorTop;
+    private bool _inlineExpanding;
+    private bool _inlineRevealPending;
+    private bool _inlineRevealWaiting;
+    private (int Width, int Top, int Bottom) _inlineWebViewClip;
+
+    // A click opens the note at once, so the second click of a double-click is matched against it
+    private (StickyNote Note, System.Windows.Point Position, DateTime AtUtc)? _lastCardClick;
 
     public event EventHandler? ExitAppRequested;
     public event EventHandler? SettingsRequested;
@@ -101,12 +114,6 @@ public partial class HubWindow : Window
         _dockHelper.DockedStateChanged += OnDockedStateChanged;
         _dockHelper.DockedWidthChanged += OnDockedWidthChanged;
 
-        _singleClickTimer = new DispatcherTimer
-        {
-            Interval = TimeSpan.FromMilliseconds(InputMetricsHelper.GetDoubleClickTimeMs())
-        };
-        _singleClickTimer.Tick += SingleClickTimer_Tick;
-
         BuildColorFilterSwatches();
         ApplyAppearance(isDark: false, backdropActive: false);
 
@@ -118,6 +125,11 @@ public partial class HubWindow : Window
         };
 
         Loaded += OnHubLoaded;
+        MainScrollContent.LayoutUpdated += (_, _) =>
+        {
+            PositionInlineEditor();
+            ClipInlineWebView();
+        };
         StateChanged += OnHubStateChanged;
         Closing += OnHubClosing;
 
@@ -305,6 +317,7 @@ public partial class HubWindow : Window
         if (!IsVisible)
         {
             _refreshPendingOnShow = false;
+            ForgetNoteOrder();
             RefreshView();
             Show();
             if (!_dockHelper.IsDocked)
@@ -474,6 +487,12 @@ public partial class HubWindow : Window
 
     private void OnNotesCatalogChanged()
     {
+        // Notes keep their place while one is being edited; outside changes re-sort by recency.
+        if (_inlineNote is null && !_isSyncingInlineEdit)
+        {
+            ForgetNoteOrder();
+        }
+
         if (IsVisible && WindowState != WindowState.Minimized)
         {
             RefreshNotesLists();
@@ -528,38 +547,25 @@ public partial class HubWindow : Window
 
     private void RefreshNotesLists()
     {
-        IReadOnlyList<StickyNote> activeNotes;
-        IEnumerable<StickyNote> baseNotes;
-
-        if (_statusFilter == HubStatusFilter.Archived)
-        {
-            var allIncludingArchived = _manager.GetAllNotes(includeArchived: true);
-            activeNotes = allIncludingArchived.Where(n => !n.IsArchived).ToList();
-            baseNotes = allIncludingArchived.Where(n => n.IsArchived);
-            RecentSectionTitle.Text = "Archived";
-        }
-        else
-        {
-            activeNotes = _manager.GetAllNotes();
-            baseNotes = _statusFilter switch
-            {
-                HubStatusFilter.Linked => activeNotes.Where(n => n.ContextLinks.Count > 0),
-                _ => activeNotes
-            };
-            RecentSectionTitle.Text = "Recent notes";
-        }
+        var showArchived = _statusFilter == HubStatusFilter.Archived;
+        var allNotes = StableOrder.Keep(_manager.GetAllNotes(includeArchived: showArchived), n => n.Id, _noteOrder);
+        var activeNotes = allNotes.Where(n => !n.IsArchived).ToList();
+        var editingId = _inlineNote?.Id;
+        RecentSectionTitle.Text = showArchived ? "Archived" : "Recent notes";
 
         // Section A: "Your notes for [icon] <App>"
         var query = SearchBox.Text?.Trim() ?? string.Empty;
         if (!_currentContext.IsEmpty && _statusFilter != HubStatusFilter.Archived && string.IsNullOrWhiteSpace(query))
         {
             var matched = _matcher.MatchNotes(activeNotes, _currentContext)
-                .Where(m => _inlineNote is null || !string.Equals(m.Note.Id, _inlineNote.Id, StringComparison.Ordinal))
+                .Where(m => _inlineHostRelated != false || m.Note.Id != editingId)
                 .Select(m => new NoteCardItem(
                     m.Note,
                     matchedSource: m.MatchedLink,
-                    isOpenInWindow: _manager.IsNoteOpenInWindow(m.Note.Id)))
+                    isOpenInWindow: _manager.IsNoteOpenInWindow(m.Note.Id),
+                    isEditing: m.Note.Id == editingId))
                 .ToList();
+            matched = StableOrder.Keep(matched, c => c.Note.Id, _relatedOrder);
 
             if (matched.Count > 0)
             {
@@ -583,31 +589,47 @@ public partial class HubWindow : Window
             RelatedNotesPanel.Visibility = Visibility.Collapsed;
         }
 
+        // A note listed in the related section is not repeated below. The edited note stays in whichever
+        // section it was in, so linking it while editing does not make it jump.
+        var relatedIds = RelatedNotesList.ItemsSource?.Cast<NoteCardItem>().Select(c => c.Note.Id).ToHashSet()
+            ?? [];
+        _inlineHostRelated = editingId is null ? null : relatedIds.Contains(editingId);
+
         // Section B: "Recent notes" / filtered list
-        if (!string.IsNullOrWhiteSpace(_selectedColorFilter))
-        {
-            baseNotes = baseNotes.Where(n =>
-                string.Equals(n.ColorTheme, _selectedColorFilter, StringComparison.OrdinalIgnoreCase));
-        }
+        bool PassesFilters(StickyNote n) =>
+            (_statusFilter switch
+            {
+                HubStatusFilter.Archived => n.IsArchived,
+                HubStatusFilter.Linked => n.ContextLinks.Count > 0,
+                _ => true
+            }) &&
+            (string.IsNullOrWhiteSpace(_selectedColorFilter) ||
+             string.Equals(n.ColorTheme, _selectedColorFilter, StringComparison.OrdinalIgnoreCase)) &&
+            (string.IsNullOrWhiteSpace(query) ||
+             n.Title.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+             n.ContentMarkdown.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+             n.ContextLinks.Any(l =>
+                 l.DisplayLabel.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                 l.MatchValue.Contains(query, StringComparison.OrdinalIgnoreCase)));
 
-        var filtered = string.IsNullOrWhiteSpace(query)
-            ? baseNotes.ToList()
-            : baseNotes.Where(n =>
-                n.Title.Contains(query, StringComparison.OrdinalIgnoreCase) ||
-                n.ContentMarkdown.Contains(query, StringComparison.OrdinalIgnoreCase) ||
-                n.ContextLinks.Any(l =>
-                    l.DisplayLabel.Contains(query, StringComparison.OrdinalIgnoreCase) ||
-                    l.MatchValue.Contains(query, StringComparison.OrdinalIgnoreCase)))
-              .ToList();
+        // The edited note is listed even when the filters would hide it, so the editor keeps its slot.
+        var filtered = allNotes
+            .Where(n => PassesFilters(n) || n.Id == editingId)
+            .ToList();
+        var listed = filtered.Where(n => !relatedIds.Contains(n.Id)).ToList();
 
-        NoteCountText.Text = filtered.Count.ToString();
+        NoteCountText.Text = listed.Count.ToString();
 
-        var cardItems = filtered
-            .Select(n => new NoteCardItem(n, isOpenInWindow: _manager.IsNoteOpenInWindow(n.Id)))
+        var cardItems = listed
+            .Select(n => new NoteCardItem(
+                n,
+                isOpenInWindow: _manager.IsNoteOpenInWindow(n.Id),
+                isEditing: n.Id == editingId))
             .ToList();
         RecentNotesList.ItemsSource = cardItems;
 
-        if (cardItems.Count == 0)
+        // Not empty when every match is already listed above.
+        if (filtered.Count == 0)
         {
             EmptyStatePanel.Visibility = Visibility.Visible;
             if (!string.IsNullOrWhiteSpace(query))
@@ -647,9 +669,13 @@ public partial class HubWindow : Window
         OpenInlineNote(note, focusEditor: true);
     }
 
-    private async void OpenInlineNote(StickyNote note, bool focusEditor)
+    private async void OpenInlineNote(StickyNote note, bool focusEditor, Border? sourceCard = null)
     {
         var seq = ++_openInlineSequence;
+
+        // Measured before anything rebuilds the lists: the editor grows out of this card.
+        var fromHeight = sourceCard?.ActualHeight ?? InlineCollapsedHeight;
+        var anchorTop = sourceCard?.TranslatePoint(default, MainScrollViewer).Y;
 
         if (_inlineNote is not null && !string.Equals(_inlineNote.Id, note.Id, StringComparison.Ordinal))
         {
@@ -661,7 +687,14 @@ public partial class HubWindow : Window
         }
 
         var latest = _manager.GetNoteById(note.Id) ?? note;
+        var previousId = _inlineNote?.Id;
+        var previousList = InlineHostList;
+        if (previousId != latest.Id)
+        {
+            _inlineHostRelated = null;
+        }
         _inlineNote = latest;
+        _inlineAnchorTop = null;
         _lastSyncedInlineMarkdown = latest.ContentMarkdown ?? string.Empty;
         _pendingInlineFocus = focusEditor;
         _inlineHasCustomTitle = !MarkdownPreviewHelper.IsAutoDerivedTitle(latest.Title, _lastSyncedInlineMarkdown);
@@ -669,13 +702,22 @@ public partial class HubWindow : Window
         ApplyInlineEditorTheme(latest.ColorTheme);
         UpdateInlineSourceUi();
 
-        NewNoteActionButton.Visibility = Visibility.Collapsed;
         InlineEditorCard.Visibility = Visibility.Visible;
         InlineEditorWebView.Visibility = Visibility.Hidden;
 
         _manager.WebViewEnvironment.ApplyWebViewBackground(InlineEditorWebView, latest.ColorTheme);
         RefreshNotesLists();
-        MainScrollViewer.ScrollToTop();
+        UpdateLayout();
+
+        if (previousId != latest.Id)
+        {
+            if (previousId is not null)
+            {
+                AnimateCardCollapse(previousList, previousId);
+            }
+
+            AnimateEditorExpand(fromHeight, anchorTop);
+        }
 
         if (!_inlineWebViewInitialized && !_inlineWebViewInitializing)
         {
@@ -736,7 +778,10 @@ public partial class HubWindow : Window
             noteId = _inlineNote.Id,
             markdown = _lastSyncedInlineMarkdown,
             theme = palette.Key,
-            focus = shouldFocus
+            focus = shouldFocus,
+            doubleClickMs = _lastCardClick is { } click && click.Note.Id == _inlineNote.Id
+                ? Math.Max(0, InputMetricsHelper.GetDoubleClickTimeMs() - (DateTime.UtcNow - click.AtUtc).TotalMilliseconds)
+                : 0
         });
 
         // Reveal WebView2 after TipTap paints the themed document (prevents any white or stale flash)
@@ -748,15 +793,56 @@ public partial class HubWindow : Window
                 string.Equals(_inlineNote.Id, targetNoteId, StringComparison.Ordinal) &&
                 InlineEditorCard.Visibility == Visibility.Visible)
             {
-                InlineEditorWebView.Visibility = Visibility.Visible;
-                InlineEditorWebView.UpdateWindowPos(); // See StickyNoteWindow.RevealEditor
-                if (shouldFocus)
+                _inlineRevealPending = shouldFocus;
+                if (!_inlineExpanding)
                 {
-                    InlineEditorWebView.Focus();
-                    PostToInlineEditor(new { type = "focus" });
+                    RevealInlineWebView();
+                }
+                else
+                {
+                    _inlineRevealWaiting = true;
                 }
             }
         }, DispatcherPriority.Loaded);
+    }
+
+    private void RevealInlineWebView()
+    {
+        _inlineRevealWaiting = false;
+        InlineEditorWebView.Visibility = Visibility.Visible;
+        InlineEditorWebView.UpdateWindowPos(); // See StickyNoteWindow.RevealEditor
+        _inlineWebViewClip = default;
+        ClipInlineWebView();
+        if (_inlineRevealPending)
+        {
+            _inlineRevealPending = false;
+            InlineEditorWebView.Focus();
+            PostToInlineEditor(new { type = "focus" });
+        }
+    }
+
+    // The hosted window ignores the ScrollViewer's clipping, so it is cut to the visible part here.
+    private void ClipInlineWebView()
+    {
+        var web = InlineEditorWebView;
+        if (_inlineNote is null || web.Handle == IntPtr.Zero || !web.IsVisible || web.ActualHeight <= 0)
+        {
+            return;
+        }
+
+        var origin = web.PointToScreen(default);
+        var corner = web.PointToScreen(new System.Windows.Point(web.ActualWidth, web.ActualHeight));
+        var viewTop = MainScrollViewer.PointToScreen(default).Y;
+        var viewBottom = MainScrollViewer.PointToScreen(new System.Windows.Point(0, MainScrollViewer.ActualHeight)).Y;
+
+        var top = (int)Math.Round(Math.Clamp(viewTop - origin.Y, 0, corner.Y - origin.Y));
+        var bottom = (int)Math.Round(Math.Clamp(viewBottom - origin.Y, top, corner.Y - origin.Y));
+        var clip = ((int)Math.Round(corner.X - origin.X), top, bottom);
+        if (clip != _inlineWebViewClip)
+        {
+            _inlineWebViewClip = clip;
+            WindowClipHelper.Clip(web.Handle, 0, clip.top, clip.Item1, clip.bottom);
+        }
     }
 
     private async Task CloseInlineEditorAsync(bool save)
@@ -779,14 +865,128 @@ public partial class HubWindow : Window
 
     private void CloseInlineEditorImmediate()
     {
+        var closingId = _inlineNote?.Id;
+        var closingList = InlineHostList;
+
         InlineMorePopup.IsOpen = false;
         InlineEditorWebView.Visibility = Visibility.Hidden;
         InlineEditorCard.Visibility = Visibility.Collapsed;
-        NewNoteActionButton.Visibility = Visibility.Visible;
         _inlineNote = null;
+        _inlineHostRelated = null;
+        _inlineAnchorTop = null;
+        _inlineExpanding = false;
+        _inlineRevealWaiting = false;
         _lastSyncedInlineMarkdown = string.Empty;
         ResetInlineFormatButtonStates();
         RefreshNotesLists();
+
+        if (closingId is not null)
+        {
+            UpdateLayout();
+            AnimateCardCollapse(closingList, closingId);
+        }
+    }
+
+    // =========================================================================
+    // In-place placement & animation
+    // =========================================================================
+
+    private ItemsControl InlineHostList => _inlineHostRelated == true ? RelatedNotesList : RecentNotesList;
+
+    private double InlineEditorHeight => (double)FindResource("InlineEditorHeight");
+
+    private static Border? FindCard(ItemsControl list, string noteId)
+    {
+        var item = list.Items.OfType<NoteCardItem>().FirstOrDefault(c => c.Note.Id == noteId);
+        if (item is null ||
+            list.ItemContainerGenerator.ContainerFromItem(item) is not ContentPresenter { ContentTemplate: { } template } presenter)
+        {
+            return null;
+        }
+
+        presenter.ApplyTemplate();
+        return template.FindName("CardBorder", presenter) as Border;
+    }
+
+    private void PositionInlineEditor()
+    {
+        if (_inlineNote is null ||
+            FindCard(InlineHostList, _inlineNote.Id) is not { } slot ||
+            !slot.IsDescendantOf(MainScrollContent))
+        {
+            return;
+        }
+
+        var top = slot.TranslatePoint(default, MainScrollContent).Y;
+        if (Math.Abs(InlineEditorCard.Margin.Top - top) > 0.5)
+        {
+            InlineEditorCard.Margin = new Thickness(0, top, 0, 0);
+        }
+
+        // While the card above folds, scroll with it so the clicked note stays under the pointer.
+        if (_inlineAnchorTop is { } anchor)
+        {
+            var drift = slot.TranslatePoint(default, MainScrollViewer).Y - anchor;
+            var offset = Math.Clamp(MainScrollViewer.VerticalOffset + drift, 0, MainScrollViewer.ScrollableHeight);
+            if (Math.Abs(offset - MainScrollViewer.VerticalOffset) > 0.5)
+            {
+                MainScrollViewer.ScrollToVerticalOffset(offset);
+            }
+        }
+    }
+
+    private void AnimateEditorExpand(double fromHeight, double? anchorTop)
+    {
+        _inlineExpanding = false;
+        if (_inlineNote is null || FindCard(InlineHostList, _inlineNote.Id) is not { } slot)
+        {
+            return;
+        }
+
+        _inlineAnchorTop = anchorTop;
+        _inlineExpanding = true;
+        PositionInlineEditor();
+
+        var height = InlineEditorHeight;
+        AnimateHeight(slot, fromHeight, height);
+        AnimateHeight(InlineEditorCard, fromHeight, height, () =>
+        {
+            _inlineAnchorTop = null;
+            _inlineExpanding = false;
+            InlineEditorCard.BringIntoView();
+            if (_inlineRevealWaiting)
+            {
+                RevealInlineWebView();
+            }
+        });
+    }
+
+    private void AnimateCardCollapse(ItemsControl list, string noteId)
+    {
+        if (FindCard(list, noteId) is { } card && card.ActualHeight > 0)
+        {
+            AnimateHeight(card, InlineEditorHeight, card.ActualHeight);
+        }
+    }
+
+    private static void AnimateHeight(FrameworkElement element, double from, double to, Action? completed = null)
+    {
+        var animation = new DoubleAnimation(from, to, SystemParameters.ClientAreaAnimation ? InlineResizeDuration : TimeSpan.Zero)
+        {
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
+            FillBehavior = FillBehavior.Stop
+        };
+        if (completed is not null)
+        {
+            animation.Completed += (_, _) => completed();
+        }
+        element.BeginAnimation(HeightProperty, animation);
+    }
+
+    private void ForgetNoteOrder()
+    {
+        _noteOrder.Clear();
+        _relatedOrder.Clear();
     }
 
     private async Task FlushInlineEditorScriptAsync()
@@ -909,6 +1109,13 @@ public partial class HubWindow : Window
 
             switch (typeProp.GetString())
             {
+                case "popOut":
+                    if (_inlineNote is not null)
+                    {
+                        _ = PopOutNoteAsync(_inlineNote);
+                    }
+                    break;
+
                 case "ready":
                     _inlineEditorReady = true;
                     if (_inlineNote is not null)
@@ -992,38 +1199,6 @@ public partial class HubWindow : Window
 
                 case "selectionState":
                     UpdateInlineFormatActiveStates(doc.RootElement);
-                    break;
-
-                case "fontSizeDelta":
-                    if (_inlineNote is null)
-                    {
-                        break;
-                    }
-
-                    if (doc.RootElement.TryGetProperty("delta", out var deltaProp) &&
-                        deltaProp.TryGetInt32(out var delta))
-                    {
-                        var nextSize = delta == 0 ? 14.0 : Math.Clamp(_inlineNote.FontSize + delta, 10.0, 32.0);
-                        if (Math.Abs(nextSize - _inlineNote.FontSize) > 0.01)
-                        {
-                            _inlineNote.FontSize = nextSize;
-                            PostToInlineEditor(new
-                            {
-                                type = "setTypography",
-                                fontFamily = _inlineNote.FontFamily,
-                                fontSize = _inlineNote.FontSize
-                            });
-                            _isSyncingInlineEdit = true;
-                            try
-                            {
-                                _manager.SyncFromInlineEditor(_inlineNote);
-                            }
-                            finally
-                            {
-                                _isSyncingInlineEdit = false;
-                            }
-                        }
-                    }
                     break;
 
                 case "openExternalUrl":
@@ -1476,8 +1651,82 @@ public partial class HubWindow : Window
             !_dockHelper.IsDocked &&
             !IsInsideButton(e.OriginalSource as DependencyObject))
         {
+            var (left, top) = (Left, Top);
             DragMove();
+
+            // DragMove swallows the mouse-up, so a click that did not move the window is handled here.
+            if (Left == left && Top == top)
+            {
+                CloseInlineEditorAfterClick();
+            }
         }
+    }
+
+    // As in Microsoft Sticky Notes, clicking in the Hub outside the note being edited ends the edit.
+    // The close waits for the mouse-up so the button under the pointer still gets its click before
+    // the editor card collapses and moves it.
+    private void Window_PreviewMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        if (_lastCardClick is { } click &&
+            e.ChangedButton == MouseButton.Left &&
+            (DateTime.UtcNow - click.AtUtc).TotalMilliseconds <= InputMetricsHelper.GetDoubleClickTimeMs() &&
+            (e.GetPosition(this) - click.Position).Length < 5)
+        {
+            _lastCardClick = null;
+            _pressStartedOutsideInlineEditor = false;
+            e.Handled = true;
+            _ = PopOutNoteAsync(click.Note);
+            return;
+        }
+
+        _lastCardClick = null;
+        _pressStartedOutsideInlineEditor = !KeepsInlineEditorOpen(e.OriginalSource as DependencyObject);
+    }
+
+    private void Window_PreviewMouseUp(object sender, MouseButtonEventArgs e)
+    {
+        if (_pressStartedOutsideInlineEditor)
+        {
+            CloseInlineEditorAfterClick();
+        }
+    }
+
+    private bool KeepsInlineEditorOpen(DependencyObject? source)
+    {
+        var current = source;
+        while (current is not null)
+        {
+            // Note cards switch the editor to their own note, and scrolling is not leaving the note.
+            if (ReferenceEquals(current, InlineEditorCard) ||
+                current is System.Windows.Controls.Primitives.ScrollBar or FrameworkElement { DataContext: NoteCardItem })
+            {
+                return true;
+            }
+
+            // The logical parent bridges the editor's color popup back to the card.
+            current = (current is Visual ? VisualTreeHelper.GetParent(current) : null)
+                ?? LogicalTreeHelper.GetParent(current);
+        }
+        return false;
+    }
+
+    private void CloseInlineEditorAfterClick()
+    {
+        _pressStartedOutsideInlineEditor = false;
+        if (_inlineNote is null)
+        {
+            return;
+        }
+
+        var sequence = _openInlineSequence;
+        Dispatcher.BeginInvoke(DispatcherPriority.Background, async () =>
+        {
+            // The click may have opened another note in the meantime ("+ Note").
+            if (sequence == _openInlineSequence && _inlineNote is not null)
+            {
+                await CloseInlineEditorAsync(save: true);
+            }
+        });
     }
 
     private static bool IsInsideButton(DependencyObject? source)
@@ -1773,40 +2022,15 @@ public partial class HubWindow : Window
             return;
         }
 
-        if (e.ClickCount >= 2)
-        {
-            _singleClickTimer.Stop();
-            _pendingSingleClickNote = null;
-            _ = PopOutNoteAsync(card.Note);
-            e.Handled = true;
-            return;
-        }
-
-        // Disambiguate against system double-click interval so double-click pops out cleanly
-        _pendingSingleClickNote = card.Note;
-        _singleClickTimer.Stop();
-        _singleClickTimer.Interval = TimeSpan.FromMilliseconds(InputMetricsHelper.GetDoubleClickTimeMs());
-        _singleClickTimer.Start();
+        _lastCardClick = (card.Note, e.GetPosition(this), DateTime.UtcNow);
+        OpenInlineNote(card.Note, focusEditor: true, (Border)sender);
         e.Handled = true;
-    }
-
-    private void SingleClickTimer_Tick(object? sender, EventArgs e)
-    {
-        _singleClickTimer.Stop();
-        var note = _pendingSingleClickNote;
-        _pendingSingleClickNote = null;
-        if (note is not null)
-        {
-            OpenInlineNote(note, focusEditor: true);
-        }
     }
 
     private void CardPopOutButton_Click(object sender, RoutedEventArgs e)
     {
         if (sender is WpfButton { DataContext: NoteCardItem card })
         {
-            _singleClickTimer.Stop();
-            _pendingSingleClickNote = null;
             _ = PopOutNoteAsync(card.Note);
             e.Handled = true;
         }
@@ -1893,7 +2117,7 @@ public partial class HubWindow : Window
     {
         if (ResolveNoteFromMenuItem(sender) is { } note)
         {
-            OpenInlineNote(note, focusEditor: true);
+            OpenInlineNote(note, focusEditor: true, FindCard(RelatedNotesList, note.Id) ?? FindCard(RecentNotesList, note.Id));
         }
     }
 
