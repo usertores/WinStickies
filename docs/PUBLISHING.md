@@ -36,6 +36,8 @@ Microsoft offers **$0 Individual Developer registration** for Windows apps publi
   -PublisherDisplayName "Your Display Name"
 ```
 
+WinStickies is reserved as Store ID `9P3K5HQ2S82H` (https://apps.microsoft.com/detail/9P3K5HQ2S82H), with `-PackageName RafaTorres.WinStickies`, `-Publisher "CN=8DB85C5E-C562-4AAC-8A03-7414E47E7499"` and `-PublisherDisplayName "Rafa Torres"`.
+
 Optional ARM64 build (to support Snapdragon / Windows on ARM PCs in the same Store submission):
 
 ```powershell
@@ -53,6 +55,8 @@ The output package is written to `artifacts\msix\WinStickies-1.0.1.0-x64.msix`.
 ---
 
 ## 3. Local Sideloading, WACK Testing & Store Submission
+
+On a PC where `%LocalAppData%\WinStickies` doesn't exist yet, the packaged app stores its data in `%LocalAppData%\Packages\RafaTorres.WinStickies_0mr4yb00z4a8e\LocalCache\Local\WinStickies`, and Windows deletes it on uninstall. Where the folder exists, the packaged app uses it. Back it up before testing.
 
 ### A. Test Locally & Run WACK (Self-Signed Build)
 
@@ -155,7 +159,7 @@ ALL YOUR NOTES IN ONE LIST
 Closing a note only takes it off the desktop. Search your notes, filter them by color, edit them in the list, archive them, or dock the list to the side of the screen.
 
 WHERE YOUR NOTES ARE
-On your PC. There is no account and no sync, so if you want your notes on your phone, this isn't the right app.
+On your PC. There is no account and no sync, so if you want your notes on your phone, this isn't the right app. Uninstalling the app also deletes its notes, so save the ones you want to keep as Markdown files first.
 
 WinStickies is free and open source: https://github.com/usertores/WinStickies
 ```

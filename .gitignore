@@ -24,6 +24,7 @@ attachments/
 
 # Build & packaging outputs
 artifacts/
+.wrangler/
 *.msix
 *.msixbundle
 *.msixupload
