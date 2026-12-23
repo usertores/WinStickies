@@ -128,52 +128,64 @@ https://winstickies.pages.dev/privacy
 - **Pricing:** Free (no ads, no subscriptions, no in-app purchases)
 - **Age rating:** Everyone (IARC questionnaire: no violence, no user-to-user sharing, no location/telemetry collection)
 
-### Short Description (up to 100–200 chars)
+### Short Description
 ```text
-Native Windows 11 sticky notes combining macOS-style floating notes, live Markdown, Window Shade, magnetic snapping, and contextual note suggestions.
+Sticky notes that stay on your desktop. Roll them up, snap them together, and link one to a document so it comes back when you open it.
 ```
 
 ### Full Description (ready to paste)
 ```text
-WinStickies brings the best of macOS Stickies and modern Windows 11 design together in one fast, private, native desktop app.
+WinStickies puts sticky notes on your Windows 11 desktop and keeps them where you leave them.
 
-Keep lightweight notes floating right where you work—whether you're coding, researching in a browser, writing documents, or jumping between virtual desktops.
+ON THE DESKTOP
+• Double-click a note's title bar to roll it up, and again to open it.
+• Notes snap to the edges of the screen and to each other.
+• Keep a note above other windows, or make it see-through so you can read what's behind it.
+• Six colors.
 
-KEY FEATURES
-• Floating Notes That Stay Out of Your Way: Borderless, resizable note windows with Always-on-Top pinning, smooth opacity control, and instant Window Shade (double-click any note's title bar to collapse it into a slim strip).
-• Magnetic Snapping: Notes snap crisply to monitor edges, corners, work areas (respecting the taskbar), and other open notes—fully multi-monitor and Per-Monitor DPI aware.
-• Live Markdown & Rich-Text Editor: Write naturally with headings (H1–H3), bold/italic/underline/strikethrough, checklists, code blocks, quotes, links, text colors, highlights, custom fonts, and paste/drag-and-drop resizable images.
-• Compact Hub + Instant Search: Docked cleanly in the bottom-right corner with real note colors, quick filters (All, Open, Linked, Archived), color filtering, and instant full-text search.
-• Smart Contextual Suggestions: Link any note to an app, website domain, exact URL, file path, or window title in one click. WinStickies surfaces relevant notes automatically using event-driven detection with 0% idle CPU usage—plus built-in privacy exclusions and private-browsing awareness.
-• Native Windows 11 Fluent Look: Authentic Mica and Acrylic backdrops, automatic Light/Dark mode sync, 6 carefully crafted color themes, global keyboard shortcuts, virtual desktop persistence, and clean Markdown/plain-text export.
-• 100% Local & Private: Zero accounts, zero cloud sync, zero telemetry, zero remote scripts. Every note and image lives locally on your PC in SQLite.
+LINKED TO WHAT YOU'RE WORKING ON
+Start a note while a document, program or web page is open and WinStickies saves it as the note's source. When you open it again, the note is at the top of your list, or a small notice offers it. You can turn this off or exclude the programs and sites you choose. Private browser windows are ignored.
+
+WRITING
+• Headings, lists, checklists, quotes and code format themselves as you type Markdown. There are buttons for all of them too.
+• Paste a screenshot and drag it to the size you want.
+• Save any note as a Markdown file, with its images.
+
+ALL YOUR NOTES IN ONE LIST
+Closing a note only takes it off the desktop. Search your notes, filter them by color, edit them in the list, archive them, or dock the list to the side of the screen.
+
+WHERE YOUR NOTES ARE
+On your PC. There is no account and no sync, so if you want your notes on your phone, this isn't the right app.
+
+WinStickies is free and open source: https://github.com/usertores/WinStickies
 ```
 
 ### What's New in This Version
 ```text
-• First Microsoft Store release (v1.0.1).
-• Native MSIX packaging with Windows StartupTask integration.
-• Live Markdown editor with checklists, formatting toolbar, and resizable images.
-• Event-driven contextual note linking with privacy exclusions.
-• Windows 11 Mica/Acrylic backdrops, magnetic snapping, Window Shade, and global hotkeys.
+First version in the Microsoft Store.
 ```
 
-### Product Features (Store bullet list — max 20)
-1. Floating borderless sticky notes with Always-on-Top and adjustable opacity
-2. Double-click Window Shade to collapse and expand notes in place
-3. Magnetic snapping to screen edges, corners, and other notes (multi-monitor DPI-aware)
-4. Live Markdown and rich-text editing with checklists, links, and resizable images
-5. Contextual note linking to active apps, websites, files, and window titles (0% idle CPU)
-6. Compact bottom-right Hub with real note colors, instant search, and quick filters
-7. Native Windows 11 Fluent design with Mica/Acrylic backdrops and automatic Light/Dark theme
-8. 100% local SQLite storage with zero telemetry, zero accounts, and Markdown/TXT export
+### Product Features (Store bullet list, max 20)
+1. Roll a note up to its title bar with a double-click
+2. Notes snap to screen edges and to each other
+3. Link a note to a document, program or website
+4. Markdown formatting while you type
+5. Checklists, code blocks and images
+6. Always on top and adjustable opacity
+7. Searchable list that docks to the side of the screen
+8. Notes stored on your PC, with no account
+9. Light and dark themes
+10. Global keyboard shortcuts you can change
+
+### Screenshots
+`docs/images/store/` has four 1920×1080 PNG files made from the real app. The Store requires at least 1366×768.
 
 ### Search Keywords (max 7)
 1. `sticky notes`
 2. `notes`
 3. `markdown`
 4. `stickies`
-5. `floating notes`
+5. `checklist`
 6. `desktop notes`
 7. `productivity`
 
@@ -294,7 +306,23 @@ Template `bucket/winstickies.json` (replace `<SHA256>` from `SHA256SUMS.txt`):
 }
 ```
 
-### D. Launch & Discovery Checklist
+### D. Website (`website/`)
+
+Plain HTML, CSS and JavaScript with no build step. The folder holds only files that are published. It is a Cloudflare Pages project with direct upload, so pushing to GitHub does **not** update it. Deploy from the repository root:
+
+```powershell
+# Preview with the real headers and routes
+npx wrangler pages dev website
+
+npx wrangler pages deploy website --project-name winstickies --branch main
+```
+
+- `/assets/*` is cached for a year: give a changed image a new file name. After editing `styles.css` or `app.js`, raise the `?v=` number in the three HTML files.
+- The version, size and download link of each release appear in `index.html` (button, install steps and JSON-LD).
+- When the Store listing is live, add its link next to the download button and replace the sentence about it in the install section.
+- `/privacy` is the policy given to the Store and linked from the app, so keep that address. Update it whenever the app reads, stores or sends something new.
+
+### E. Launch & Discovery Checklist
 
 - [ ] **GitHub Release:** Tag `v1.0.1`, verify `release.yml` finishes green and attaches the portable `.zip` and `SHA256SUMS.txt`.
 - [ ] **Microsoft Store:** Publish listing with 4–6 clean Windows 11 screenshots (1920×1080 showing floating notes, Window Shade, Hub with contextual suggestions, dark Mica mode, and formatting toolbar).

@@ -3,956 +3,259 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>WinStickies — Floating Markdown Sticky Notes for Windows 11</title>
-  <meta name="description" content="Native macOS Stickies alternative for Windows 11: floating Markdown sticky notes, Window Shade, magnetic snapping, and 100% offline local SQLite storage.">
-  <meta name="robots" content="index, follow, max-image-preview:large">
+  <title>WinStickies: free sticky notes app for Windows 11</title>
+  <meta name="description" content="Sticky notes for the Windows 11 desktop. Roll them up, snap them together, write in Markdown, and link a note to a document, program or website. Free, no account, stored on your PC.">
   <link rel="canonical" href="https://winstickies.pages.dev/">
 
-  <!-- Open Graph -->
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="WinStickies">
-  <meta property="og:locale" content="en_US">
-  <meta property="og:title" content="WinStickies — macOS Stickies &amp; Floating Markdown Notes for Windows 11">
-  <meta property="og:description" content="The native Windows 11 Sticky Notes alternative with macOS Window Shade, magnetic snapping, live Markdown, Source context linking, and 100% offline local SQLite storage.">
+  <meta property="og:title" content="WinStickies: free sticky notes app for Windows 11">
+  <meta property="og:description" content="Notes that stay on your desktop, roll up, snap together and come back when you open the document they belong to. Free, no account.">
   <meta property="og:url" content="https://winstickies.pages.dev/">
-  <meta property="og:image" content="https://winstickies.pages.dev/assets/hero-showcase.png">
+  <meta property="og:image" content="https://winstickies.pages.dev/assets/share.png">
   <meta property="og:image:width" content="1200">
-  <meta property="og:image:height" content="720">
-  <meta property="og:image:alt" content="WinStickies floating sticky notes, Window Shade strip, Source context pills, and Fluent Windows 11 Hub">
-
-  <!-- Twitter Card -->
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Colored sticky notes on a yellow background next to the words Sticky notes for Windows 11">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="WinStickies — Floating Markdown Sticky Notes for Windows 11">
-  <meta name="twitter:description" content="macOS Stickies Window Shade + Windows Sticky Notes Hub, live Markdown, magnetic snapping, and 100% local SQLite storage. Free &amp; open source.">
-  <meta name="twitter:image" content="https://winstickies.pages.dev/assets/hero-showcase.png">
-  <meta name="twitter:image:alt" content="WinStickies floating sticky notes, Window Shade strip, Source context pills, and Fluent Windows 11 Hub">
 
-  <!-- Theme & Icons -->
-  <meta name="theme-color" content="#F3F5F8" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#17191E" media="(prefers-color-scheme: dark)">
-  <link rel="icon" href="/assets/favicon.ico" sizes="any">
-  <link rel="icon" type="image/png" href="/assets/app-icon.png" sizes="512x512">
-  <link rel="apple-touch-icon" href="/assets/app-icon.png">
+  <meta name="theme-color" content="#FFE66D" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#24221B" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" href="/assets/icon-180.png">
+  <link rel="stylesheet" href="/styles.css?v=2">
 
-  <script>
-    (() => {
-      try {
-        const saved = localStorage.getItem("winstickies-theme");
-        if (saved === "dark" || saved === "light") {
-          document.documentElement.dataset.theme = saved;
-        }
-      } catch {}
-    })();
-  </script>
-
-  <link rel="stylesheet" href="/styles.css">
-
-  <!-- Structured Data: SoftwareApplication -->
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
     "name": "WinStickies",
-    "alternateName": "WinStickies for Windows 11",
-    "description": "Native Windows 11 Sticky Notes alternative combining macOS Stickies Window Shade, magnetic snapping, live Markdown, desktop AppBar docking, and 0% idle CPU context linking with 100% offline local SQLite storage.",
+    "description": "Sticky notes for the Windows 11 desktop that roll up, snap together, support Markdown, and can be linked to a document, program or website.",
     "url": "https://winstickies.pages.dev/",
-    "image": "https://winstickies.pages.dev/assets/hero-showcase.png",
-    "screenshot": [
-      "https://winstickies.pages.dev/assets/hero-showcase.png",
-      "https://winstickies.pages.dev/assets/feature-hub-inline.png",
-      "https://winstickies.pages.dev/assets/feature-editor-themes.png",
-      "https://winstickies.pages.dev/assets/feature-settings.png"
-    ],
-    "operatingSystem": "Windows 11",
+    "image": "https://winstickies.pages.dev/assets/app-icon.png",
+    "screenshot": "https://winstickies.pages.dev/assets/share.png",
     "applicationCategory": "UtilitiesApplication",
-    "applicationSubCategory": "NoteTakingApplication",
+    "operatingSystem": "Windows 11",
     "softwareVersion": "1.0.1",
-    "downloadUrl": "https://github.com/usertores/WinStickies/releases",
-    "installUrl": "https://github.com/usertores/WinStickies/releases",
+    "fileSize": "82 MB",
+    "downloadUrl": "https://github.com/usertores/WinStickies/releases/download/v1.0.1/WinStickies-v1.0.1-win-x64-portable.zip",
     "license": "https://github.com/usertores/WinStickies/blob/main/LICENSE",
     "isAccessibleForFree": true,
-    "offers": {
-      "@type": "Offer",
-      "price": "0",
-      "priceCurrency": "USD"
-    }
-  }
-  </script>
-
-  <!-- Structured Data: FAQPage -->
-  <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "FAQPage",
-    "mainEntity": [
-      {
-        "@type": "Question",
-        "name": "Is WinStickies compatible with Windows 11 multi-monitor and high-DPI setups?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "Yes. WinStickies is built natively for 64-bit Windows 11 with PerMonitorV2 DPI awareness. Magnetic snapping respects each monitor's work area (rcWork) and taskbar position, and the Hub can dock to your desktop edge using the native Win32 AppBar API without overlapping maximized windows."
-        }
-      },
-      {
-        "@type": "Question",
-        "name": "Does WinStickies work 100% offline without a Microsoft account or cloud sync?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "Yes. WinStickies is designed as an offline local sticky notes app for Windows. All notes, settings, and context links live in a local SQLite WAL database under %LocalAppData%\\WinStickies\\winstickies.db and images are stored locally in the attachments folder. There is no Microsoft account requirement, no cloud lock-in, and zero analytics or telemetry."
-        }
-      },
-      {
-        "@type": "Question",
-        "name": "Should I install WinStickies from GitHub Releases or the Microsoft Store?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "Both run the exact same open-source codebase. You can install WinStickies today via GitHub Releases or the no-admin PowerShell installer (Install-WinStickies.ps1). The Microsoft Store listing is coming soon for one-click updates and native WinGet installation."
-        }
-      },
-      {
-        "@type": "Question",
-        "name": "How does macOS-style Window Shade work on Windows 11?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "Double-click any sticky note's title bar—or press Win + Alt + C—to roll the note up into a compact 32 px strip while keeping its title, pin toggle, and controls visible. WinStickies saves each note's expanded height in SQLite so double-clicking again restores its exact dimensions."
-        }
-      },
-      {
-        "@type": "Question",
-        "name": "How much RAM and CPU does WinStickies use with multiple notes open?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "Every open sticky note shares a single CoreWebView2Environment instead of spawning isolated browser environments per window, keeping memory usage low even with many notes open. Automatic Source context detection uses event-driven Win32 SetWinEventHook callbacks rather than polling, resulting in 0% CPU usage at idle."
-        }
-      },
-      {
-        "@type": "Question",
-        "name": "Can I export my sticky notes to Markdown files with images?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "Yes. Notes are stored natively as Markdown and can be exported to standard .md files with local images bundled cleanly from %LocalAppData%\\WinStickies\\attachments\\. Because your data lives in a standard local SQLite database, you always retain full ownership with zero vendor lock-in."
-        }
-      }
-    ]
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
   }
   </script>
 </head>
 <body>
-  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <a class="skip" href="#main">Skip to content</a>
 
-  <!-- Sticky Fluent Navigation -->
-  <header class="site-header">
-    <div class="container nav-inner">
-      <a class="brand" href="/" aria-label="WinStickies home">
-        <img src="/assets/app-icon.png" alt="WinStickies app icon" width="30" height="30">
-        <span>WinStickies</span>
-        <span class="brand-version">v1.0.1</span>
-      </a>
+  <svg width="0" height="0" style="display:none" aria-hidden="true">
+    <symbol id="i-plus" viewBox="0 0 12 12"><path d="M6 1v10M1 6h10"/></symbol>
+    <symbol id="i-more" viewBox="0 0 14 12"><path class="dot" d="M1 6a1 1 0 1 0 2 0 1 1 0 1 0-2 0M6 6a1 1 0 1 0 2 0 1 1 0 1 0-2 0M11 6a1 1 0 1 0 2 0 1 1 0 1 0-2 0"/></symbol>
+    <symbol id="i-close" viewBox="0 0 12 12"><path d="M1.5 1.5l9 9M10.5 1.5l-9 9"/></symbol>
+    <symbol id="i-list" viewBox="0 0 14 13"><path d="M4.5 2.5h8M4.5 6.5h8M4.5 10.5h8"/><path class="dot" d="M1 2.5a.85.85 0 1 0 1.7 0 .85.85 0 1 0-1.7 0M1 6.5a.85.85 0 1 0 1.7 0 .85.85 0 1 0-1.7 0M1 10.5a.85.85 0 1 0 1.7 0 .85.85 0 1 0-1.7 0"/></symbol>
+    <symbol id="i-check" viewBox="0 0 12 12"><path d="M2.5 1.5h7a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1zM3.5 6l1.7 1.8 3.3-3.6"/></symbol>
+  </svg>
 
-      <nav class="nav-links" id="primary-nav" data-nav-links aria-label="Primary navigation">
-        <a href="#playground">Interactive Demo</a>
-        <a href="#features">Features</a>
-        <a href="#compare">Compare</a>
+  <div class="hero" id="desk">
+    <header class="top wrap">
+      <a class="brand" href="/"><img src="/assets/icon-96.png" alt="" width="32" height="32">WinStickies</a>
+      <nav aria-label="Main">
+        <a href="#install">Install</a>
         <a href="#shortcuts">Shortcuts</a>
-        <a href="#faq">FAQ</a>
-        <a href="/privacy">Privacy</a>
+        <a href="https://github.com/usertores/WinStickies">GitHub</a>
       </nav>
+    </header>
 
-      <div class="nav-actions">
-        <button
-          type="button"
-          class="icon-btn"
-          data-theme-toggle
-          aria-label="Toggle dark or light theme"
-          aria-pressed="false"
-        >
-          <svg class="theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"/>
-          </svg>
-          <svg class="theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="4"/>
-            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
-          </svg>
-        </button>
-
-        <a class="btn btn-primary btn-sm nav-cta-desktop" href="https://github.com/usertores/WinStickies/releases" rel="noopener">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-            <polyline points="7 10 12 15 17 10"/>
-            <line x1="12" y1="15" x2="12" y2="3"/>
-          </svg>
-          Download
-        </a>
-
-        <button
-          type="button"
-          class="icon-btn menu-toggle"
-          data-menu-toggle
-          aria-controls="primary-nav"
-          aria-expanded="false"
-          aria-label="Toggle navigation menu"
-        >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-            <line x1="4" y1="7" x2="20" y2="7"/>
-            <line x1="4" y1="12" x2="20" y2="12"/>
-            <line x1="4" y1="17" x2="20" y2="17"/>
-          </svg>
-        </button>
-      </div>
+    <div class="intro wrap" id="main">
+      <h1>Sticky notes for Windows&nbsp;11</h1>
+      <p class="lead">They stay on your desktop where you put them. You can roll them up, stick them together, and link one to a document so it comes back when you open it.</p>
+      <p class="get">
+        <a class="button" href="https://github.com/usertores/WinStickies/releases/download/v1.0.1/WinStickies-v1.0.1-win-x64-portable.zip">Download WinStickies</a>
+      </p>
+      <p class="fine">Version 1.0.1, 82&nbsp;MB zip. Free, no account needed.<br><a href="#install">How to install it</a></p>
     </div>
-  </header>
 
-  <main id="main-content">
-    <!-- Hero Section -->
-    <section class="hero">
-      <div class="container">
-        <div class="hero-top">
-          <div class="hero-badge">
-            <span class="hero-badge-dot" aria-hidden="true"></span>
-            Native Windows 11 · .NET 10 + WPF + Win32 · Open Source
-          </div>
+    <section class="notes" id="notes" aria-label="Sample notes you can move and edit">
+      <article class="note" id="n-git" data-color="gray">
+        <header class="bar"><button type="button" data-act="new" aria-label="New note"><svg><use href="#i-plus"/></svg></button><span class="title">Git, the bits I forget</span><button type="button" data-act="menu" aria-label="Note color"><svg><use href="#i-more"/></svg></button><button type="button" data-act="close" aria-label="Close note"><svg><use href="#i-close"/></svg></button></header>
+        <div class="text" contenteditable="true" spellcheck="false" role="textbox" aria-multiline="true" aria-label="Note text"><h3>Undo the last commit</h3><pre>git reset --soft HEAD~1</pre><p>Keeps the changes.</p></div>
+      </article>
 
-          <h1>
-            <span class="hero-accent-mark">macOS Stickies</span> meets Windows Sticky Notes — rebuilt for Windows 11.
-          </h1>
+      <article class="note" id="n-gifts" data-color="pink">
+        <header class="bar"><button type="button" data-act="new" aria-label="New note"><svg><use href="#i-plus"/></svg></button><span class="title">Gift ideas</span><button type="button" data-act="menu" aria-label="Note color"><svg><use href="#i-more"/></svg></button><button type="button" data-act="close" aria-label="Close note"><svg><use href="#i-close"/></svg></button></header>
+        <div class="text" contenteditable="true" spellcheck="false" role="textbox" aria-multiline="true" aria-label="Note text"><ul><li>Dad: the big atlas</li><li>Lucía: climbing chalk bag</li><li>Pau: anything with trains</li></ul></div>
+      </article>
 
-          <p class="hero-subtitle">
-            Borderless floating Markdown sticky notes with double-click <strong>Window Shade</strong>, magnetic snapping,
-            desktop AppBar docking, and automatic <code>Source:</code> context linking — 100% offline in local SQLite.
-          </p>
+      <article class="note" id="n-flat" data-color="blue">
+        <header class="bar"><button type="button" data-act="new" aria-label="New note"><svg><use href="#i-plus"/></svg></button><span class="title">Flat viewings</span><button type="button" data-act="menu" aria-label="Note color"><svg><use href="#i-more"/></svg></button><button type="button" data-act="close" aria-label="Close note"><svg><use href="#i-close"/></svg></button></header>
+        <div class="text" contenteditable="true" spellcheck="false" role="textbox" aria-multiline="true" aria-label="Note text"><p><b>Tue 17:30</b> Calle Mayor, second floor, no lift</p><p><b>Thu 10:00</b> The one with the terrace</p><p>Ask both about the heating.</p></div>
+      </article>
 
-          <div class="hero-cta-row">
-            <a class="btn btn-primary btn-lg" href="https://github.com/usertores/WinStickies/releases" rel="noopener">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-                <polyline points="7 10 12 15 17 10"/>
-                <line x1="12" y1="15" x2="12" y2="3"/>
-              </svg>
-              Download from GitHub Releases
-            </a>
+      <article class="note rolled" id="n-food" data-color="green">
+        <header class="bar"><button type="button" data-act="new" aria-label="New note"><svg><use href="#i-plus"/></svg></button><span class="title">Shopping</span><button type="button" data-act="menu" aria-label="Note color"><svg><use href="#i-more"/></svg></button><button type="button" data-act="close" aria-label="Close note"><svg><use href="#i-close"/></svg></button></header>
+        <div class="text" contenteditable="true" spellcheck="false" role="textbox" aria-multiline="true" aria-label="Note text"><ul class="tasks"><li>Coffee filters</li><li>Oat milk</li><li class="done">AAA batteries</li></ul></div>
+      </article>
 
-            <span class="btn-store-soon" aria-label="Microsoft Store — Coming Soon">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
-                <path d="M3 3h8.5v8.5H3V3zm9.5 0H21v8.5h-8.5V3zM3 12.5h8.5V21H3v-8.5zm9.5 0H21V21h-8.5v-8.5z"/>
-              </svg>
-              Microsoft Store
-              <span class="store-tag">Coming Soon</span>
-            </span>
+      <article class="note" id="n-try" data-color="yellow">
+        <header class="bar"><button type="button" data-act="new" aria-label="New note"><svg><use href="#i-plus"/></svg></button><span class="title">Try these notes</span><button type="button" data-act="menu" aria-label="Note color"><svg><use href="#i-more"/></svg></button><button type="button" data-act="close" aria-label="Close note"><svg><use href="#i-close"/></svg></button></header>
+        <div class="text" contenteditable="true" spellcheck="false" role="textbox" aria-multiline="true" aria-label="Note text"><ul class="tasks"><li data-try="drag">Drag one by its title bar</li><li data-try="roll">Double-click the bar to roll it up</li><li data-try="snap">Push it against another note</li><li data-try="color">Change its color from the ⋯ menu</li><li data-try="write">Type <code>[]</code> and a space in a new line</li></ul></div>
+        <div class="tools"><button type="button" data-cmd="bold" aria-label="Bold"><b>B</b></button><button type="button" data-cmd="italic" aria-label="Italic"><i>I</i></button><button type="button" data-cmd="underline" aria-label="Underline"><u>U</u></button><button type="button" data-cmd="strikeThrough" aria-label="Strikethrough"><s>S</s></button><button type="button" data-cmd="list" aria-label="Bulleted list"><svg><use href="#i-list"/></svg></button><button type="button" data-cmd="tasks" aria-label="Checklist"><svg><use href="#i-check"/></svg></button></div>
+      </article>
 
-            <a class="btn btn-secondary btn-lg" href="https://github.com/usertores/WinStickies" rel="noopener">
-              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.89 1.53 2.34 1.09 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.56-1.11-4.56-4.95 0-1.09.39-1.99 1.03-2.69-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02a9.56 9.56 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.6 1.03 2.69 0 3.85-2.34 4.7-4.57 4.95.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10 10 0 0 0 12 2z"/>
-              </svg>
-              View on GitHub
-            </a>
-          </div>
+      <button type="button" class="restore" id="restore" hidden>Put the notes back</button>
+    </section>
+  </div>
 
-          <ul class="trust-pills" aria-label="Key highlights">
-            <li>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-              100% Free &amp; Open Source
-            </li>
-            <li>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
-              0% Idle CPU
-            </li>
-            <li>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/></svg>
-              Local SQLite WAL
-            </li>
-            <li>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-              No Account Required
-            </li>
-          </ul>
-
-          <!-- Quick Install Strip -->
-          <div class="install-box" aria-label="Quick install commands">
-            <div class="install-tabs">
-              <div class="install-tab-list" role="tablist" aria-label="Install method">
-                <button type="button" class="install-tab" role="tab" aria-selected="true" data-install-tab="powershell">
-                  PowerShell Installer
-                </button>
-                <button type="button" class="install-tab" role="tab" aria-selected="false" data-install-tab="winget">
-                  WinGet (Soon)
-                </button>
-                <button type="button" class="install-tab" role="tab" aria-selected="false" data-install-tab="source">
-                  From Source
-                </button>
-              </div>
-              <span class="install-meta" data-install-meta>No admin required · Installs to %LocalAppData%\Programs\WinStickies</span>
-            </div>
-
-            <div class="install-body">
-              <p class="install-cmd">
-                <span class="install-prompt" aria-hidden="true">PS&gt;</span><span data-install-cmd>git clone https://github.com/usertores/WinStickies.git; cd WinStickies; .\scripts\Install-WinStickies.ps1</span>
-              </p>
-              <button type="button" class="copy-btn" data-copy-cmd aria-label="Copy install command">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
-                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
-                </svg>
-                <span data-copy-label>Copy</span>
-              </button>
-            </div>
-
-            <div class="install-footnote">
-              <span data-install-note>Requires Windows 11 (x64), .NET 10 SDK &amp; Node.js 20+. Includes Start Menu shortcut &amp; clean uninstaller.</span>
-              <span class="sr-only" aria-live="polite" data-copy-status></span>
-            </div>
-          </div>
+  <main>
+    <section class="band purple">
+      <div class="wrap linked">
+        <div class="copy">
+          <h2>Link a note to what you’re working on</h2>
+          <p>Start a note while <b>Chapter&nbsp;3.docx</b> is open in Word, and WinStickies saves the document as the note’s source. The next time you open that document, the note is at the top of your list.</p>
+          <p>If the list is closed, you get a small notice in the corner instead:</p>
+          <img class="shot toast" src="/assets/app-toast.webp" width="332" height="98" alt="Notice that says 1 note for Chapter 3.docx, with buttons to open the note or the list" loading="lazy">
+          <p>It works with Office documents, PDFs, code files, web pages and whole programs. Clicking the source on a note opens the page again or brings that program to the front.</p>
+          <p class="aside">Files are recognized by name, so renaming one breaks the link. You can turn all this off, or exclude the programs and sites you choose. Private browser windows are ignored.</p>
         </div>
-
-        <figure class="hero-visual">
-          <img
-            src="/assets/hero-showcase.png"
-            alt="WinStickies Windows 11 showcase displaying floating yellow, purple, and dark charcoal sticky notes with Source context pills, a collapsed Window Shade bar, and the Fluent Hub"
-            width="1200"
-            height="720"
-            fetchpriority="high"
-            decoding="async"
-          >
-        </figure>
+        <img class="shot peek" src="/assets/app-hub-word.webp" width="360" height="600" alt="The WinStickies list with a section called Your notes for Chapter 3.docx above the recent notes" loading="lazy">
       </div>
     </section>
 
-    <!-- Interactive Window Shade & 6-Theme Playground -->
-    <section class="section" id="playground">
-      <div class="container">
-        <div class="playground-card" data-reveal>
-          <div class="playground-copy">
-            <span class="eyebrow">Try It Live</span>
-            <h2>Feel macOS Window Shade &amp; all 6 real note themes</h2>
-            <p>
-              Double-click the sticky note header on the right to collapse it into a <strong>32 px Window Shade</strong> strip,
-              switch across WinStickies' synchronized palettes, or slide native Win32 opacity — right here in your browser.
-            </p>
+    <section class="band">
+      <div class="wrap">
+        <h2>Type Markdown, or don’t</h2>
+        <p class="measure">Headings, lists, checklists, quotes and code format themselves as you type. If Markdown isn’t your thing, every one of them has a button.</p>
+        <div class="write">
+          <figure>
+            <figcaption>What you type</figcaption>
+<pre class="typed">### Undo the last commit
+```
+git reset --soft HEAD~1
+```
 
-            <div class="control-group">
-              <div class="control-label">
-                <span>Color Palette</span>
-                <span data-theme-name>Yellow · #FFF2AB</span>
-              </div>
-              <div class="swatch-row" role="group" aria-label="Sticky note color theme">
-                <button type="button" class="swatch-btn" data-note-swatch="yellow" aria-pressed="true">
-                  <span class="swatch-dot" style="background:#FFE66D" aria-hidden="true"></span>Yellow
-                </button>
-                <button type="button" class="swatch-btn" data-note-swatch="green" aria-pressed="false">
-                  <span class="swatch-dot" style="background:#A1EF9B" aria-hidden="true"></span>Green
-                </button>
-                <button type="button" class="swatch-btn" data-note-swatch="pink" aria-pressed="false">
-                  <span class="swatch-dot" style="background:#FFBBDD" aria-hidden="true"></span>Pink
-                </button>
-                <button type="button" class="swatch-btn" data-note-swatch="purple" aria-pressed="false">
-                  <span class="swatch-dot" style="background:#D8AEFF" aria-hidden="true"></span>Purple
-                </button>
-                <button type="button" class="swatch-btn" data-note-swatch="blue" aria-pressed="false">
-                  <span class="swatch-dot" style="background:#9EDFFF" aria-hidden="true"></span>Blue
-                </button>
-                <button type="button" class="swatch-btn" data-note-swatch="gray" aria-pressed="false">
-                  <span class="swatch-dot" style="background:#696969" aria-hidden="true"></span>Charcoal
-                </button>
-              </div>
-            </div>
+### Clean up old branches
+```
+git fetch --prune
+git branch --merged
+```</pre>
+          </figure>
+          <figure>
+            <figcaption>What you see</figcaption>
+            <img class="shot" src="/assets/app-note-code.webp" width="340" height="330" alt="Charcoal note with two headings and two code blocks, linked to Visual Studio Code" loading="lazy">
+          </figure>
+          <figure>
+            <figcaption>The formatting panel</figcaption>
+            <img class="shot" src="/assets/app-note-format.webp" width="340" height="440" alt="Yellow note with the formatting panel open: font, size, headings, lists, code, text color, highlighter and opacity" loading="lazy">
+          </figure>
+        </div>
+        <ul class="facts">
+          <li>Paste a screenshot into a note and drag it to the size you want.</li>
+          <li>Make a note see-through, down to 35%, so you can read what’s behind it.</li>
+          <li>Save any note as a <code>.md</code> file, with its images alongside.</li>
+        </ul>
+      </div>
+    </section>
 
-            <div class="control-group">
-              <div class="control-label">
-                <label for="demo-opacity">Native Window Opacity (<code>WS_EX_LAYERED</code>)</label>
-                <span data-opacity-value>100%</span>
-              </div>
-              <input
-                id="demo-opacity"
-                class="opacity-slider"
-                type="range"
-                min="45"
-                max="100"
-                value="100"
-                data-opacity-slider
-              >
-            </div>
-
-            <div class="playground-actions">
-              <button type="button" class="btn btn-secondary btn-sm" data-shade-toggle aria-pressed="false">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <polyline points="18 15 12 9 6 15"/>
-                </svg>
-                <span data-shade-btn-label>Roll Up (Window Shade)</span>
-              </button>
-            </div>
-          </div>
-
-          <div class="playground-stage">
-            <div class="stage-grid-overlay" aria-hidden="true"></div>
-
-            <article class="demo-note" data-demo-note data-note-theme="yellow" aria-label="Interactive sticky note preview">
-              <div class="demo-note-header" data-demo-header title="Double-click to toggle Window Shade">
-                <div class="demo-note-title-wrap">
-                  <span class="demo-note-plus" aria-hidden="true">+</span>
-                  <span class="demo-note-title">Sprint Release Checklist</span>
-                </div>
-                <div class="demo-note-controls">
-                  <button type="button" class="note-icon-btn" data-pin-toggle aria-pressed="true" title="Always on top: On" aria-label="Toggle always on top">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <line x1="12" y1="17" x2="12" y2="22"/>
-                      <path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"/>
-                    </svg>
-                  </button>
-                  <button type="button" class="note-icon-btn" data-shade-toggle aria-pressed="false" title="Toggle Window Shade" aria-label="Collapse or expand note">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-                      <line x1="5" y1="12" x2="19" y2="12"/>
-                    </svg>
-                  </button>
-                </div>
-              </div>
-
-              <div class="demo-note-collapsible">
-                <div class="demo-note-body">
-                  <div class="demo-source-pill">
-                    <span>Source:</span>
-                    <strong>WinStickies — VS Code</strong>
-                  </div>
-                  <p class="demo-note-heading">Launch Goals</p>
-                  <ul class="demo-checklist">
-                    <li>
-                      <label>
-                        <input type="checkbox" checked>
-                        <span>PerMonitorV2 crisp DPI rendering</span>
-                      </label>
-                    </li>
-                    <li>
-                      <label>
-                        <input type="checkbox" checked>
-                        <span>1-click <strong>Source:</strong> context linking</span>
-                      </label>
-                    </li>
-                    <li>
-                      <label>
-                        <input type="checkbox">
-                        <span>Snap notes cleanly to monitor edges</span>
-                      </label>
-                    </li>
-                  </ul>
-                  <div class="demo-note-code">dotnet test WinStickies.sln --no-build</div>
-                </div>
-                <div class="demo-note-toolbar" aria-hidden="true">
-                  <div class="demo-toolbar-left">
-                    <span>B</span>
-                    <em>I</em>
-                    <span style="text-decoration:underline">U</span>
-                    <span>☑</span>
-                    <span>&lt;/&gt;</span>
-                  </div>
-                  <span>Aa</span>
-                </div>
-              </div>
-            </article>
-
-            <div class="stage-hint" data-stage-hint>
-              Double-click the note title bar to test Window Shade ↑
-            </div>
-          </div>
+    <section class="band blue">
+      <div class="wrap listed">
+        <img class="shot peek" src="/assets/app-hub.webp" width="360" height="600" alt="The WinStickies list with six notes in their own colors and the program each one is linked to" loading="lazy">
+        <div class="copy">
+          <h2>Closing a note doesn’t delete&nbsp;it</h2>
+          <p>The X only takes it off the desktop. The note stays in the list, which opens from the icon next to the clock or with <kbd>Win</kbd> <kbd>Alt</kbd> <kbd>H</kbd>.</p>
+          <p>There you can search your notes, filter them by color, edit one without opening its window, and archive or delete the ones you’re done with.</p>
+          <p>If you want the list always in view, dock it to the side of the screen. Maximized windows will leave room for it.</p>
         </div>
       </div>
     </section>
 
-    <!-- Visual Feature Deep-Dives -->
-    <section class="section" id="features">
-      <div class="container">
-        <div class="section-header" data-reveal>
-          <span class="eyebrow">Built for Windows 11 Workflows</span>
-          <h2>Everything great about desktop sticky notes — with zero cloud bloat</h2>
-          <p>
-            A true Windows Sticky Notes alternative combining fast macOS-style floating windows, live Markdown editing,
-            and context-aware organization that stays completely on your machine.
-          </p>
-        </div>
-
-        <div class="feature-stack">
-          <!-- Feature 1 -->
-          <article class="feature-row" data-reveal>
-            <div class="feature-copy">
-              <span class="feature-tag">Hub &amp; AppBar Docking</span>
-              <h3>Color-coded Hub with inline editing &amp; 1-click pop-out</h3>
-              <p>
-                Keep all your notes organized in a compact Fluent Hub anchored cleanly to the bottom-right corner —
-                or dock it to your desktop edge with the native Win32 <code>AppBar</code> API so maximized windows respect its space.
-              </p>
-              <ul class="feature-list">
-                <li>
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-                  <span>Write and check off tasks directly inside the Hub, or pop any note out into a borderless floating window in one click.</span>
-                </li>
-                <li>
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-                  <span>Instant full-text search across titles and Markdown content, plus filters by status and real note colors.</span>
-                </li>
-                <li>
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-                  <span>Automatic Windows 11 Mica &amp; Acrylic backdrops with native Light/Dark theme sync and tray controls.</span>
-                </li>
-              </ul>
-            </div>
-            <div class="feature-media">
-              <img
-                src="/assets/feature-hub-inline.png"
-                alt="WinStickies color-coded Fluent Hub list view alongside the inline Markdown editor and Source badge"
-                width="880"
-                height="700"
-                loading="lazy"
-                decoding="async"
-              >
-            </div>
-          </article>
-
-          <!-- Feature 2 -->
-          <article class="feature-row is-reversed" data-reveal>
-            <div class="feature-copy">
-              <span class="feature-tag">Live Markdown &amp; Window Shade</span>
-              <h3>Floating Markdown sticky notes with typography drawer &amp; images</h3>
-              <p>
-                Every note runs an offline TipTap / ProseMirror editor inside a single shared <code>CoreWebView2Environment</code>,
-                delivering rich formatting without sacrificing startup speed or RAM.
-              </p>
-              <ul class="feature-list">
-                <li>
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-                  <span>Live headings (<code>H1</code>–<code>H3</code>), interactive checklists, blockquotes, fenced code blocks, text/highlight colors, and system font switching.</span>
-                </li>
-                <li>
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-                  <span>Drag, drop, or paste screenshots directly into a note — saved locally, resizable inline, and bundled cleanly on <code>.md</code> export.</span>
-                </li>
-                <li>
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-                  <span>Per-note always-on-top pinning, smooth opacity slider, and double-click <strong>Window Shade</strong> roll-up.</span>
-                </li>
-              </ul>
-            </div>
-            <div class="feature-media">
-              <img
-                src="/assets/feature-editor-themes.png"
-                alt="WinStickies typography and opacity format drawer on a yellow note alongside a dark charcoal code block note and collapsed Window Shade bar"
-                width="820"
-                height="472"
-                loading="lazy"
-                decoding="async"
-              >
-            </div>
-          </article>
-
-          <!-- Feature 3 -->
-          <article class="feature-row" data-reveal>
-            <div class="feature-copy">
-              <span class="feature-tag">Native Fluent Controls</span>
-              <h3>Customizable global hotkeys, snap tuning &amp; privacy exclusions</h3>
-              <p>
-                Configure every detail in a crisp <code>PerMonitorV2</code> DPI-aware Windows 11 Settings dialog —
-                no hand-editing config files required.
-              </p>
-              <ul class="feature-list">
-                <li>
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-                  <span>Customize all five global keyboard shortcuts with instant conflict detection and one-click defaults reset.</span>
-                </li>
-                <li>
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-                  <span>Adjust magnetic snap threshold (<code>4–32 px</code>), Hub Auto/Light/Dark mode, Mica/Acrylic material, and Launch with Windows.</span>
-                </li>
-                <li>
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-                  <span>Exclude sensitive apps or domains from context linking and automatically skip private/incognito browser windows.</span>
-                </li>
-              </ul>
-            </div>
-            <div class="feature-media">
-              <img
-                src="/assets/feature-settings.png"
-                alt="WinStickies native Windows 11 Fluent Settings window showing Hub theme, Mica backdrop, magnetic snap slider, and global hotkeys"
-                width="658"
-                height="718"
-                loading="lazy"
-                decoding="async"
-              >
-            </div>
-          </article>
-        </div>
-
-        <!-- Engineering Highlights -->
-        <div class="highlights-grid" data-reveal>
-          <div class="highlight-card">
-            <div class="highlight-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
-                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
-              </svg>
-            </div>
-            <h3>0% Idle CPU Context Linking</h3>
-            <p>
-              Event-driven Win32 <code>SetWinEventHook</code> + UI Automation links notes to VS Code, browsers, and local files with zero background polling.
-            </p>
-          </div>
-
-          <div class="highlight-card">
-            <div class="highlight-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="2" y="3" width="20" height="14" rx="2"/>
-                <line x1="8" y1="21" x2="16" y2="21"/>
-                <line x1="12" y1="17" x2="12" y2="21"/>
-              </svg>
-            </div>
-            <h3>Multi-Monitor Magnetic Snapping</h3>
-            <p>
-              Hooks <code>WM_WINDOWPOSCHANGING</code> to snap notes effortlessly to screen work areas, corners, and neighboring sticky notes at any DPI scale.
-            </p>
-          </div>
-
-          <div class="highlight-card">
-            <div class="highlight-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
-              </svg>
-            </div>
-            <h3>Single Shared WebView2 Engine</h3>
-            <p>
-              All open notes reuse one <code>CoreWebView2Environment</code> over offline local virtual hosts, preventing white startup flashes and runaway memory usage.
-            </p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Feature Comparison Table -->
-    <section class="section" id="compare">
-      <div class="container">
-        <div class="section-header" data-reveal>
-          <span class="eyebrow">Side-by-Side Comparison</span>
-          <h2>Why switch from Windows Sticky Notes or miss macOS Stickies?</h2>
-          <p>
-            WinStickies brings macOS Stickies' tactile floating window ergonomics and Microsoft Sticky Notes' Hub &amp;
-            source linking together in one fast, offline Windows 11 app.
-          </p>
-        </div>
-
-        <div class="table-wrap" data-reveal>
-          <table class="compare-table">
-            <thead>
-              <tr>
-                <th scope="col">Capability</th>
-                <th scope="col" class="col-win">WinStickies</th>
-                <th scope="col">Windows Sticky Notes</th>
-                <th scope="col">macOS Stickies</th>
-              </tr>
-            </thead>
+    <section class="band">
+      <div class="wrap">
+        <h2>Windows already has Sticky Notes. Why another one?</h2>
+        <p class="measure">If you want your notes on your phone, use Microsoft’s: it syncs and WinStickies doesn’t. WinStickies is for notes that live on one PC, and it does some things on the desktop that Microsoft’s app doesn’t.</p>
+        <div class="scroll" tabindex="0" role="region" aria-label="Comparison table">
+          <table>
+            <thead><tr><td></td><th scope="col">WinStickies</th><th scope="col">Microsoft Sticky Notes</th></tr></thead>
             <tbody>
-              <tr>
-                <td>Window Shade (double-click header to 32 px strip)</td>
-                <td class="col-win"><span class="status-pill status-yes">✓ Built-in</span></td>
-                <td><span class="status-no">—</span></td>
-                <td><span class="status-pill status-yes">✓ Built-in</span></td>
-              </tr>
-              <tr>
-                <td>Magnetic Snapping (monitors, corners &amp; other notes)</td>
-                <td class="col-win"><span class="status-pill status-yes">✓ DPI-aware</span></td>
-                <td><span class="status-no">—</span></td>
-                <td><span class="status-no">—</span></td>
-              </tr>
-              <tr>
-                <td>Per-Note Native Opacity &amp; Always-on-Top</td>
-                <td class="col-win"><span class="status-pill status-yes">✓ Built-in</span></td>
-                <td><span class="status-no">—</span></td>
-                <td><span class="status-pill status-yes">✓ Built-in</span></td>
-              </tr>
-              <tr>
-                <td>Live Markdown, Checklists, Code Blocks &amp; Resizable Images</td>
-                <td class="col-win"><span class="status-pill status-yes">✓ Full TipTap</span></td>
-                <td><span class="status-pill status-partial">Basic</span></td>
-                <td><span class="status-pill status-partial">Rich Text</span></td>
-              </tr>
-              <tr>
-                <td>Inline Hub Editing + 1-Click Pop-Out</td>
-                <td class="col-win"><span class="status-pill status-yes">✓ Built-in</span></td>
-                <td><span class="status-pill status-yes">✓ Built-in</span></td>
-                <td><span class="status-no">—</span></td>
-              </tr>
-              <tr>
-                <td>Desktop Side Docking (<code>AppBar</code>)</td>
-                <td class="col-win"><span class="status-pill status-yes">✓ Native Win32</span></td>
-                <td><span class="status-pill status-yes">✓ Built-in</span></td>
-                <td><span class="status-no">—</span></td>
-              </tr>
-              <tr>
-                <td>1-Click <code>Source:</code> Context Linking (Apps, Files &amp; Tabs)</td>
-                <td class="col-win"><span class="status-pill status-yes">✓ 0% Idle CPU</span></td>
-                <td><span class="status-pill status-partial">OneNote-tied</span></td>
-                <td><span class="status-no">—</span></td>
-              </tr>
-              <tr>
-                <td>100% Offline Local SQLite Storage (No Account, Zero Telemetry)</td>
-                <td class="col-win"><span class="status-pill status-yes">✓ Local-First</span></td>
-                <td><span class="status-no">Cloud-tied</span></td>
-                <td><span class="status-pill status-yes">✓ Local</span></td>
-              </tr>
+              <tr><th scope="row">Sync with your phone and other PCs</th><td>No</td><td>Yes, when you sign in</td></tr>
+              <tr><th scope="row">Keep a note above other windows</th><td>Yes</td><td>Yes</td></tr>
+              <tr><th scope="row">Dock the list to the side of the screen</th><td>Yes</td><td>Yes</td></tr>
+              <tr><th scope="row">Bring a note back with its source</th><td>Programs, files and websites</td><td>Websites and recurring meetings</td></tr>
+              <tr><th scope="row">Roll a note up to its title bar</th><td>Yes</td><td>No</td></tr>
+              <tr><th scope="row">Snap notes to each other and to the edges</th><td>Yes</td><td>No</td></tr>
+              <tr><th scope="row">Headings, checklists and code blocks</th><td>Yes</td><td>No</td></tr>
+              <tr><th scope="row">See-through notes</th><td>Yes</td><td>No</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="aside">Compared with the newer Sticky Notes that comes with OneNote, in December 2026. If something has changed, <a href="https://github.com/usertores/WinStickies/issues">let me know</a> and I’ll correct it.</p>
+      </div>
+    </section>
+
+    <section class="band green" id="install">
+      <div class="wrap install">
+        <div>
+          <h2>Install it</h2>
+          <ol class="steps">
+            <li><a href="https://github.com/usertores/WinStickies/releases/download/v1.0.1/WinStickies-v1.0.1-win-x64-portable.zip">Download the zip</a> (82&nbsp;MB). You need Windows&nbsp;11, 64-bit.</li>
+            <li>Right-click it, choose <b>Extract All</b>, and keep the folder somewhere it can stay.</li>
+            <li>Open <b>WinStickies.exe</b>. Windows will probably say it protected your PC, because the app isn’t signed yet. Choose <b>More info</b>, then <b>Run anyway</b>.</li>
+          </ol>
+          <p>There is nothing else to install. To have it open when you turn on the PC, tick <b>Start WinStickies with Windows</b> in its settings.</p>
+          <p>A Microsoft Store version, without that warning, is on the way.</p>
+        </div>
+        <dl>
+          <dt>Is the download safe?</dt>
+          <dd>The <a href="https://github.com/usertores/WinStickies">source code is public</a>, and GitHub builds the zip from it. You can check your copy against the <a href="https://github.com/usertores/WinStickies/releases/download/v1.0.1/SHA256SUMS.txt">SHA-256 checksum</a>.</dd>
+          <dt>Where are my notes kept?</dt>
+          <dd>On your PC, in <code>%LocalAppData%\WinStickies</code>. They are never uploaded. To back them up, close the app and copy that folder.</dd>
+          <dt>How do I update it?</dt>
+          <dd>Close the app and replace its folder with the new one. Your notes are stored separately, so they stay.</dd>
+          <dt>How do I remove it?</dt>
+          <dd>Untick Start WinStickies with Windows, close the app and delete its folder. If you want the notes gone too, delete <code>%LocalAppData%\WinStickies</code>.</dd>
+        </dl>
+      </div>
+    </section>
+
+    <section class="band" id="shortcuts">
+      <div class="wrap">
+        <h2>Keyboard shortcuts</h2>
+        <div class="keys">
+          <table>
+            <caption>From any program (you can change these in settings)</caption>
+            <tbody>
+              <tr><th scope="row">New note</th><td><kbd>Win</kbd> <kbd>Alt</kbd> <kbd>N</kbd></td></tr>
+              <tr><th scope="row">New note linked to the current window</th><td><kbd>Win</kbd> <kbd>Alt</kbd> <kbd>L</kbd></td></tr>
+              <tr><th scope="row">Open or close the list</th><td><kbd>Win</kbd> <kbd>Alt</kbd> <kbd>H</kbd></td></tr>
+              <tr><th scope="row">Bring all notes to the front</th><td><kbd>Win</kbd> <kbd>Alt</kbd> <kbd>Space</kbd></td></tr>
+              <tr><th scope="row">Roll up the current note</th><td><kbd>Win</kbd> <kbd>Alt</kbd> <kbd>C</kbd></td></tr>
+            </tbody>
+          </table>
+          <table>
+            <caption>Inside a note</caption>
+            <tbody>
+              <tr><th scope="row">Bold, italic, underline</th><td><kbd>Ctrl</kbd> <kbd>B</kbd> / <kbd>I</kbd> / <kbd>U</kbd></td></tr>
+              <tr><th scope="row">Strikethrough</th><td><kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>S</kbd></td></tr>
+              <tr><th scope="row">Text size: bigger, smaller, reset</th><td><kbd>Ctrl</kbd> <kbd>+</kbd> / <kbd>-</kbd> / <kbd>0</kbd></td></tr>
+              <tr><th scope="row">Open a link</th><td><kbd>Ctrl</kbd> click</td></tr>
+              <tr><th scope="row">Start a checklist</th><td><kbd>[</kbd> <kbd>]</kbd> <kbd>Space</kbd></td></tr>
             </tbody>
           </table>
         </div>
       </div>
     </section>
-
-    <!-- Keyboard Shortcuts Cheat Sheet -->
-    <section class="section" id="shortcuts">
-      <div class="container">
-        <div class="section-header" data-reveal>
-          <span class="eyebrow">Keyboard-First Speed</span>
-          <h2>Capture thoughts without touching the mouse</h2>
-          <p>
-            Every global hotkey works system-wide from any Windows 11 app and can be remapped directly in Settings.
-          </p>
-        </div>
-
-        <div class="shortcuts-grid" data-reveal>
-          <div class="shortcut-card">
-            <h3>Global Hotkeys</h3>
-            <p class="card-note">Customizable in WinStickies Settings</p>
-            <ul class="shortcut-list">
-              <li>
-                <span>New sticky note</span>
-                <span class="shortcut-keys"><kbd>Win</kbd><span class="shortcut-plus">+</span><kbd>Alt</kbd><span class="shortcut-plus">+</span><kbd>N</kbd></span>
-              </li>
-              <li>
-                <span>Toggle Hub window</span>
-                <span class="shortcut-keys"><kbd>Win</kbd><span class="shortcut-plus">+</span><kbd>Alt</kbd><span class="shortcut-plus">+</span><kbd>H</kbd></span>
-              </li>
-              <li>
-                <span>Bring all notes to front</span>
-                <span class="shortcut-keys"><kbd>Win</kbd><span class="shortcut-plus">+</span><kbd>Alt</kbd><span class="shortcut-plus">+</span><kbd>Space</kbd></span>
-              </li>
-              <li>
-                <span>New note linked to active context</span>
-                <span class="shortcut-keys"><kbd>Win</kbd><span class="shortcut-plus">+</span><kbd>Alt</kbd><span class="shortcut-plus">+</span><kbd>L</kbd></span>
-              </li>
-              <li>
-                <span>Collapse / expand active note (Window Shade)</span>
-                <span class="shortcut-keys"><kbd>Win</kbd><span class="shortcut-plus">+</span><kbd>Alt</kbd><span class="shortcut-plus">+</span><kbd>C</kbd></span>
-              </li>
-            </ul>
-          </div>
-
-          <div class="shortcut-card">
-            <h3>Editor &amp; Note Shortcuts</h3>
-            <p class="card-note">Live Markdown formatting inside floating &amp; inline notes</p>
-            <ul class="shortcut-list">
-              <li>
-                <span>Bold / Italic / Underline</span>
-                <span class="shortcut-keys"><kbd>Ctrl</kbd><span class="shortcut-plus">+</span><kbd>B</kbd> / <kbd>I</kbd> / <kbd>U</kbd></span>
-              </li>
-              <li>
-                <span>Strikethrough</span>
-                <span class="shortcut-keys"><kbd>Ctrl</kbd><span class="shortcut-plus">+</span><kbd>Shift</kbd><span class="shortcut-plus">+</span><kbd>S</kbd></span>
-              </li>
-              <li>
-                <span>Increase / decrease / reset font size</span>
-                <span class="shortcut-keys"><kbd>Ctrl</kbd><span class="shortcut-plus">+</span><kbd>+</kbd> / <kbd>-</kbd> / <kbd>0</kbd></span>
-              </li>
-              <li>
-                <span>Paste rich text or screenshot image</span>
-                <span class="shortcut-keys"><kbd>Ctrl</kbd><span class="shortcut-plus">+</span><kbd>V</kbd></span>
-              </li>
-              <li>
-                <span>Open link in default browser</span>
-                <span class="shortcut-keys"><kbd>Ctrl</kbd><span class="shortcut-plus">+</span><kbd>Click</kbd></span>
-              </li>
-              <li>
-                <span>Toggle Window Shade (32 px bar)</span>
-                <span class="shortcut-keys"><kbd>Double-click header</kbd></span>
-              </li>
-            </ul>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Privacy-First Callout -->
-    <section class="section" id="privacy-first">
-      <div class="container">
-        <div class="privacy-banner" data-reveal>
-          <div>
-            <span class="eyebrow">Privacy by Architecture</span>
-            <h2>Your notes never leave your Windows PC.</h2>
-            <p>
-              WinStickies is engineered as a 100% offline local sticky notes app for Windows. There are no user accounts,
-              no cloud sync servers, no analytics scripts, and no hidden telemetry — and every line of source code is open on GitHub.
-            </p>
-            <a class="btn btn-secondary" href="/privacy">
-              Read the full Privacy Policy
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <line x1="5" y1="12" x2="19" y2="12"/>
-                <polyline points="12 5 19 12 12 19"/>
-              </svg>
-            </a>
-          </div>
-
-          <ul class="privacy-facts">
-            <li>
-              <strong>Standard Local SQLite Database</strong>
-              <span>Stored in <code>%LocalAppData%\WinStickies\winstickies.db</code> with local image attachments.</span>
-            </li>
-            <li>
-              <strong>Sandboxed Local-Only Editor</strong>
-              <span>WebView2 serves assets strictly from local virtual hosts (<code>appassets.local</code> &amp; <code>attachments.local</code>) with zero remote scripts.</span>
-            </li>
-            <li>
-              <strong>Built-In Context Safeguards</strong>
-              <span>Password managers and private/incognito browser windows are excluded by default, and context detection pauses in one click.</span>
-            </li>
-          </ul>
-        </div>
-      </div>
-    </section>
-
-    <!-- FAQ Section -->
-    <section class="section" id="faq">
-      <div class="container">
-        <div class="section-header" data-reveal>
-          <span class="eyebrow">Frequently Asked Questions</span>
-          <h2>Common questions about WinStickies</h2>
-          <p>Everything you need to know about Windows 11 compatibility, offline privacy, and performance.</p>
-        </div>
-
-        <div class="faq-list" data-reveal>
-          <details class="faq-item" open>
-            <summary>
-              <span>Is WinStickies compatible with Windows 11 multi-monitor and high-DPI setups?</span>
-              <svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
-            </summary>
-            <div class="faq-answer">
-              <p>
-                Yes. WinStickies is built natively for 64-bit Windows 11 with <code>PerMonitorV2</code> DPI awareness.
-                Magnetic snapping respects each monitor's work area (<code>rcWork</code>) and taskbar position, and the Hub
-                can dock to your desktop edge using the native Win32 <code>AppBar</code> API without overlapping maximized windows.
-              </p>
-            </div>
-          </details>
-
-          <details class="faq-item">
-            <summary>
-              <span>Does WinStickies work 100% offline without a Microsoft account or cloud sync?</span>
-              <svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
-            </summary>
-            <div class="faq-answer">
-              <p>
-                Yes. WinStickies is designed as an offline local sticky notes app for Windows. All notes, settings, and context links
-                live in a local SQLite WAL database under <code>%LocalAppData%\WinStickies\winstickies.db</code> and images are stored
-                locally in the attachments folder. There is no Microsoft account requirement, no cloud lock-in, and zero analytics or telemetry.
-              </p>
-            </div>
-          </details>
-
-          <details class="faq-item">
-            <summary>
-              <span>Should I install WinStickies from GitHub Releases or the Microsoft Store?</span>
-              <svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
-            </summary>
-            <div class="faq-answer">
-              <p>
-                Both run the exact same open-source codebase. You can install WinStickies today via GitHub Releases or the no-admin
-                PowerShell installer (<code>Install-WinStickies.ps1</code>). The Microsoft Store listing is coming soon for one-click updates
-                and native WinGet installation.
-              </p>
-            </div>
-          </details>
-
-          <details class="faq-item">
-            <summary>
-              <span>How does macOS-style Window Shade work on Windows 11?</span>
-              <svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
-            </summary>
-            <div class="faq-answer">
-              <p>
-                Double-click any sticky note's title bar—or press <kbd>Win</kbd> + <kbd>Alt</kbd> + <kbd>C</kbd>—to roll the note up
-                into a compact <code>32 px</code> strip while keeping its title, pin toggle, and controls visible. WinStickies saves each
-                note's expanded height in SQLite so double-clicking again restores its exact dimensions.
-              </p>
-            </div>
-          </details>
-
-          <details class="faq-item">
-            <summary>
-              <span>How much RAM and CPU does WinStickies use with multiple notes open?</span>
-              <svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
-            </summary>
-            <div class="faq-answer">
-              <p>
-                Every open sticky note shares a single <code>CoreWebView2Environment</code> instead of spawning isolated browser environments
-                per window, keeping memory usage low even with many notes open. Automatic <code>Source:</code> context detection uses
-                event-driven Win32 <code>SetWinEventHook</code> callbacks rather than polling, resulting in 0% CPU usage at idle.
-              </p>
-            </div>
-          </details>
-
-          <details class="faq-item">
-            <summary>
-              <span>Can I export my sticky notes to Markdown files with images?</span>
-              <svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
-            </summary>
-            <div class="faq-answer">
-              <p>
-                Yes. Notes are stored natively as Markdown and can be exported to standard <code>.md</code> files with local images bundled
-                cleanly from <code>%LocalAppData%\WinStickies\attachments\</code>. Because your data lives in a standard local SQLite database,
-                you always retain full ownership with zero vendor lock-in.
-              </p>
-            </div>
-          </details>
-        </div>
-      </div>
-    </section>
-
-    <!-- Final CTA -->
-    <section class="section">
-      <div class="container">
-        <div class="final-cta" data-reveal>
-          <h2>Make your Windows 11 desktop calmer and faster</h2>
-          <p>
-            Free, open source, 100% local, and ready in seconds. Download the latest WinStickies release for Windows 11 today.
-          </p>
-          <div class="hero-cta-row">
-            <a class="btn btn-primary btn-lg" href="https://github.com/usertores/WinStickies/releases" rel="noopener">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-                <polyline points="7 10 12 15 17 10"/>
-                <line x1="12" y1="15" x2="12" y2="3"/>
-              </svg>
-              Download WinStickies v1.0.1
-            </a>
-            <a class="btn btn-secondary btn-lg" href="https://github.com/usertores/WinStickies" rel="noopener">
-              Star on GitHub
-            </a>
-          </div>
-        </div>
-      </div>
-    </section>
   </main>
 
-  <!-- Footer -->
-  <footer class="site-footer">
-    <div class="container footer-inner">
-      <div class="footer-brand">
-        <a class="brand" href="/">
-          <img src="/assets/app-icon.png" alt="WinStickies icon" width="26" height="26">
-          <span>WinStickies</span>
-        </a>
-        <p>Open-source floating Markdown sticky notes for Windows 11 · MIT License</p>
-      </div>
-
-      <nav class="footer-links" aria-label="Footer links">
-        <a href="https://github.com/usertores/WinStickies" rel="noopener">GitHub</a>
-        <a href="https://github.com/usertores/WinStickies/releases" rel="noopener">Releases</a>
-        <a href="/privacy">Privacy Policy</a>
-        <a href="https://github.com/usertores/WinStickies/blob/main/LICENSE" rel="noopener">MIT License</a>
-        <a href="https://github.com/usertores/WinStickies/issues" rel="noopener">Report an Issue</a>
+  <footer>
+    <div class="wrap">
+      <p>WinStickies is free and open source, under the MIT license.</p>
+      <nav aria-label="Footer">
+        <a href="https://github.com/usertores/WinStickies">Source code</a>
+        <a href="https://github.com/usertores/WinStickies/issues">Report a problem</a>
+        <a href="https://github.com/usertores/WinStickies/releases">All versions</a>
+        <a href="/privacy">Privacy</a>
       </nav>
     </div>
   </footer>
 
-  <script src="/app.js" defer></script>
+  <script src="/app.js?v=2" defer></script>
 </body>
 </html>
