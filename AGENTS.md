@@ -21,6 +21,7 @@ Guía operativa para cualquier agente o desarrollador que trabaje en este reposi
 | `src/WinStickies.Interop` | Todo P/Invoke Win32 (vía `CsWin32`), `DwmHelper` (Mica/Acrylic y tema claro/oscuro), `MagneticSnapEngine`, `WindowShadeHelper`, `VirtualDesktopHelper`, `GlobalHotkeyService`, `StartupRegistrationHelper`, `ForegroundWindowWatcher` y `BrowserUrlExtractor`. |
 | `src/WinStickies.App` | Aplicación WPF: `App`, `Assets/app.ico`, `Styles/FluentControls.xaml`, `Services/` (`NoteThemePalette`, `NoteCardItem`, `AppSettingsService`, `NoteExportHelper`, `SharedWebViewEnvironment`, `NoteWindowManager`, `TrayService`), `Views/` (`StickyNoteWindow`, `FormatToolbarControl`, `ContextLinksFlyoutControl`, `ContextToastWindow`, `InsertLinkDialog`, `HubWindow`, `SettingsWindow`). |
 | `src/editor-web` | Frontend TypeScript del editor TipTap (Markdown vivo, `H1`–`H3`, citas, enlaces, pegar sin formato, `Ctrl++`/`Ctrl+-`, imágenes arrastrables y redimensionables, color de texto y resaltado). Al modificarlo hay que recompilar con `npm run build` para actualizar `src/WinStickies.App/Assets/editor`. |
+| `website/` | Web estática (`https://winstickies.pages.dev/`) en inglés y español (`/`, `/es/`, `/privacy`, `/es/privacidad`, `404.html`), desplegada en Cloudflare Pages (`winstickies`). |
 | `tests/WinStickies.Core.Tests` | Tests unitarios `xUnit`: `ContextMatcherTests`, `PersistenceTests`, `AppSettingsTests` y `PrivacyAndContextTests`. |
 
 Documentación adicional:
@@ -45,6 +46,9 @@ dotnet test WinStickies.sln --no-build
 
 # Arrancar la aplicación
 dotnet run --project src\WinStickies.App
+
+# Desplegar la web en Cloudflare Pages (tras commit y push a main)
+npx --yes wrangler pages deploy website --project-name=winstickies --branch=main --commit-dirty=false
 ```
 
 ## Convenciones obligatorias
@@ -56,6 +60,7 @@ dotnet run --project src\WinStickies.App
 6. **Multi-monitor y DPI:** `MagneticSnapEngine` y `HubWindow.DockBottomRight` deben respetar `rcWork` / `SystemParameters.WorkArea` y `PerMonitorV2`.
 7. **Seguridad y privacidad del editor:** el editor WebView2 carga únicamente desde hosts virtuales locales (`https://appassets.local/` y `https://attachments.local/`). No cargar scripts remotos.
 8. **Estado de notas y datos locales:** no borrar ni romper compatibilidad de columnas en SQLite (`is_collapsed`, `expanded_height`, `context_links`, etc.). Cualquier cambio de esquema debe ser aditivo/migrable.
+9. **Publicación automática al terminar cambios:** tras verificar cualquier cambio en la app o en `website/`, hacer directamente `git commit` (en inglés, siguiendo el estilo del repo) y `git push origin main` sin esperar confirmación adicional. Si además se modificó `website/`, desplegar en Cloudflare Pages (`npx --yes wrangler pages deploy website --project-name=winstickies --branch=main --commit-dirty=false`), y si cambió `website/styles.css` o `website/app.js`, subir el parámetro `?v=N` en todas las páginas HTML de `website/` que lo referencien (`index.html`, `es/index.html`, `privacy.html`, `es/privacidad.html`, `404.html`).
 
 ## Rutas en tiempo de ejecución
 - Base de datos: `%LocalAppData%\WinStickies\winstickies.db`
@@ -67,3 +72,4 @@ dotnet run --project src\WinStickies.App
 - `dotnet test WinStickies.sln --no-build` con todos los tests en verde.
 - Si se modificó `src/editor-web`, comprobar que `npm run build` regeneró `src/WinStickies.App/Assets/editor/`.
 - Al añadir lógica pura (parsers, matching, persistencia, helpers de resumen), añadir test en `tests/WinStickies.Core.Tests`.
+- Si solo se modificó `website/`, omitir `dotnet build`/`dotnet test`, comprobar la web en varios anchos móviles (desde 280–430 px) y escritorio en EN/ES (sin solapamientos ni overflow horizontal), y tras el deploy confirmar en vivo que `https://winstickies.pages.dev/` sirve el `?v=N` nuevo.
