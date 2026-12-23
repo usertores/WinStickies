@@ -23,7 +23,9 @@ public sealed record SelectionFormatState(
     string TextColor,
     bool Heading3 = false,
     bool Blockquote = false,
-    bool Link = false);
+    bool Link = false,
+    string TextAlign = "left",
+    string LineSpacing = "1.5");
 
 public partial class FormatToolbarControl : WpfUserControl
 {
@@ -228,6 +230,14 @@ public partial class FormatToolbarControl : WpfUserControl
         SetActive(H3Button, state.Heading3);
         SetActive(BlockquoteButton, state.Blockquote);
         SetActive(CodeBlockButton, state.CodeBlock);
+        SetActive(AlignLeftButton, state.TextAlign == "left");
+        SetActive(AlignCenterButton, state.TextAlign == "center");
+        SetActive(AlignRightButton, state.TextAlign == "right");
+        SetActive(AlignJustifyButton, state.TextAlign == "justify");
+        SetActive(Spacing1Button, state.LineSpacing == "1");
+        SetActive(Spacing12Button, state.LineSpacing == "1.2");
+        SetActive(Spacing15Button, state.LineSpacing == "1.5");
+        SetActive(Spacing2Button, state.LineSpacing == "2");
 
         if (string.IsNullOrWhiteSpace(state.TextColor))
         {

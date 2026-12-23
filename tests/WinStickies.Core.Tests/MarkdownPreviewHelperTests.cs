@@ -244,4 +244,26 @@ public sealed class MarkdownPreviewHelperTests
         Assert.DoesNotContain("· •", bulletPreview);
         Assert.Equal("Primer punto · Segundo punto · Tercer punto", bulletPreview);
     }
+
+    [Fact]
+    public void EmptyLinesStoredAsHtml_AreSkippedInTitleAndPreview()
+    {
+        const string markdown = "<p style=\"font-size: 9px\"></p>\n\nTitle line\n\n<p></p>\n\nBody line";
+
+        var title = MarkdownPreviewHelper.DeriveTitle(markdown);
+
+        Assert.Equal("Title line", title);
+        Assert.Equal("Body line", MarkdownPreviewHelper.ExtractPreview(markdown, title));
+    }
+
+    [Fact]
+    public void LineLayoutMarkers_AreNotShownInTitleAndPreview()
+    {
+        const string markdown = "## <span data-line=\"text-align: center\"></span>Title line\n\n<span data-line=\"text-align: right; line-height: 2\"></span>Body line";
+
+        var title = MarkdownPreviewHelper.DeriveTitle(markdown);
+
+        Assert.Equal("Title line", title);
+        Assert.Equal("Body line", MarkdownPreviewHelper.ExtractPreview(markdown, title));
+    }
 }

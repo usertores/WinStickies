@@ -86,7 +86,7 @@ Never lose track of *where* a note came from. WinStickies listens to foreground 
 Every note runs **TipTap / ProseMirror** inside a **single shared `CoreWebView2Environment`** — keeping memory usage tiny even with a dozen notes open, with zero white flash on startup.
 
 - **8 synchronized color palettes** — Yellow, Green, Pink, Purple, Blue, Gray, Charcoal, and Graphite — matched pixel-for-pixel between WPF chrome, Hub cards, and WebView2 CSS.
-- **Collapsible `Aa` format drawer** — switch system fonts, resize just the selected text like macOS Stickies (`Ctrl + / - / 0`), toggle headings (`H1`–`H3`), lists, checklists, blockquotes, code blocks, text/highlight colors, and **native Win32 window opacity (`WS_EX_LAYERED`)**.
+- **Collapsible `Aa` format drawer** — switch system fonts, resize just the selected text or empty lines like macOS Stickies (`Ctrl + / - / 0`), align lines and set line spacing, toggle headings (`H1`–`H3`), lists, checklists, blockquotes, code blocks, text/highlight colors, and **native Win32 window opacity (`WS_EX_LAYERED`)**.
 - **Drag, drop & paste images** — stored locally in `%LocalAppData%\WinStickies\attachments\`, resizable directly inside the note, and bundled cleanly on `.md` export.
 - **Window Shade & Magnetic Snap** — double-click any note header to roll it up into a sleek `32 px` bar, and snap notes effortlessly against monitor work areas and each other across multi-monitor setups.
 
@@ -135,7 +135,9 @@ Everything is configurable through a crisp, `PerMonitorV2` DPI-aware Fluent sett
 | :--- | :--- |
 | <kbd>Ctrl</kbd> + <kbd>B</kbd> / <kbd>I</kbd> / <kbd>U</kbd> | Bold / Italic / Underline |
 | <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd> | Strikethrough |
-| <kbd>Ctrl</kbd> + <kbd>+</kbd> / <kbd>-</kbd> / <kbd>0</kbd> | Bigger / smaller / default size for the selected text (or what you type next) |
+| <kbd>Ctrl</kbd> + <kbd>+</kbd> / <kbd>-</kbd> / <kbd>0</kbd> | Bigger / smaller / default size for the selected text, empty lines included (or what you type next) |
+| <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>L</kbd> / <kbd>E</kbd> / <kbd>R</kbd> / <kbd>J</kbd> | Align left / center / right / justify |
+| <kbd>Ctrl</kbd> + <kbd>1</kbd> / <kbd>2</kbd> / <kbd>5</kbd> | Single / double / 1.5 line spacing |
 | <kbd>Ctrl</kbd> + <kbd>V</kbd> | Paste rich text or screenshot image |
 | <kbd>Ctrl</kbd> + <kbd>Click</kbd> | Open link in default browser |
 | **Double-click title bar** | Toggle Window Shade (`32 px` bar) |

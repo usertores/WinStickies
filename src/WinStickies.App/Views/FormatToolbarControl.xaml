@@ -565,7 +565,70 @@
                 <Button Content="Tx" FontSize="10.5" FontWeight="SemiBold" Style="{StaticResource FmtButtonStyle}" ToolTip="Clear formatting" Tag="clearFormat" Click="FormatButton_Click" />
             </WrapPanel>
 
-            <!-- Row 3: Dedicated Opacity Slider row (never wraps at 300px) -->
+            <!-- Row 3: Paragraph layout (alignment and line spacing) -->
+            <WrapPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,1,0,0">
+                <Button x:Name="AlignLeftButton" Style="{StaticResource FmtButtonStyle}" ToolTip="Align left (Ctrl+Shift+L)" Tag="alignLeft" Click="FormatButton_Click">
+                    <Path Data="M1.5,2.5 H12.5 M1.5,5.5 H8.5 M1.5,8.5 H12.5 M1.5,11.5 H8.5"
+                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                          StrokeThickness="1.1"
+                          StrokeStartLineCap="Round"
+                          StrokeEndLineCap="Round"
+                          Width="14"
+                          Height="14"
+                          Stretch="None" />
+                </Button>
+                <Button x:Name="AlignCenterButton" Style="{StaticResource FmtButtonStyle}" ToolTip="Center (Ctrl+Shift+E)" Tag="alignCenter" Click="FormatButton_Click">
+                    <Path Data="M1.5,2.5 H12.5 M3.5,5.5 H10.5 M1.5,8.5 H12.5 M3.5,11.5 H10.5"
+                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                          StrokeThickness="1.1"
+                          StrokeStartLineCap="Round"
+                          StrokeEndLineCap="Round"
+                          Width="14"
+                          Height="14"
+                          Stretch="None" />
+                </Button>
+                <Button x:Name="AlignRightButton" Style="{StaticResource FmtButtonStyle}" ToolTip="Align right (Ctrl+Shift+R)" Tag="alignRight" Click="FormatButton_Click">
+                    <Path Data="M1.5,2.5 H12.5 M5.5,5.5 H12.5 M1.5,8.5 H12.5 M5.5,11.5 H12.5"
+                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                          StrokeThickness="1.1"
+                          StrokeStartLineCap="Round"
+                          StrokeEndLineCap="Round"
+                          Width="14"
+                          Height="14"
+                          Stretch="None" />
+                </Button>
+                <Button x:Name="AlignJustifyButton" Style="{StaticResource FmtButtonStyle}" ToolTip="Justify (Ctrl+Shift+J)" Tag="alignJustify" Click="FormatButton_Click">
+                    <Path Data="M1.5,2.5 H12.5 M1.5,5.5 H12.5 M1.5,8.5 H12.5 M1.5,11.5 H12.5"
+                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                          StrokeThickness="1.1"
+                          StrokeStartLineCap="Round"
+                          StrokeEndLineCap="Round"
+                          Width="14"
+                          Height="14"
+                          Stretch="None" />
+                </Button>
+
+                <Rectangle Style="{StaticResource FmtSeparatorStyle}" />
+
+                <Grid Width="16" Height="23" ToolTip="Line spacing" Background="Transparent">
+                    <Path Data="M7,3.5 H13 M7,7 H13 M7,10.5 H13 M3,2.5 V11.5 M1.2,4 L3,2.2 L4.8,4 M1.2,10 L3,11.8 L4.8,10"
+                          Stroke="{DynamicResource FmtMutedForegroundBrush}"
+                          StrokeThickness="1.1"
+                          StrokeStartLineCap="Round"
+                          StrokeEndLineCap="Round"
+                          StrokeLineJoin="Round"
+                          Width="14"
+                          Height="14"
+                          Stretch="None"
+                          VerticalAlignment="Center" />
+                </Grid>
+                <Button x:Name="Spacing1Button" Content="1.0" FontSize="10" Style="{StaticResource FmtButtonStyle}" ToolTip="Single line spacing (Ctrl+1)" Tag="lineSpacing1" Click="FormatButton_Click" />
+                <Button x:Name="Spacing12Button" Content="1.2" FontSize="10" Style="{StaticResource FmtButtonStyle}" ToolTip="Line spacing 1.2" Tag="lineSpacing12" Click="FormatButton_Click" />
+                <Button x:Name="Spacing15Button" Content="1.5" FontSize="10" Style="{StaticResource FmtButtonStyle}" ToolTip="Line spacing 1.5, the default (Ctrl+5)" Tag="lineSpacing15" Click="FormatButton_Click" />
+                <Button x:Name="Spacing2Button" Content="2.0" FontSize="10" Style="{StaticResource FmtButtonStyle}" ToolTip="Double line spacing (Ctrl+2)" Tag="lineSpacing2" Click="FormatButton_Click" />
+            </WrapPanel>
+
+            <!-- Row 4: Dedicated Opacity Slider row (never wraps at 300px) -->
             <Grid Margin="2,3,2,0"
                   ToolTip="Note opacity">
                 <Grid.ColumnDefinitions>

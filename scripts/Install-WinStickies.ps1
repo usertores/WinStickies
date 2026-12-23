@@ -2,7 +2,7 @@
 param(
     [string]$SourceDir = "",
     [string]$InstallDir = (Join-Path $env:LOCALAPPDATA "Programs\WinStickies"),
-    [string]$AppVersion = "1.0.2",
+    [string]$AppVersion = "1.0.3",
     [switch]$Launch
 )
 

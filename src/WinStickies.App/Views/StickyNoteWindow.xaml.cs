@@ -386,7 +386,9 @@ public partial class StickyNoteWindow : Window
                         TextColor: root.TryGetProperty("textColor", out var cProp) ? cProp.GetString() ?? string.Empty : string.Empty,
                         Heading3: GetBool(root, "heading3"),
                         Blockquote: GetBool(root, "blockquote"),
-                        Link: GetBool(root, "link"));
+                        Link: GetBool(root, "link"),
+                        TextAlign: root.TryGetProperty("textAlign", out var aProp) ? aProp.GetString() ?? "left" : "left",
+                        LineSpacing: root.TryGetProperty("lineSpacing", out var sProp) ? sProp.GetString() ?? "1.5" : "1.5");
                     _lastSelectionState = state;
                     FormatToolbar.UpdateSelectionState(state);
                     UpdateBottomBarActiveStates(state);
