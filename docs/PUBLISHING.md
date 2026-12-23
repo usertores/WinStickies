@@ -267,7 +267,7 @@ NestedInstallerFiles:
 Installers:
   - Architecture: x64
     InstallerUrl: https://github.com/usertores/WinStickies/releases/download/v1.0.1/WinStickies-v1.0.1-win-x64-portable.zip
-    InstallerSha256: <SHA256_FROM_RELEASE_SHA256SUMS>
+    InstallerSha256: FA37C3982381BE28BB364D16A6032304C2825D0076420E558B20D34E3328A85A
 ManifestType: installer
 ManifestVersion: 1.6.0
 ```
@@ -285,7 +285,7 @@ Template `bucket/winstickies.json` (replace `<SHA256>` from `SHA256SUMS.txt`):
     "architecture": {
         "64bit": {
             "url": "https://github.com/usertores/WinStickies/releases/download/v1.0.1/WinStickies-v1.0.1-win-x64-portable.zip",
-            "hash": "<SHA256_FROM_RELEASE_SHA256SUMS>"
+            "hash": "fa37c3982381be28bb364d16a6032304c2825d0076420e558b20d34e3328a85a"
         }
     },
     "shortcuts": [

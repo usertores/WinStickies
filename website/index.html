@@ -4,8 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="google-site-verification" content="wpKHxBo6fv03D5Iguuedzb677DFW8F4H-tX_cV7jivU">
+  <meta name="application-name" content="WinStickies">
   <title>WinStickies: free sticky notes app for Windows 11</title>
-  <meta name="description" content="Sticky notes for the Windows 11 desktop. Roll them up, snap them together, write in Markdown, and link a note to a document, program or website. Free, no account, stored on your PC.">
+  <meta name="description" content="WinStickies is a free sticky notes app for Windows 11. Roll notes up, snap them together, write Markdown, and link notes to files, apps or websites.">
   <link rel="canonical" href="https://winstickies.pages.dev/">
   <link rel="alternate" hreflang="en" href="https://winstickies.pages.dev/">
   <link rel="alternate" hreflang="es" href="https://winstickies.pages.dev/es/">
@@ -16,37 +17,76 @@
   <meta property="og:locale:alternate" content="es_ES">
   <meta property="og:site_name" content="WinStickies">
   <meta property="og:title" content="WinStickies: free sticky notes app for Windows 11">
-  <meta property="og:description" content="Notes that stay on your desktop, roll up, snap together and come back when you open the document they belong to. Free, no account.">
+  <meta property="og:description" content="WinStickies keeps sticky notes on your Windows 11 desktop: roll them up, snap them together, write Markdown, and link them to files, apps or websites.">
   <meta property="og:url" content="https://winstickies.pages.dev/">
   <meta property="og:image" content="https://winstickies.pages.dev/assets/share.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Colored sticky notes on a yellow background next to the words Sticky notes for Windows 11">
   <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="WinStickies: free sticky notes app for Windows 11">
+  <meta name="twitter:description" content="Free, open-source sticky notes for Windows 11 with Window Shade, magnetic snapping, Markdown and document/app linking.">
+  <meta name="twitter:image" content="https://winstickies.pages.dev/assets/share.png">
 
   <meta name="theme-color" content="#FFE66D" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#24221B" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="apple-touch-icon" href="/assets/icon-180.png">
-  <link rel="stylesheet" href="/styles.css?v=3">
+  <link rel="stylesheet" href="/styles.css?v=4">
 
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
-    "@type": "SoftwareApplication",
-    "name": "WinStickies",
-    "description": "Sticky notes for the Windows 11 desktop that roll up, snap together, support Markdown, and can be linked to a document, program or website.",
-    "url": "https://winstickies.pages.dev/",
-    "image": "https://winstickies.pages.dev/assets/app-icon.png",
-    "screenshot": "https://winstickies.pages.dev/assets/share.png",
-    "applicationCategory": "UtilitiesApplication",
-    "operatingSystem": "Windows 11",
-    "softwareVersion": "1.0.1",
-    "fileSize": "82 MB",
-    "downloadUrl": "https://github.com/usertores/WinStickies/releases/download/v1.0.1/WinStickies-v1.0.1-win-x64-portable.zip",
-    "license": "https://github.com/usertores/WinStickies/blob/main/LICENSE",
-    "isAccessibleForFree": true,
-    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": "https://winstickies.pages.dev/#website",
+        "name": "WinStickies",
+        "alternateName": "WinStickies for Windows 11",
+        "url": "https://winstickies.pages.dev/",
+        "inLanguage": ["en", "es"]
+      },
+      {
+        "@type": "SoftwareApplication",
+        "@id": "https://winstickies.pages.dev/#software",
+        "name": "WinStickies",
+        "description": "WinStickies is a free, open-source sticky notes application for the Windows 11 desktop that rolls up, snaps magnetically, formats Markdown as you type, and links notes to documents, programs or websites.",
+        "url": "https://winstickies.pages.dev/",
+        "sameAs": [
+          "https://github.com/usertores/WinStickies",
+          "https://github.com/usertores/WinStickies/releases"
+        ],
+        "image": "https://winstickies.pages.dev/assets/app-icon.png",
+        "screenshot": [
+          "https://winstickies.pages.dev/assets/share.png",
+          "https://winstickies.pages.dev/assets/app-hub-word.webp",
+          "https://winstickies.pages.dev/assets/app-note-format.webp"
+        ],
+        "applicationCategory": "UtilitiesApplication",
+        "operatingSystem": "Windows 11",
+        "softwareVersion": "1.0.1",
+        "datePublished": "2026-12-22",
+        "fileSize": "82 MB",
+        "downloadUrl": "https://github.com/usertores/WinStickies/releases/download/v1.0.1/WinStickies-v1.0.1-win-x64-portable.zip",
+        "releaseNotes": "https://github.com/usertores/WinStickies/releases/tag/v1.0.1",
+        "featureList": [
+          "Window Shade double-click title bar roll-up",
+          "Magnetic snapping to screen edges and other sticky notes",
+          "Automatic contextual linking to active documents, apps and browser tabs",
+          "Live Markdown editor with checklists, code blocks and resizable images",
+          "Desktop side-docked Hub list and per-note window opacity",
+          "100% local SQLite storage with no account or cloud sync"
+        ],
+        "license": "https://github.com/usertores/WinStickies/blob/main/LICENSE",
+        "isAccessibleForFree": true,
+        "author": {
+          "@type": "Person",
+          "name": "Rafa Torres",
+          "url": "https://github.com/usertores"
+        },
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+      }
+    ]
   }
   </script>
 </head>
@@ -73,8 +113,8 @@
     </header>
 
     <div class="intro wrap" id="main">
-      <h1>Sticky notes for Windows&nbsp;11</h1>
-      <p class="lead">They stay on your desktop where you put them. You can roll them up, stick them together, and link one to a document so it comes back when you open it.</p>
+      <h1><span class="kicker">WinStickies</span>Sticky notes for Windows&nbsp;11</h1>
+      <p class="lead">WinStickies keeps notes on your desktop where you put them. You can roll them up, stick them together, and link one to a document so it comes back when you open it.</p>
       <p class="get">
         <a class="button" href="https://github.com/usertores/WinStickies/releases/download/v1.0.1/WinStickies-v1.0.1-win-x64-portable.zip">Download WinStickies</a>
       </p>
