@@ -8,7 +8,7 @@
     <RootNamespace>WinStickies.App</RootNamespace>
     <Product>WinStickies</Product>
     <AssemblyTitle>WinStickies</AssemblyTitle>
-    <Version>1.0.1</Version>
+    <Version>1.0.2</Version>
     <Authors>WinStickies</Authors>
     <Description>Native sticky notes for Windows 11</Description>
     <UseWPF>true</UseWPF>
