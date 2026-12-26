@@ -32,12 +32,13 @@
 
 ### `WinStickies.App` (interfaz WPF)
 - **`SharedWebViewEnvironment`:** crea una sola vez el `CoreWebView2Environment` y mapea `Assets/editor` a `appassets.local` y `attachments/` a `attachments.local`. Excluye ambos hosts de la resolución DNS (`--host-resolver-rules`), porque el sufijo `.local` retrasa unos 2 s cada navegación.
-- **`StickyNoteWindow`:** ventana sin bordes (`WindowStyle=None`), barra superior estilo macOS (color, pin, opacidad, menú de formato/vínculos, doble clic para colapsar), redimensionado suave en todos los bordes y host WebView2.
+- **`StickyNoteWindow`:** ventana sin bordes (`WindowStyle=None`), barra superior estilo macOS (color, pin, menú contextual con *Translucent*, menú de formato/vínculos, doble clic para colapsar), redimensionado suave en todos los bordes y host WebView2.
 - **`HubWindow`:** ventana compacta anclada a la esquina inferior derecha (`SystemParameters.WorkArea`), plegable/desplegable desde la bandeja del sistema o atajo global, con buscador y sección de **Notas sugeridas para el contexto actual**.
 - **`TrayService`:** icono en la bandeja del sistema para nueva nota, abrir Hub, pausar detección contextual o salir.
 
 ### `src/editor-web` (Editor Markdown + Rich Text + Imágenes)
 - Basado en **TipTap (ProseMirror)** compilado con Vite a `src/WinStickies.App/Assets/editor`.
+- Bloques LaTeX (`mathBlock.ts`): se guardan como `$$ … $$` y los dibuja **KaTeX**, que solo se carga en las notas con fórmulas.
 - Puente bidireccional `window.chrome.webview.postMessage` <-> `WebMessageReceived`:
   - Carga/guardado de Markdown y tema de color.
   - Comandos de formato (negrita, cursiva, subrayado, resaltado, listas, tareas, fuente/tamaño).

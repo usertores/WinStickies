@@ -60,7 +60,7 @@
         "screenshot": [
           "https://winstickies.pages.dev/assets/share.png",
           "https://winstickies.pages.dev/assets/app-hub-word.webp",
-          "https://winstickies.pages.dev/assets/app-note-format.webp?v=2"
+          "https://winstickies.pages.dev/assets/app-note-format.webp?v=3"
         ],
         "applicationCategory": "UtilitiesApplication",
         "operatingSystem": "Windows 11",
@@ -73,8 +73,8 @@
           "Enrollado de notas en la barra de título con doble clic (Window Shade)",
           "Ajuste magnético a bordes de pantalla y entre notas adhesivas",
           "Vínculo automático de notas a documentos, programas y páginas web activas",
-          "Editor Markdown en vivo con listas de tareas, bloques de código e imágenes redimensionables",
-          "Lista acoplable al lateral del escritorio y opacidad ajustable por nota",
+          "Editor Markdown en vivo con listas de tareas, bloques de código, fórmulas LaTeX e imágenes redimensionables",
+          "Lista acoplable al lateral del escritorio y notas semitransparentes",
           "Almacenamiento 100% local en SQLite sin cuenta ni nube"
         ],
         "license": "https://github.com/usertores/WinStickies/blob/main/LICENSE",
@@ -170,7 +170,7 @@
     <section class="band">
       <div class="wrap">
         <h2>Escribe en Markdown, o usa los botones</h2>
-        <p class="measure">Títulos, listas, casillas de tareas, citas y bloques de código se formatean solos al escribir. Si no usas Markdown, cada opción tiene su botón.</p>
+        <p class="measure">Títulos, listas, casillas de tareas, citas, bloques de código y fórmulas LaTeX se formatean solos al escribir. Si no usas Markdown, cada opción tiene su botón.</p>
         <div class="write">
           <figure>
             <figcaption>Lo que escribes</figcaption>
@@ -191,12 +191,12 @@ git branch --merged
           </figure>
           <figure>
             <figcaption>Panel de formato</figcaption>
-            <img class="shot" src="/assets/app-note-format.webp?v=2" width="340" height="440" alt="Nota amarilla con el panel de formato abierto: fuente, tamaño, títulos, listas, código, color, resaltado, alineación, interlineado y opacidad" loading="lazy">
+            <img class="shot" src="/assets/app-note-format.webp?v=3" width="340" height="440" alt="Nota amarilla con el panel de formato abierto: fuente, tamaño, títulos, listas, código, fórmula, color, resaltado, alineación e interlineado. La nota tiene una lista de tareas y una fórmula ya compuesta" loading="lazy">
           </figure>
         </div>
         <ul class="facts">
           <li>Pega una captura de pantalla en una nota y arrástrala para cambiar su tamaño.</li>
-          <li>Haz una nota semitransparente (hasta el 35&nbsp;%) para leer lo que hay detrás.</li>
+          <li>Haz clic derecho en la barra de título de una nota y elige Translucent para ver lo que hay detrás.</li>
           <li>Exporta cualquier nota como archivo <code>.md</code> junto con sus imágenes.</li>
         </ul>
       </div>
@@ -228,7 +228,7 @@ git branch --merged
               <tr><th scope="row">Recuperar una nota según lo que abres</th><td>Programas, archivos y webs</td><td>Webs y reuniones periódicas</td></tr>
               <tr><th scope="row">Enrollar la nota en su barra de título</th><td>Sí</td><td>No</td></tr>
               <tr><th scope="row">Ajuste magnético entre notas y bordes</th><td>Sí</td><td>No</td></tr>
-              <tr><th scope="row">Títulos, listas de tareas y bloques de código</th><td>Sí</td><td>No</td></tr>
+              <tr><th scope="row">Títulos, listas de tareas, bloques de código y fórmulas</th><td>Sí</td><td>No</td></tr>
               <tr><th scope="row">Notas semitransparentes</th><td>Sí</td><td>No</td></tr>
             </tbody>
           </table>
@@ -286,6 +286,7 @@ git branch --merged
               <tr><th scope="row">Interlineado: sencillo, doble, 1,5</th><td><kbd>Ctrl</kbd> <kbd>1</kbd> / <kbd>2</kbd> / <kbd>5</kbd></td></tr>
               <tr><th scope="row">Abrir un enlace</th><td><kbd>Ctrl</kbd> + clic</td></tr>
               <tr><th scope="row">Crear casilla de tarea</th><td><kbd>[</kbd> <kbd>]</kbd> <kbd>Espacio</kbd></td></tr>
+              <tr><th scope="row">Empezar y terminar una fórmula LaTeX</th><td><kbd>$</kbd> <kbd>$</kbd> <kbd>Intro</kbd></td></tr>
             </tbody>
           </table>
         </div>

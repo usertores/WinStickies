@@ -17,6 +17,12 @@ SetWindowLong
 SetLayeredWindowAttributes
 LAYERED_WINDOW_ATTRIBUTES_FLAGS
 WINDOW_EX_STYLE
+WM_STYLECHANGING
+WM_NCDESTROY
+STYLESTRUCT
+SetWindowSubclass
+RemoveWindowSubclass
+DefSubclassProc
 OpenProcess
 QueryFullProcessImageName
 CloseHandle

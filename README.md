@@ -46,8 +46,8 @@ Windows users shouldn't have to choose between the tactile speed of **macOS Stic
 | :--- | :---: | :---: | :---: |
 | **Window Shade** (double-click header to collapse to 32 px strip) | ✅ | ❌ | ✅ |
 | **Magnetic Snapping** (monitors, corners & other notes, DPI-aware) | ✅ | ❌ | ❌ |
-| **Native Per-Note Opacity & Always-on-Top** | ✅ | ⚠️ Always-on-top only | ✅ |
-| **Live Markdown, Checklists, Code Blocks & Resizable Images** | ✅ | ⚠️ Basic | ⚠️ Rich Text |
+| **Translucent Notes & Always-on-Top** | ✅ | ⚠️ Always-on-top only | ✅ |
+| **Live Markdown, Checklists, Code Blocks, LaTeX & Resizable Images** | ✅ | ⚠️ Basic | ⚠️ Rich Text |
 | **Inline Hub Editing + 1-Click Pop-Out (`↗`)** | ✅ | ✅ | ❌ |
 | **True Desktop Side Docking (`AppBar`)** | ✅ | ✅ | ❌ |
 | **1-Click `Source:` Context Linking (Apps, Files & Browser Tabs)** | ✅ (0% idle CPU) | ✅ (OneNote) | ❌ |
@@ -86,7 +86,9 @@ Never lose track of *where* a note came from. WinStickies listens to foreground 
 Every note runs **TipTap / ProseMirror** inside a **single shared `CoreWebView2Environment`** — keeping memory usage tiny even with a dozen notes open, with zero white flash on startup.
 
 - **8 synchronized color palettes** — Yellow, Green, Pink, Purple, Blue, Gray, Charcoal, and Graphite — matched pixel-for-pixel between WPF chrome, Hub cards, and WebView2 CSS.
-- **Collapsible `Aa` format drawer** — switch system fonts, resize just the selected text or empty lines like macOS Stickies (`Ctrl + / - / 0`), align lines and set line spacing, toggle headings (`H1`–`H3`), lists, checklists, blockquotes, code blocks, text/highlight colors, and **native Win32 window opacity (`WS_EX_LAYERED`)**.
+- **Collapsible `Aa` format drawer** — switch system fonts, resize just the selected text or empty lines like macOS Stickies (`Ctrl + / - / 0`), align lines and set line spacing, toggle headings (`H1`–`H3`), lists, checklists, blockquotes, code blocks, LaTeX formulas, and text/highlight colors.
+- **LaTeX formulas** — type `$$` and Enter, write the formula, and close it with `$$`. It renders offline with KaTeX; click it to edit the source.
+- **Translucent notes** — right-click the title bar and choose **Translucent**, as in macOS Stickies.
 - **Drag, drop & paste images** — stored locally in `%LocalAppData%\WinStickies\attachments\`, resizable directly inside the note, and bundled cleanly on `.md` export.
 - **Window Shade & Magnetic Snap** — double-click any note header to roll it up into a sleek `32 px` bar, and snap notes effortlessly against monitor work areas and each other across multi-monitor setups.
 
@@ -138,6 +140,7 @@ Everything is configurable through a crisp, `PerMonitorV2` DPI-aware Fluent sett
 | <kbd>Ctrl</kbd> + <kbd>+</kbd> / <kbd>-</kbd> / <kbd>0</kbd> | Bigger / smaller / default size for the selected text, empty lines included (or what you type next) |
 | <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>L</kbd> / <kbd>E</kbd> / <kbd>R</kbd> / <kbd>J</kbd> | Align left / center / right / justify |
 | <kbd>Ctrl</kbd> + <kbd>1</kbd> / <kbd>2</kbd> / <kbd>5</kbd> | Single / double / 1.5 line spacing |
+| <kbd>$</kbd> <kbd>$</kbd> <kbd>Enter</kbd> | Start or finish a LaTeX formula (also <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>M</kbd>) |
 | <kbd>Ctrl</kbd> + <kbd>V</kbd> | Paste rich text or screenshot image |
 | <kbd>Ctrl</kbd> + <kbd>Click</kbd> | Open link in default browser |
 | **Double-click title bar** | Toggle Window Shade (`32 px` bar) |
@@ -208,7 +211,7 @@ WinStickies is structured into clean, decoupled layers with zero UI or Win32 dep
 | **`src/WinStickies.Interop`** | Centralized Win32 via **`CsWin32`** (`NativeMethods.txt`): `DwmHelper` (Mica/Acrylic & rounded corners), `AppBarDockHelper`, `MagneticSnapEngine`, `WindowShadeHelper`, `WindowOpacityHelper`, `VirtualDesktopHelper`, `ForegroundWindowWatcher`, `BrowserUrlExtractor`, and `WindowIconExtractor`. |
 | **`src/WinStickies.App`** | Native WPF Fluent UI (`PerMonitorV2` DPI-aware), `SharedWebViewEnvironment`, `HubWindow`, `StickyNoteWindow`, `FormatToolbarControl`, `SettingsWindow`, `TrayService`, and Markdown export. |
 | **`src/editor-web`** | Local TipTap / ProseMirror editor (TypeScript + Vite), compiled offline into `src/WinStickies.App/Assets/editor`. |
-| **`tests/WinStickies.Core.Tests`** | **233 xUnit tests** covering context matching, persistence, privacy filtering, settings, and Markdown preview parsing. |
+| **`tests/WinStickies.Core.Tests`** | **239 xUnit tests** covering context matching, persistence, privacy filtering, settings, and Markdown preview parsing. |
 
 <details>
 <summary><strong>📂 Project layout & runtime data paths</strong></summary>

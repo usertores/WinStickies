@@ -60,7 +60,7 @@
         "screenshot": [
           "https://winstickies.pages.dev/assets/share.png",
           "https://winstickies.pages.dev/assets/app-hub-word.webp",
-          "https://winstickies.pages.dev/assets/app-note-format.webp?v=2"
+          "https://winstickies.pages.dev/assets/app-note-format.webp?v=3"
         ],
         "applicationCategory": "UtilitiesApplication",
         "operatingSystem": "Windows 11",
@@ -73,8 +73,8 @@
           "Window Shade double-click title bar roll-up",
           "Magnetic snapping to screen edges and other sticky notes",
           "Automatic contextual linking to active documents, apps and browser tabs",
-          "Live Markdown editor with checklists, code blocks and resizable images",
-          "Desktop side-docked Hub list and per-note window opacity",
+          "Live Markdown editor with checklists, code blocks, LaTeX formulas and resizable images",
+          "Desktop side-docked Hub list and see-through notes",
           "100% local SQLite storage with no account or cloud sync"
         ],
         "license": "https://github.com/usertores/WinStickies/blob/main/LICENSE",
@@ -170,7 +170,7 @@
     <section class="band">
       <div class="wrap">
         <h2>Type Markdown, or don’t</h2>
-        <p class="measure">Headings, lists, checklists, quotes and code format themselves as you type. If Markdown isn’t your thing, every one of them has a button.</p>
+        <p class="measure">Headings, lists, checklists, quotes, code and LaTeX formulas format themselves as you type. If Markdown isn’t your thing, every one of them has a button.</p>
         <div class="write">
           <figure>
             <figcaption>What you type</figcaption>
@@ -191,12 +191,12 @@ git branch --merged
           </figure>
           <figure>
             <figcaption>The formatting panel</figcaption>
-            <img class="shot" src="/assets/app-note-format.webp?v=2" width="340" height="440" alt="Yellow note with the formatting panel open: font, size, headings, lists, code, text color, highlighter, alignment, line spacing and opacity" loading="lazy">
+            <img class="shot" src="/assets/app-note-format.webp?v=3" width="340" height="440" alt="Yellow note with the formatting panel open: font, size, headings, lists, code, formula, text color, highlighter, alignment and line spacing. The note has a checklist and a rendered formula" loading="lazy">
           </figure>
         </div>
         <ul class="facts">
           <li>Paste a screenshot into a note and drag it to the size you want.</li>
-          <li>Make a note see-through, down to 35%, so you can read what’s behind it.</li>
+          <li>Right-click a note’s title bar and choose Translucent to see what’s behind it.</li>
           <li>Save any note as a <code>.md</code> file, with its images alongside.</li>
         </ul>
       </div>
@@ -228,7 +228,7 @@ git branch --merged
               <tr><th scope="row">Bring a note back with its source</th><td>Programs, files and websites</td><td>Websites and recurring meetings</td></tr>
               <tr><th scope="row">Roll a note up to its title bar</th><td>Yes</td><td>No</td></tr>
               <tr><th scope="row">Snap notes to each other and to the edges</th><td>Yes</td><td>No</td></tr>
-              <tr><th scope="row">Headings, checklists and code blocks</th><td>Yes</td><td>No</td></tr>
+              <tr><th scope="row">Headings, checklists, code blocks and formulas</th><td>Yes</td><td>No</td></tr>
               <tr><th scope="row">See-through notes</th><td>Yes</td><td>No</td></tr>
             </tbody>
           </table>
@@ -286,6 +286,7 @@ git branch --merged
               <tr><th scope="row">Line spacing: single, double, 1.5</th><td><kbd>Ctrl</kbd> <kbd>1</kbd> / <kbd>2</kbd> / <kbd>5</kbd></td></tr>
               <tr><th scope="row">Open a link</th><td><kbd>Ctrl</kbd> click</td></tr>
               <tr><th scope="row">Start a checklist</th><td><kbd>[</kbd> <kbd>]</kbd> <kbd>Space</kbd></td></tr>
+              <tr><th scope="row">Start and finish a LaTeX formula</th><td><kbd>$</kbd> <kbd>$</kbd> <kbd>Enter</kbd></td></tr>
             </tbody>
           </table>
         </div>

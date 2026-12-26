@@ -175,7 +175,7 @@ First version in the Microsoft Store.
 3. Link a note to a document, program or website
 4. Markdown formatting while you type
 5. Checklists, code blocks and images
-6. Always on top and adjustable opacity
+6. Always on top and translucent notes
 7. Searchable list that docks to the side of the screen
 8. Notes stored on your PC, with no account
 9. Light and dark themes

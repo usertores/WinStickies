@@ -91,17 +91,14 @@ public partial class StickyNoteWindow : Window
         }
 
         Topmost = _note.AlwaysOnTop;
-        _note.Opacity = Math.Clamp(
-            double.IsFinite(_note.Opacity) ? _note.Opacity : 1.0,
-            WindowOpacityHelper.MinOpacity,
-            1.0);
-        Opacity = 1.0;
+        // Notes from versions with an opacity slider can hold any value; below 1 they count as translucent.
+        SetTranslucent(_note.Opacity < 1.0);
 
         _customTitleLocked = !MarkdownPreviewHelper.IsAutoDerivedTitle(_note.Title, _note.ContentMarkdown);
         SetDisplayTitle(FormatDisplayTitle(_note.Title, _customTitleLocked));
         PinButton.Opacity = _note.AlwaysOnTop ? 1.0 : 0.45;
 
-        FormatToolbar.InitializeState(_note.FontFamily, _note.FontSize, _note.Opacity);
+        FormatToolbar.InitializeState(_note.FontFamily, _note.FontSize);
         FormatToolbar.FormatCommandRequested += (_, cmd) => PostToEditor(new { type = "format", command = cmd });
         FormatToolbar.TypographyChanged += (_, typo) =>
         {
@@ -117,18 +114,6 @@ public partial class StickyNoteWindow : Window
         };
         FormatToolbar.TextColorRequested += (_, color) => PostToEditor(new { type = "setTextColor", color });
         FormatToolbar.HighlightColorRequested += (_, color) => PostToEditor(new { type = "setHighlightColor", color });
-        FormatToolbar.OpacityChanged += (_, val) =>
-        {
-            if (_isClosing || _isClosed)
-            {
-                return;
-            }
-
-            _note.Opacity = Math.Clamp(val, WindowOpacityHelper.MinOpacity, 1.0);
-            WindowOpacityHelper.ApplyOpacity(this, _note.Opacity);
-            ScheduleGeometrySave();
-        };
-
         ApplyTheme(_note.ColorTheme);
         _webViewEnv.ApplyWebViewBackground(EditorWebView, _note.ColorTheme);
         ApplyCollapsedVisibility();
@@ -223,7 +208,7 @@ public partial class StickyNoteWindow : Window
 
         _note.FontFamily = fontFamily;
         _note.FontSize = fontSize;
-        FormatToolbar.InitializeState(_note.FontFamily, _note.FontSize, _note.Opacity);
+        FormatToolbar.InitializeState(_note.FontFamily, _note.FontSize);
         PostToEditor(new { type = "setTypography", fontFamily = _note.FontFamily, fontSize = _note.FontSize });
     }
 
@@ -239,7 +224,7 @@ public partial class StickyNoteWindow : Window
     private void OnSourceInitialized(object? sender, EventArgs e)
     {
         DwmHelper.ApplyRoundedCorners(this, smallRadius: false);
-        WindowOpacityHelper.ApplyOpacity(this, _note.Opacity);
+        WindowOpacityHelper.Apply(this, _note.Opacity);
 
         var safeRect = MonitorBoundsHelper.EnsureVisibleOnMonitor(this, Left, Top, Width, Height);
         Left = safeRect.Left;
@@ -388,7 +373,8 @@ public partial class StickyNoteWindow : Window
                         Blockquote: GetBool(root, "blockquote"),
                         Link: GetBool(root, "link"),
                         TextAlign: root.TryGetProperty("textAlign", out var aProp) ? aProp.GetString() ?? "left" : "left",
-                        LineSpacing: root.TryGetProperty("lineSpacing", out var sProp) ? sProp.GetString() ?? "1.5" : "1.5");
+                        LineSpacing: root.TryGetProperty("lineSpacing", out var sProp) ? sProp.GetString() ?? "1.5" : "1.5",
+                        MathBlock: GetBool(root, "mathBlock"));
                     _lastSelectionState = state;
                     FormatToolbar.UpdateSelectionState(state);
                     UpdateBottomBarActiveStates(state);
@@ -758,18 +744,13 @@ public partial class StickyNoteWindow : Window
         var textBrush = FreezeBrush(isDarkFlyout
             ? MediaColor.FromRgb(0xF3, 0xF4, 0xF6)
             : MediaColor.FromRgb(0x1B, 0x1B, 0x1B));
-        var mutedBrush = FreezeBrush(isDarkFlyout
-            ? MediaColor.FromRgb(0xA6, 0xAD, 0xB8)
-            : MediaColor.FromRgb(0x6B, 0x72, 0x80));
         var dividerBrush = FreezeBrush(isDarkFlyout
             ? MediaColor.FromRgb(0x3F, 0x42, 0x4C)
             : MediaColor.FromRgb(0xE5, 0xE7, 0xEB));
 
         MoreMenuHeaderDummy.Foreground = textBrush;
-        PopupOpacityTitle.Foreground = mutedBrush;
         PopupDivider1.Background = dividerBrush;
         PopupDivider2.Background = dividerBrush;
-        PopupDivider3.Background = dividerBrush;
         PopupCollapseLabel.Text = _note.IsCollapsed ? "Expand note" : "Collapse note";
 
         MoreMenuSurface.Background = FreezeBrush(isDarkFlyout
@@ -785,9 +766,6 @@ public partial class StickyNoteWindow : Window
         Resources["PopupPressedBrush"] = FreezeBrush(isDarkFlyout
             ? MediaColor.FromArgb(0x30, 0xFF, 0xFF, 0xFF)
             : MediaColor.FromArgb(0x1A, 0x00, 0x00, 0x00));
-        Resources["OpacityChipHoverBrush"] = FreezeBrush(isDarkFlyout
-            ? MediaColor.FromArgb(0x22, 0xFF, 0xFF, 0xFF)
-            : MediaColor.FromArgb(0x14, 0x00, 0x00, 0x00));
 
         // Rebuild the signature Microsoft Sticky Notes color swatch strip across the top of the menu
         ColorSwatchesBar.Children.Clear();
@@ -1073,12 +1051,10 @@ public partial class StickyNoteWindow : Window
         _manager.SaveNoteWindowState(_note, notifyCatalog: false);
     }
 
-    private void SetNoteOpacity(double value)
+    private void SetTranslucent(bool translucent)
     {
-        _note.Opacity = Math.Clamp(value, WindowOpacityHelper.MinOpacity, 1.0);
-        WindowOpacityHelper.ApplyOpacity(this, _note.Opacity);
-        FormatToolbar.InitializeState(_note.FontFamily, _note.FontSize, _note.Opacity);
-        ScheduleGeometrySave();
+        _note.Opacity = translucent ? WindowOpacityHelper.TranslucentOpacity : 1.0;
+        WindowOpacityHelper.Apply(this, _note.Opacity);
     }
 
     private void MinimizeButton_Click(object sender, RoutedEventArgs e)
@@ -1128,15 +1104,6 @@ public partial class StickyNoteWindow : Window
         ToggleAdvancedFormatToolbar();
     }
 
-    private void OpacityPresetChip_Click(object sender, RoutedEventArgs e)
-    {
-        if (sender is WpfButton { Tag: string raw } &&
-            double.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out var val))
-        {
-            SetNoteOpacity(val);
-        }
-    }
-
     private async void DuplicateFromPopup_Click(object sender, RoutedEventArgs e)
     {
         MoreMenuPopup.IsOpen = false;
@@ -1179,6 +1146,7 @@ public partial class StickyNoteWindow : Window
     {
         CollapseMenuItem.Header = _note.IsCollapsed ? "Expand note" : "Collapse note";
         AlwaysOnTopMenuItem.IsChecked = _note.AlwaysOnTop;
+        TranslucentMenuItem.IsChecked = _note.Opacity < 1.0;
     }
 
     private void OpenHubMenu_Click(object sender, RoutedEventArgs e) => _manager.RequestShowHub();
@@ -1358,13 +1326,10 @@ public partial class StickyNoteWindow : Window
 
     private void AlwaysOnTopMenu_Click(object sender, RoutedEventArgs e) => ToggleAlwaysOnTop();
 
-    private void OpacityPresetMenu_Click(object sender, RoutedEventArgs e)
+    private void TranslucentMenu_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is WpfMenuItem { Tag: string raw } &&
-            double.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out var val))
-        {
-            SetNoteOpacity(val);
-        }
+        SetTranslucent(_note.Opacity >= 1.0);
+        _manager.SaveNoteWindowState(_note, notifyCatalog: false);
     }
 
     private async void DuplicateNoteMenu_Click(object sender, RoutedEventArgs e)

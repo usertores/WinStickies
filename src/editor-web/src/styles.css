@@ -7,6 +7,7 @@
   --code-bg: rgba(0, 0, 0, 0.055);
   --accent: #855800;
   --checkbox-accent: #0067c0;
+  --error: #b3261e;
   --font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --font-size: 14px;
 }
@@ -17,8 +18,8 @@ html[data-theme="pink"]   { --bg: #ffe4f1; --text: #2b1620; --muted: rgba(43, 22
 html[data-theme="purple"] { --bg: #f2e6ff; --text: #221830; --muted: rgba(34, 24, 48, 0.58); --accent: #6d35c9; }
 html[data-theme="blue"]   { --bg: #e2f1ff; --text: #15222e; --muted: rgba(21, 34, 46, 0.58); --accent: #0066cc; }
 html[data-theme="silver"] { --bg: #edebe9; --text: #201f1e; --muted: rgba(32, 31, 30, 0.6); --accent: #005a9e; }
-html[data-theme="charcoal"] { color-scheme: dark; accent-color: #60cdff; --bg: #5e5e5e; --text: #ffffff; --muted: rgba(255, 255, 255, 0.74); --code-bg: rgba(0, 0, 0, 0.22); --accent: #c2e2ff; --checkbox-accent: #60cdff; }
-html[data-theme="gray"]   { color-scheme: dark; accent-color: #60cdff; --bg: #333333; --text: #f5f5f5; --muted: rgba(245, 245, 245, 0.62); --code-bg: rgba(255, 255, 255, 0.1); --accent: #7cb7ff; --checkbox-accent: #60cdff; }
+html[data-theme="charcoal"] { color-scheme: dark; accent-color: #60cdff; --bg: #5e5e5e; --text: #ffffff; --muted: rgba(255, 255, 255, 0.74); --code-bg: rgba(0, 0, 0, 0.22); --accent: #c2e2ff; --checkbox-accent: #60cdff; --error: #ffb4ab; }
+html[data-theme="gray"]   { color-scheme: dark; accent-color: #60cdff; --bg: #333333; --text: #f5f5f5; --muted: rgba(245, 245, 245, 0.62); --code-bg: rgba(255, 255, 255, 0.1); --accent: #7cb7ff; --checkbox-accent: #60cdff; --error: #ffb4ab; }
 
 * {
   box-sizing: border-box;
@@ -198,6 +199,65 @@ html[data-theme="gray"] #editor-root.is-drag-over::after {
   overflow-x: auto;
 }
 
+/* LaTeX block: rendered, with its source above while the cursor is inside */
+.math-block {
+  margin: 0.5em 0;
+}
+
+.ProseMirror .math-source {
+  display: none;
+  position: relative;
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.ProseMirror-focused .math-block.is-editing .math-source {
+  display: block;
+}
+
+.ProseMirror .math-source code {
+  display: block;
+  padding: 0;
+  background: none;
+}
+
+.math-source.is-blank::before {
+  content: "LaTeX, e.g. \\frac{a}{b}";
+  position: absolute;
+  color: var(--muted);
+  font-family: "Cascadia Code", Consolas, monospace;
+  font-size: 0.9em;
+  pointer-events: none;
+}
+
+.math-preview {
+  padding: 6px 2px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  cursor: text;
+  user-select: none;
+}
+
+.math-preview.is-blank {
+  color: var(--muted);
+  text-align: center;
+}
+
+.ProseMirror-focused .math-block.is-editing .math-preview.is-blank {
+  display: none;
+}
+
+.math-preview .katex-display {
+  margin: 0;
+}
+
+.math-preview .katex-error {
+  color: var(--error) !important;
+  font-family: "Cascadia Code", Consolas, monospace;
+  font-size: 0.9em;
+  white-space: pre-wrap;
+}
+
 /* Resizable image node view */
 .resizable-image-wrapper {
   position: relative;
@@ -280,6 +340,7 @@ html[data-theme="gray"] #editor-root.is-drag-over::after {
 
 ::-webkit-scrollbar {
   width: 6px;
+  height: 6px;
 }
 
 ::-webkit-scrollbar-thumb {

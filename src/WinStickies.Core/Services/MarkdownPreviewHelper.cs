@@ -159,8 +159,8 @@ public static partial class MarkdownPreviewHelper
 
         var s = line.Trim();
 
-        // Skip standalone fenced code block delimiter lines (e.g. ``` or ```csharp)
-        if (CodeFenceLineRegex().IsMatch(s))
+        // Skip standalone delimiter lines of code blocks (e.g. ``` or ```csharp) and LaTeX blocks ($$)
+        if (CodeFenceLineRegex().IsMatch(s) || s == "$$")
         {
             return string.Empty;
         }

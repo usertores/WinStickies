@@ -249,20 +249,21 @@ public static partial class NoteExportHelper
 
         var lines = markdown.Split('\n');
         var output = new List<string>(lines.Length);
-        var inCodeFence = false;
+        var inVerbatimBlock = false;
         var consecutiveBlankLines = 0;
 
         foreach (var rawLine in lines)
         {
             var trimmed = rawLine.Trim();
             if (trimmed.StartsWith("```", StringComparison.Ordinal) ||
-                trimmed.StartsWith("~~~", StringComparison.Ordinal))
+                trimmed.StartsWith("~~~", StringComparison.Ordinal) ||
+                trimmed == "$$")
             {
-                inCodeFence = !inCodeFence;
+                inVerbatimBlock = !inVerbatimBlock;
                 continue;
             }
 
-            var line = inCodeFence ? rawLine : CleanMarkdownLinePreservingStructure(rawLine);
+            var line = inVerbatimBlock ? rawLine : CleanMarkdownLinePreservingStructure(rawLine);
 
             if (string.IsNullOrWhiteSpace(line))
             {

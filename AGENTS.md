@@ -4,7 +4,7 @@ Guía operativa para cualquier agente o desarrollador que trabaje en este reposi
 
 ## Resumen del producto
 **WinStickies** es una aplicación nativa de notas adhesivas para Windows 11 que combina:
-- **Comportamiento tipo macOS Stickies:** ventanas sin bordes, redimensionables, *always on top*, opacidad ajustable, **Window Shade** (doble clic en la barra superior para colapsar/restaurar), **snapping magnético** a bordes/esquinas de monitor y otras notas, y editor Markdown en vivo con imágenes.
+- **Comportamiento tipo macOS Stickies:** ventanas sin bordes, redimensionables, *always on top*, modo translúcido, **Window Shade** (doble clic en la barra superior para colapsar/restaurar), **snapping magnético** a bordes/esquinas de monitor y otras notas, y editor Markdown en vivo con imágenes.
 - **Funciones tipo Windows Sticky Notes:** **Hub** compacto en la esquina inferior derecha con todas las notas en sus colores reales, búsqueda, cierre rápido y **sugerencias contextuales** vinculadas a apps, archivos o webs activas.
 
 ## Stack y arquitectura
@@ -20,7 +20,7 @@ Guía operativa para cualquier agente o desarrollador que trabaje en este reposi
 | `src/WinStickies.Core` | Modelos de dominio (`StickyNote`, `NoteContextLink`, `NoteAttachment`, `ActiveContext`, `AppSettings`), persistencia SQLite (`DatabaseInitializer`, `NoteRepository`, `AttachmentRepository`, `SettingsRepository`), `ContextMatcher`, `PrivacyFilter` y `MarkdownPreviewHelper`. Sin dependencias de UI ni Win32. |
 | `src/WinStickies.Interop` | Todo P/Invoke Win32 (vía `CsWin32`), `DwmHelper` (Mica/Acrylic y tema claro/oscuro), `MagneticSnapEngine`, `WindowShadeHelper`, `VirtualDesktopHelper`, `GlobalHotkeyService`, `StartupRegistrationHelper`, `ForegroundWindowWatcher` y `BrowserUrlExtractor`. |
 | `src/WinStickies.App` | Aplicación WPF: `App`, `Assets/app.ico`, `Styles/FluentControls.xaml`, `Services/` (`NoteThemePalette`, `NoteCardItem`, `AppSettingsService`, `NoteExportHelper`, `SharedWebViewEnvironment`, `NoteWindowManager`, `TrayService`), `Views/` (`StickyNoteWindow`, `FormatToolbarControl`, `ContextLinksFlyoutControl`, `ContextToastWindow`, `InsertLinkDialog`, `HubWindow`, `SettingsWindow`). |
-| `src/editor-web` | Frontend TypeScript del editor TipTap (Markdown vivo, `H1`–`H3`, citas, enlaces, pegar sin formato, `Ctrl++`/`Ctrl+-` por selección o línea, alineación e interlineado, imágenes arrastrables y redimensionables, color de texto y resaltado). Al modificarlo hay que recompilar con `npm run build` para actualizar `src/WinStickies.App/Assets/editor`. |
+| `src/editor-web` | Frontend TypeScript del editor TipTap (Markdown vivo, `H1`–`H3`, citas, bloques de código y de LaTeX (`$$`, KaTeX local en `mathBlock.ts`), enlaces, pegar sin formato, `Ctrl++`/`Ctrl+-` por selección o línea, alineación e interlineado, imágenes arrastrables y redimensionables, color de texto y resaltado). Al modificarlo hay que recompilar con `npm run build` para actualizar `src/WinStickies.App/Assets/editor`. |
 | `website/` | Web estática (`https://winstickies.pages.dev/`) en inglés y español (`/`, `/es/`, `/privacy`, `/es/privacidad`, `404.html`), desplegada en Cloudflare Pages (`winstickies`). |
 | `tests/WinStickies.Core.Tests` | Tests unitarios `xUnit`: `ContextMatcherTests`, `PersistenceTests`, `AppSettingsTests` y `PrivacyAndContextTests`. |
 

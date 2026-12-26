@@ -34,8 +34,8 @@ Ready-to-paste launch copy for **AlternativeTo**, **Product Hunt**, **Reddit**, 
   • Double-click any note's title bar to roll it up into a compact 32 px strip (Window Shade)
   • Magnetic snapping to screen edges, corners, and other notes across multi-monitor high-DPI setups
   • Automatic Source linking (0% idle CPU via SetWinEventHook) to documents, programs, and browser tabs so relevant notes resurface when you reopen them
-  • Live Markdown formatting (headings, checklists, quotes, code blocks) + drag/paste resizable images
-  • Always-on-top toggle, per-note Win32 opacity, and a searchable Hub that docks to the desktop edge (AppBar)
+  • Live Markdown formatting (headings, checklists, quotes, code blocks, LaTeX) + drag/paste resizable images
+  • Always-on-top toggle, translucent notes, and a searchable Hub that docks to the desktop edge (AppBar)
   • 100% local SQLite WAL storage — no account, no cloud lock-in, zero telemetry
   ```
 - **Screenshots:** upload the four `1920×1080` captures in `docs/images/store/` (`1-notes.png`, `2-linked.png`, `3-markdown.png`, `4-list.png`).
@@ -104,7 +104,7 @@ I always missed two things in Microsoft Sticky Notes: double-clicking a note's t
 
 So I built **WinStickies** natively for Windows 11:
 
-- **Window Shade & Magnetic Snapping:** Double-click any note bar to collapse it into a 32 px strip, snap notes magnetically to monitor edges and each other (multi-monitor DPI-aware), and adjust per-note opacity down to 35%.
+- **Window Shade & Magnetic Snapping:** Double-click any note bar to collapse it into a 32 px strip, snap notes magnetically to monitor edges and each other (multi-monitor DPI-aware), and make any note translucent.
 - **Automatic `Source:` Linking (0% idle CPU):** Start a note while working in a document, program, or webpage and WinStickies links it as the note's source. Next time you open that file or site, the note surfaces at the top of your list (with built-in exclusions for private browsing and password managers).
 - **Live Markdown + Pasted Screenshots:** Headings, checklists, quotes, code blocks, and resizable images, plus 1-click `.md` export.
 - **Side-Docked Hub (`AppBar`):** Closing a note only takes it off the desktop. You can search/filter all notes in the Hub or dock it to the side of your screen so maximized windows leave room for it.
@@ -134,7 +134,7 @@ Sharing **WinStickies**, an MIT-licensed native Windows 11 sticky notes app I bu
 A few technical details that might be interesting to `.NET` / desktop folks:
 
 - **Single shared `CoreWebView2Environment`:** Each note hosts a locally bundled TipTap/ProseMirror Markdown editor mapped strictly to local virtual hosts (`https://appassets.local/` and `https://attachments.local/`, zero remote requests) sharing one `CoreWebView2Environment` and pre-tinted backgrounds so notes open without white flashes or runaway memory overhead.
-- **Centralized Win32 via `CsWin32`:** `DwmSetWindowAttribute` for Windows 11 Mica/Acrylic backdrops and rounded corners, `SHAppBarMessage` so the Hub can dock to a screen edge and reserve desktop work area, `WS_EX_LAYERED` per-note opacity, and `PerMonitorV2` DPI-aware magnetic snapping (`MonitorFromRect` / `rcWork`).
+- **Centralized Win32 via `CsWin32`:** `DwmSetWindowAttribute` for Windows 11 Mica/Acrylic backdrops and rounded corners, `SHAppBarMessage` so the Hub can dock to a screen edge and reserve desktop work area, `WS_EX_LAYERED` translucent notes, and `PerMonitorV2` DPI-aware magnetic snapping (`MonitorFromRect` / `rcWork`).
 - **0% idle CPU context detection:** Uses `SetWinEventHook` (`EVENT_SYSTEM_FOREGROUND` + `EVENT_OBJECT_NAMECHANGE`) with debounce + targeted UI Automation for browser URLs instead of background timers/polling, backed by a local SQLite WAL database (`Microsoft.Data.Sqlite`) and 233 xUnit tests in `WinStickies.Core.Tests`.
 
 - **Repo (MIT):** https://github.com/usertores/WinStickies
@@ -153,7 +153,7 @@ A few technical details that might be interesting to `.NET` / desktop folks:
 - **URL:** `https://winstickies.pages.dev`
 - **Opening comment (post immediately after submitting):**
   ```text
-  Hi HN! I built WinStickies because I wanted macOS-style desktop sticky notes on Windows 11 (double-click title bar to roll up, magnetic snapping, adjustable opacity, live Markdown + pasted images) combined with automatic local linking to whatever file, app, or webpage you were working on when you wrote the note — without needing a Microsoft account or cloud sync.
+  Hi HN! I built WinStickies because I wanted macOS-style desktop sticky notes on Windows 11 (double-click title bar to roll up, magnetic snapping, translucent notes, live Markdown + pasted images) combined with automatic local linking to whatever file, app, or webpage you were working on when you wrote the note — without needing a Microsoft account or cloud sync.
 
   It's built with .NET 10, WPF, CsWin32 (SetWinEventHook for 0% idle CPU foreground detection + SHAppBarMessage for true desktop side-docking), local SQLite WAL storage, and a locally bundled TipTap editor running inside a single shared WebView2 environment.
 

@@ -29,10 +29,7 @@
         <SolidColorBrush x:Key="FmtScrollThumbBrush" Color="#3A000000" />
         <SolidColorBrush x:Key="FmtScrollThumbHoverBrush" Color="#5C000000" />
 
-        <SolidColorBrush x:Key="FmtSliderTrackBrush" Color="#2C000000" />
-        <SolidColorBrush x:Key="FmtSliderFillBrush" Color="#0067C0" />
-        <SolidColorBrush x:Key="FmtSliderThumbBrush" Color="#0067C0" />
-        <SolidColorBrush x:Key="FmtSliderThumbBorderBrush" Color="#FFFFFF" />
+        <SolidColorBrush x:Key="FmtAccentBrush" Color="#0067C0" />
 
         <SolidColorBrush x:Key="FmtPopupBgBrush" Color="#FFFFFF" />
         <SolidColorBrush x:Key="FmtPopupBorderBrush" Color="#D0D5DD" />
@@ -166,7 +163,7 @@
                                         Margin="-6,0,0,0"
                                         HorizontalAlignment="Left"
                                         VerticalAlignment="Center"
-                                        Background="{DynamicResource FmtSliderFillBrush}"
+                                        Background="{DynamicResource FmtAccentBrush}"
                                         Visibility="Collapsed" />
                                 <ContentPresenter VerticalAlignment="Center" />
                             </Grid>
@@ -220,7 +217,7 @@
                 </Trigger>
                 <Trigger Property="IsChecked" Value="True">
                     <Setter TargetName="Bd" Property="Background" Value="{DynamicResource FmtComboHoverBgBrush}" />
-                    <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource FmtSliderFillBrush}" />
+                    <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource FmtAccentBrush}" />
                 </Trigger>
             </ControlTemplate.Triggers>
         </ControlTemplate>
@@ -313,108 +310,6 @@
             </Setter>
         </Style>
 
-        <!-- Fluent Slider Track RepeatButtons & Thumb -->
-        <Style x:Key="FmtSliderRepeatFillStyle" TargetType="RepeatButton">
-            <Setter Property="OverridesDefaultStyle" Value="True" />
-            <Setter Property="IsTabStop" Value="False" />
-            <Setter Property="Focusable" Value="False" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="RepeatButton">
-                        <Border Height="16" Background="Transparent">
-                            <Border Height="4"
-                                    VerticalAlignment="Center"
-                                    CornerRadius="2,0,0,2"
-                                    Background="{DynamicResource FmtSliderFillBrush}" />
-                        </Border>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
-        <Style x:Key="FmtSliderRepeatTrackStyle" TargetType="RepeatButton">
-            <Setter Property="OverridesDefaultStyle" Value="True" />
-            <Setter Property="IsTabStop" Value="False" />
-            <Setter Property="Focusable" Value="False" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="RepeatButton">
-                        <Border Height="16" Background="Transparent">
-                            <Border Height="4"
-                                    VerticalAlignment="Center"
-                                    CornerRadius="0,2,2,0"
-                                    Background="{DynamicResource FmtSliderTrackBrush}" />
-                        </Border>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
-        <Style x:Key="FmtSliderThumbStyle" TargetType="Thumb">
-            <Setter Property="OverridesDefaultStyle" Value="True" />
-            <Setter Property="Focusable" Value="False" />
-            <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="Width" Value="12" />
-            <Setter Property="Height" Value="12" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Thumb">
-                        <Border x:Name="Knob"
-                                Width="12"
-                                Height="12"
-                                CornerRadius="6"
-                                Background="{DynamicResource FmtSliderThumbBrush}"
-                                BorderBrush="{DynamicResource FmtSliderThumbBorderBrush}"
-                                BorderThickness="1.5">
-                            <Border.Effect>
-                                <DropShadowEffect BlurRadius="4"
-                                                  ShadowDepth="0.5"
-                                                  Opacity="0.22"
-                                                  Color="#000000" />
-                            </Border.Effect>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Knob" Property="BorderThickness" Value="2" />
-                            </Trigger>
-                            <Trigger Property="IsDragging" Value="True">
-                                <Setter TargetName="Knob" Property="BorderThickness" Value="2" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
-        <!-- Fluent Thin Slider -->
-        <Style x:Key="FluentSliderStyle" TargetType="Slider">
-            <Setter Property="Height" Value="18" />
-            <Setter Property="Focusable" Value="False" />
-            <Setter Property="IsTabStop" Value="False" />
-            <Setter Property="IsMoveToPointEnabled" Value="True" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Slider">
-                        <Grid VerticalAlignment="Center">
-                            <Track x:Name="PART_Track" VerticalAlignment="Center">
-                                <Track.DecreaseRepeatButton>
-                                    <RepeatButton Style="{StaticResource FmtSliderRepeatFillStyle}"
-                                                  Command="Slider.DecreaseLarge" />
-                                </Track.DecreaseRepeatButton>
-                                <Track.IncreaseRepeatButton>
-                                    <RepeatButton Style="{StaticResource FmtSliderRepeatTrackStyle}"
-                                                  Command="Slider.IncreaseLarge" />
-                                </Track.IncreaseRepeatButton>
-                                <Track.Thumb>
-                                    <Thumb Style="{StaticResource FmtSliderThumbStyle}" />
-                                </Track.Thumb>
-                            </Track>
-                        </Grid>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
         <!-- Color Swatch Dot -->
         <Style x:Key="SwatchButtonStyle" TargetType="Button">
             <Setter Property="Width" Value="18" />
@@ -488,7 +383,7 @@
                         Click="IncreaseFontSize_Click" />
             </Grid>
 
-            <!-- Row 2: Advanced formatting (headings, ordered list, quote, code, colors, clear) -->
+            <!-- Row 2: Advanced formatting (headings, ordered list, quote, code, formula, colors, clear) -->
             <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
                 <Button x:Name="H1Button" Content="H1" FontWeight="SemiBold" FontSize="10.5" Style="{StaticResource FmtButtonStyle}" ToolTip="Heading 1" Tag="heading1" Click="FormatButton_Click" />
                 <Button x:Name="H2Button" Content="H2" FontWeight="SemiBold" FontSize="10.5" Style="{StaticResource FmtButtonStyle}" ToolTip="Heading 2" Tag="heading2" Click="FormatButton_Click" />
@@ -524,6 +419,19 @@
                 <!-- Code Block -->
                 <Button x:Name="CodeBlockButton" Style="{StaticResource FmtButtonStyle}" ToolTip="Code block" Tag="codeBlock" Click="FormatButton_Click">
                     <Path Data="M4.5,2.5 L1.5,6 L4.5,9.5 M9.5,2.5 L12.5,6 L9.5,9.5 M8,1.5 L6,10.5"
+                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                          StrokeThickness="1.2"
+                          StrokeStartLineCap="Round"
+                          StrokeEndLineCap="Round"
+                          StrokeLineJoin="Round"
+                          Width="14"
+                          Height="12"
+                          Stretch="None" />
+                </Button>
+
+                <!-- LaTeX formula -->
+                <Button x:Name="MathBlockButton" Style="{StaticResource FmtButtonStyle}" ToolTip="LaTeX formula ($$)" Tag="mathBlock" Click="FormatButton_Click">
+                    <Path Data="M11,3 V1.5 H3 L7.2,6 L3,10.5 H11 V9"
                           Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
                           StrokeThickness="1.2"
                           StrokeStartLineCap="Round"
@@ -627,54 +535,6 @@
                 <Button x:Name="Spacing15Button" Content="1.5" FontSize="10" Style="{StaticResource FmtButtonStyle}" ToolTip="Line spacing 1.5, the default (Ctrl+5)" Tag="lineSpacing15" Click="FormatButton_Click" />
                 <Button x:Name="Spacing2Button" Content="2.0" FontSize="10" Style="{StaticResource FmtButtonStyle}" ToolTip="Double line spacing (Ctrl+2)" Tag="lineSpacing2" Click="FormatButton_Click" />
             </WrapPanel>
-
-            <!-- Row 4: Dedicated Opacity Slider row (never wraps at 300px) -->
-            <Grid Margin="2,3,2,0"
-                  ToolTip="Note opacity">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-
-                <Grid Grid.Column="0" Width="12" Height="12" Margin="0,0,5,0" VerticalAlignment="Center">
-                    <Path Data="M6,1 A5,5 0 1 1 5.99,1 Z"
-                          Stroke="{DynamicResource FmtMutedForegroundBrush}"
-                          StrokeThickness="1.2" />
-                    <Path Data="M6,1 A5,5 0 0 0 6,11 Z"
-                          Fill="{DynamicResource FmtMutedForegroundBrush}" />
-                </Grid>
-
-                <TextBlock Grid.Column="1"
-                           Text="Opacity"
-                           FontSize="10.5"
-                           Foreground="{DynamicResource FmtMutedForegroundBrush}"
-                           VerticalAlignment="Center"
-                           Margin="0,0,8,0" />
-
-                <Slider x:Name="OpacitySlider"
-                        Grid.Column="2"
-                        Style="{StaticResource FluentSliderStyle}"
-                        Minimum="0.35"
-                        Maximum="1.0"
-                        SmallChange="0.05"
-                        LargeChange="0.1"
-                        TickFrequency="0.05"
-                        IsSnapToTickEnabled="True"
-                        VerticalAlignment="Center"
-                        ValueChanged="OpacitySlider_ValueChanged" />
-
-                <TextBlock x:Name="OpacityPercentText"
-                           Grid.Column="3"
-                           Text="100%"
-                           FontSize="10.5"
-                           Width="34"
-                           TextAlignment="Right"
-                           VerticalAlignment="Center"
-                           Foreground="{DynamicResource FmtMutedForegroundBrush}"
-                           Margin="6,0,0,0" />
-            </Grid>
 
             <!-- Text Color Swatch Popup -->
             <Popup x:Name="TextColorPopup"

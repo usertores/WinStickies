@@ -30,7 +30,6 @@
         <SolidColorBrush x:Key="NoteActiveFmtHoverBrush" Color="#420067C0" />
         <SolidColorBrush x:Key="NoteActiveFmtBorderBrush" Color="#990067C0" />
         <SolidColorBrush x:Key="NoteBarDividerBrush" Color="#18000000" />
-        <SolidColorBrush x:Key="OpacityChipHoverBrush" Color="#14000000" />
         <SolidColorBrush x:Key="SourcePillBgBrush" Color="#B3FFF2AB" />
         <SolidColorBrush x:Key="SourcePillHoverBgBrush" Color="#E6F7E89C" />
         <SolidColorBrush x:Key="SourceLinkActiveBrush" Color="#5B2E91" />
@@ -150,38 +149,6 @@
             </Setter>
         </Style>
 
-        <!-- Compact opacity preset chip inside ••• menu -->
-        <Style x:Key="MenuOpacityChipStyle" TargetType="Button">
-            <Setter Property="Height" Value="24" />
-            <Setter Property="Padding" Value="7,0" />
-            <Setter Property="Margin" Value="0,0,4,0" />
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="BorderBrush" Value="Transparent" />
-            <Setter Property="FontSize" Value="11" />
-            <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bd"
-                                Background="{TemplateBinding Background}"
-                                BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="4"
-                                Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource OpacityChipHoverBrush}" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
         <!-- Official Sticky Notes rectangular top color swatch inside ••• menu -->
         <Style x:Key="ColorBlockSwatchButtonStyle" TargetType="Button">
             <Setter Property="Height" Value="36" />
@@ -292,12 +259,7 @@
                         <Separator />
                         <MenuItem x:Name="CollapseMenuItem" Header="Collapse note" Click="CollapseMenu_Click" />
                         <MenuItem x:Name="AlwaysOnTopMenuItem" Header="Always on top" IsCheckable="True" Click="AlwaysOnTopMenu_Click" />
-                        <MenuItem Header="Opacity">
-                            <MenuItem Header="100%" Tag="1.0" Click="OpacityPresetMenu_Click" />
-                            <MenuItem Header="85%" Tag="0.85" Click="OpacityPresetMenu_Click" />
-                            <MenuItem Header="70%" Tag="0.70" Click="OpacityPresetMenu_Click" />
-                            <MenuItem Header="55%" Tag="0.55" Click="OpacityPresetMenu_Click" />
-                        </MenuItem>
+                        <MenuItem x:Name="TranslucentMenuItem" Header="Translucent" IsCheckable="True" Click="TranslucentMenu_Click" />
                         <Separator />
                         <MenuItem Header="Duplicate note" Click="DuplicateNoteMenu_Click" />
                         <MenuItem Header="Export (.md / .txt)…" Click="ExportNoteMenu_Click" />
@@ -507,29 +469,6 @@
 
                                             <Border x:Name="PopupDivider1" Height="1" Background="#E5E7EB" Margin="4,5" />
 
-                                            <!-- Quick Opacity Presets Row -->
-                                            <Grid Margin="8,2,6,4">
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="Auto" />
-                                                    <ColumnDefinition Width="*" />
-                                                </Grid.ColumnDefinitions>
-                                                <TextBlock x:Name="PopupOpacityTitle"
-                                                           Grid.Column="0"
-                                                           Text="Opacity"
-                                                           FontSize="11"
-                                                           Foreground="#6B7280"
-                                                           VerticalAlignment="Center"
-                                                           Margin="0,0,8,0" />
-                                                <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right">
-                                                    <Button Content="100%" Style="{StaticResource MenuOpacityChipStyle}" Tag="1.0" Foreground="{Binding Foreground, ElementName=MoreMenuHeaderDummy}" Click="OpacityPresetChip_Click" />
-                                                    <Button Content="85%" Style="{StaticResource MenuOpacityChipStyle}" Tag="0.85" Foreground="{Binding Foreground, ElementName=MoreMenuHeaderDummy}" Click="OpacityPresetChip_Click" />
-                                                    <Button Content="70%" Style="{StaticResource MenuOpacityChipStyle}" Tag="0.70" Foreground="{Binding Foreground, ElementName=MoreMenuHeaderDummy}" Click="OpacityPresetChip_Click" />
-                                                    <Button Content="55%" Style="{StaticResource MenuOpacityChipStyle}" Tag="0.55" Margin="0" Foreground="{Binding Foreground, ElementName=MoreMenuHeaderDummy}" Click="OpacityPresetChip_Click" />
-                                                </StackPanel>
-                                            </Grid>
-
-                                            <Border x:Name="PopupDivider2" Height="1" Background="#E5E7EB" Margin="4,4" />
-
                                             <Button Style="{StaticResource FluentFlyoutItemButtonStyle}"
                                                     Foreground="{Binding Foreground, ElementName=MoreMenuHeaderDummy}"
                                                     Click="DuplicateFromPopup_Click">
@@ -548,7 +487,7 @@
                                                 <TextBlock Text="Archive note" Margin="21,0,0,0" VerticalAlignment="Center" />
                                             </Button>
 
-                                            <Border x:Name="PopupDivider3" Height="1" Background="#E5E7EB" Margin="4,4" />
+                                            <Border x:Name="PopupDivider2" Height="1" Background="#E5E7EB" Margin="4,4" />
 
                                             <Button Style="{StaticResource FluentFlyoutItemButtonStyle}"
                                                     Foreground="{DynamicResource FluentMenuDangerBrush}"
@@ -789,12 +728,12 @@
                         </Button>
                     </StackPanel>
 
-                    <!-- Right: Toggle advanced macOS format & opacity drawer -->
+                    <!-- Right: Toggle advanced macOS format drawer -->
                     <Button x:Name="FormatToggleButton"
                             Grid.Column="1"
                             Style="{StaticResource NoteBottomBarButtonStyle}"
                             Width="30"
-                            ToolTip="More formatting, typography &amp; opacity"
+                            ToolTip="More formatting &amp; typography"
                             Click="FormatToggleButton_Click">
                         <TextBlock Text="Aa"
                                    FontFamily="Segoe UI Variable Text, Segoe UI"

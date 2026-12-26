@@ -67,6 +67,16 @@ public sealed class MarkdownPreviewHelperTests
     }
 
     [Fact]
+    public void LatexBlockDelimiters_StayOutOfTitlesAndPreviews()
+    {
+        const string md = "$$\nE = mc^2\n$$\n\nEnergy";
+
+        Assert.Equal("E = mc^2", MarkdownPreviewHelper.DeriveTitle(md));
+        Assert.Equal("E = mc^2\nEnergy", MarkdownPreviewHelper.StripMarkdown(md));
+        Assert.Equal("Energy", MarkdownPreviewHelper.ExtractPreview(md, "E = mc^2"));
+    }
+
+    [Fact]
     public void StripMarkdown_CleansMultiLineDocument()
     {
         var md = """

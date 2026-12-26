@@ -25,7 +25,8 @@ public sealed record SelectionFormatState(
     bool Blockquote = false,
     bool Link = false,
     string TextAlign = "left",
-    string LineSpacing = "1.5");
+    string LineSpacing = "1.5",
+    bool MathBlock = false);
 
 public partial class FormatToolbarControl : WpfUserControl
 {
@@ -54,7 +55,6 @@ public partial class FormatToolbarControl : WpfUserControl
     public event EventHandler<(string FontFamily, double FontSize)>? TypographyChanged;
     public event EventHandler<string>? TextColorRequested;
     public event EventHandler<string>? HighlightColorRequested;
-    public event EventHandler<double>? OpacityChanged;
 
     public FormatToolbarControl()
     {
@@ -100,7 +100,7 @@ public partial class FormatToolbarControl : WpfUserControl
         return brush;
     }
 
-    public void InitializeState(string fontFamily, double fontSize, double opacity)
+    public void InitializeState(string fontFamily, double fontSize)
     {
         _suppressEvents = true;
         try
@@ -111,10 +111,6 @@ public partial class FormatToolbarControl : WpfUserControl
 
             var matchedSize = FontSizes.OrderBy(s => Math.Abs(s - fontSize)).First();
             FontSizeCombo.SelectedItem = matchedSize;
-
-            var clampedOpacity = Math.Clamp(opacity, 0.35, 1.0);
-            OpacitySlider.Value = clampedOpacity;
-            OpacityPercentText.Text = $"{Math.Round(clampedOpacity * 100)}%";
         }
         finally
         {
@@ -158,10 +154,7 @@ public partial class FormatToolbarControl : WpfUserControl
             Resources["FmtScrollThumbBrush"] = FreezeBrush(MediaColor.FromArgb(0x4D, 0xFF, 0xFF, 0xFF));
             Resources["FmtScrollThumbHoverBrush"] = FreezeBrush(MediaColor.FromArgb(0x73, 0xFF, 0xFF, 0xFF));
 
-            Resources["FmtSliderTrackBrush"] = FreezeBrush(MediaColor.FromArgb(0x3D, 0xFF, 0xFF, 0xFF));
-            Resources["FmtSliderFillBrush"] = FreezeBrush(MediaColor.FromRgb(0x7C, 0xB7, 0xFF));
-            Resources["FmtSliderThumbBrush"] = FreezeBrush(MediaColor.FromRgb(0x7C, 0xB7, 0xFF));
-            Resources["FmtSliderThumbBorderBrush"] = surfaceDark;
+            Resources["FmtAccentBrush"] = FreezeBrush(MediaColor.FromRgb(0x7C, 0xB7, 0xFF));
 
             Resources["FmtPopupBgBrush"] = surfaceDark;
             Resources["FmtPopupBorderBrush"] = borderDark;
@@ -197,10 +190,7 @@ public partial class FormatToolbarControl : WpfUserControl
             Resources["FmtScrollThumbBrush"] = FreezeBrush(MediaColor.FromArgb(0x3A, 0x00, 0x00, 0x00));
             Resources["FmtScrollThumbHoverBrush"] = FreezeBrush(MediaColor.FromArgb(0x5C, 0x00, 0x00, 0x00));
 
-            Resources["FmtSliderTrackBrush"] = FreezeBrush(MediaColor.FromArgb(0x2C, 0x00, 0x00, 0x00));
-            Resources["FmtSliderFillBrush"] = FreezeBrush(MediaColor.FromRgb(0x00, 0x67, 0xC0));
-            Resources["FmtSliderThumbBrush"] = FreezeBrush(MediaColor.FromRgb(0x00, 0x67, 0xC0));
-            Resources["FmtSliderThumbBorderBrush"] = white;
+            Resources["FmtAccentBrush"] = FreezeBrush(MediaColor.FromRgb(0x00, 0x67, 0xC0));
 
             Resources["FmtPopupBgBrush"] = white;
             Resources["FmtPopupBorderBrush"] = FreezeBrush(MediaColor.FromRgb(0xD0, 0xD5, 0xDD));
@@ -230,6 +220,7 @@ public partial class FormatToolbarControl : WpfUserControl
         SetActive(H3Button, state.Heading3);
         SetActive(BlockquoteButton, state.Blockquote);
         SetActive(CodeBlockButton, state.CodeBlock);
+        SetActive(MathBlockButton, state.MathBlock);
         SetActive(AlignLeftButton, state.TextAlign == "left");
         SetActive(AlignCenterButton, state.TextAlign == "center");
         SetActive(AlignRightButton, state.TextAlign == "right");
@@ -303,18 +294,6 @@ public partial class FormatToolbarControl : WpfUserControl
         var family = FontFamilyCombo.SelectedItem as string ?? FontFamilies[0];
         var size = FontSizeCombo.SelectedItem is double d ? d : 14;
         TypographyChanged?.Invoke(this, (family, size));
-    }
-
-    private void OpacitySlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
-    {
-        var val = Math.Clamp(e.NewValue, 0.35, 1.0);
-        if (OpacityPercentText is not null)
-        {
-            OpacityPercentText.Text = $"{Math.Round(val * 100)}%";
-        }
-
-        if (_suppressEvents) return;
-        OpacityChanged?.Invoke(this, val);
     }
 
     private void TextColorPopup_Closed(object? sender, EventArgs e)

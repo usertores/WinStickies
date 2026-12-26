@@ -13,6 +13,7 @@ import Placeholder from '@tiptap/extension-placeholder';
 import { Fragment, Slice } from '@tiptap/pm/model';
 import { EditorState } from '@tiptap/pm/state';
 import { Markdown } from 'tiptap-markdown';
+import { MathBlock } from './mathBlock';
 import { MarkdownHeading, MarkdownParagraph, TextSize, resizeSelection, setLineLayout } from './textSize';
 
 interface HostMessage {
@@ -507,6 +508,7 @@ const postSelectionState = (ed: Editor) => {
     blockquote: ed.isActive('blockquote'),
     link: ed.isActive('link'),
     codeBlock: ed.isActive('codeBlock'),
+    mathBlock: ed.isActive('mathBlock'),
     textColor: normalizeColorToHex(textStyleAttrs.color),
     textAlign: lineAttribute(ed, 'textAlign') ?? 'left',
     lineSpacing: lineAttribute(ed, 'lineSpacing') ?? '1.5',
@@ -532,6 +534,7 @@ const editor = new Editor({
     StarterKit.configure({ paragraph: false, heading: false }),
     MarkdownParagraph,
     MarkdownHeading,
+    MathBlock,
     Underline,
     TextStyle,
     Color,
@@ -965,9 +968,9 @@ window.chrome?.webview?.addEventListener('message', (event) => {
           const { from, to } = state.selection;
           const lines = normalized.split('\n');
           const paragraphType = state.schema.nodes.paragraph;
-          const isInCodeBlock = state.selection.$from.parent.type.name === 'codeBlock';
+          const isInCode = Boolean(state.selection.$from.parent.type.spec.code);
 
-          if (lines.length === 1 || isInCodeBlock || !paragraphType) {
+          if (lines.length === 1 || isInCode || !paragraphType) {
             tr.insertText(normalized, from, to);
           } else {
             const nodes = lines.map((line) =>
@@ -1018,6 +1021,7 @@ window.chrome?.webview?.addEventListener('message', (event) => {
         case 'heading2': editor.chain().focus().toggleHeading({ level: 2 }).run(); break;
         case 'heading3': editor.chain().focus().toggleHeading({ level: 3 }).run(); break;
         case 'codeBlock': editor.chain().focus().toggleCodeBlock().run(); break;
+        case 'mathBlock': editor.chain().focus().toggleMathBlock().run(); break;
         case 'blockquote': editor.chain().focus().toggleBlockquote().run(); break;
         case 'alignLeft': setLineLayout(editor, { textAlign: null }); break;
         case 'alignCenter': setLineLayout(editor, { textAlign: 'center' }); break;
