@@ -52,21 +52,21 @@
         <SolidColorBrush x:Key="SettingsScrollThumb" Color="#38000000" />
         <SolidColorBrush x:Key="SettingsScrollThumbHover" Color="#60000000" />
 
-        <!-- Close Caption Button (Win11 Red Hover) -->
+        <!-- Close Caption Button (Win11 full-corner Red Hover) -->
         <Style x:Key="SettingsCloseButtonStyle" TargetType="Button">
-            <Setter Property="Width" Value="36" />
-            <Setter Property="Height" Value="30" />
+            <Setter Property="Width" Value="46" />
+            <Setter Property="Height" Value="36" />
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="Foreground" Value="{DynamicResource SettingsTextPrimary}" />
             <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Cursor" Value="Arrow" />
             <Setter Property="FocusVisualStyle" Value="{x:Null}" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
                         <Border x:Name="Bd"
                                 Background="{TemplateBinding Background}"
-                                CornerRadius="5">
+                                CornerRadius="0,7,0,0">
                             <ContentPresenter HorizontalAlignment="Center"
                                               VerticalAlignment="Center" />
                         </Border>
@@ -352,7 +352,8 @@
     <Border Background="{DynamicResource SettingsWindowBg}"
             BorderBrush="{DynamicResource SettingsWindowBorder}"
             BorderThickness="1"
-            CornerRadius="8">
+            CornerRadius="8"
+            ClipToBounds="True">
         <Grid RenderOptions.ClearTypeHint="Enabled">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
@@ -363,14 +364,13 @@
             <!-- Custom Fluent Title Bar -->
             <Grid Grid.Row="0"
                   Background="Transparent"
-                  Margin="18,12,10,8"
                   MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
 
-                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="18,12,12,8">
                     <!-- Fluent Settings Gear Icon -->
                     <Border Width="28" Height="28"
                             CornerRadius="6"
@@ -402,12 +402,12 @@
                         ToolTip="Close"
                         Click="CloseButton_Click"
                         VerticalAlignment="Top">
-                    <Path Data="M1,1 L10,10 M10,1 L1,10"
+                    <Path Data="M0.5,0.5 L9.5,9.5 M9.5,0.5 L0.5,9.5"
                           Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
-                          StrokeThickness="1.5"
+                          StrokeThickness="1.15"
                           StrokeStartLineCap="Round"
                           StrokeEndLineCap="Round"
-                          Width="11" Height="11"
+                          Width="10" Height="10"
                           Stretch="None" />
                 </Button>
             </Grid>

@@ -29,7 +29,6 @@
         <SolidColorBrush x:Key="DlgTextBrush" Color="#1B1B1B" />
         <SolidColorBrush x:Key="DlgMutedBrush" Color="#5F6368" />
         <SolidColorBrush x:Key="DlgAccentBrush" Color="#0067C0" />
-        <SolidColorBrush x:Key="DlgCloseHoverBrush" Color="#14000000" />
         <SolidColorBrush x:Key="DlgErrorBrush" Color="#C42B1C" />
         <SolidColorBrush x:Key="DlgRemoveHoverBrush" Color="#14C42B1C" />
         <SolidColorBrush x:Key="DlgRemovePressedBrush" Color="#24C42B1C" />
@@ -85,25 +84,29 @@
         </Style>
 
         <Style x:Key="DlgCloseButtonStyle" TargetType="Button">
-            <Setter Property="Width" Value="28" />
-            <Setter Property="Height" Value="24" />
+            <Setter Property="Width" Value="44" />
+            <Setter Property="VerticalAlignment" Value="Stretch" />
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="Foreground" Value="{DynamicResource DlgMutedBrush}" />
             <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Cursor" Value="Arrow" />
             <Setter Property="FocusVisualStyle" Value="{x:Null}" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
                         <Border x:Name="Bd"
                                 Background="{TemplateBinding Background}"
-                                CornerRadius="4">
+                                CornerRadius="0,7,0,0">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource DlgCloseHoverBrush}" />
-                                <Setter Property="Foreground" Value="{DynamicResource DlgTextBrush}" />
+                                <Setter TargetName="Bd" Property="Background" Value="#C42B1C" />
+                                <Setter Property="Foreground" Value="#FFFFFF" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#A82316" />
+                                <Setter Property="Foreground" Value="#FFFFFF" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -150,12 +153,12 @@
             BorderBrush="{DynamicResource DlgBorderBrush}"
             BorderThickness="1"
             CornerRadius="8"
+            ClipToBounds="True"
             RenderOptions.ClearTypeHint="Enabled">
         <StackPanel>
             <!-- Draggable header -->
             <Border BorderBrush="{DynamicResource DlgHeaderBorderBrush}"
                     BorderThickness="0,0,0,1"
-                    Padding="14,10,8,10"
                     Background="Transparent"
                     MouseLeftButtonDown="Header_MouseLeftButtonDown">
                 <Grid>
@@ -164,7 +167,7 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
 
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="14,10,8,10">
                         <Path Data="M6.5,8.5 L9.5,5.5 M8,4 L9.2,2.8 A2.4,2.4 0 0 1 12.6,6.2 L10.8,8 A2.4,2.4 0 0 1 7.8,8.3 M7.2,10 L6,11.2 A2.4,2.4 0 0 1 2.6,7.8 L4.4,6 A2.4,2.4 0 0 1 7.4,5.7"
                               Stroke="{DynamicResource DlgAccentBrush}"
                               StrokeThickness="1.35"
@@ -187,13 +190,14 @@
                             Style="{StaticResource DlgCloseButtonStyle}"
                             ToolTip="Close (Esc)"
                             IsCancel="True">
-                        <Path Data="M1.5,1.5 L8.5,8.5 M8.5,1.5 L1.5,8.5"
+                        <Path Data="M0.5,0.5 L9.5,9.5 M9.5,0.5 L0.5,9.5"
                               Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
-                              StrokeThickness="1.3"
+                              StrokeThickness="1.15"
                               StrokeStartLineCap="Round"
-                              Width="9"
-                              Height="9"
-                              Stretch="Uniform" />
+                              StrokeEndLineCap="Round"
+                              Width="10"
+                              Height="10"
+                              Stretch="None" />
                     </Button>
                 </Grid>
             </Border>

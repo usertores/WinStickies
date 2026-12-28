@@ -169,7 +169,6 @@ public partial class InsertLinkDialog : Window
             SetBrush("DlgTextBrush", 0xF0, 0xF2, 0xF5);
             SetBrush("DlgMutedBrush", 0xA6, 0xAB, 0xB5);
             SetBrush("DlgAccentBrush", 0x60, 0xCD, 0xFF);
-            SetBrush("DlgCloseHoverBrush", 0x26, 0xFF, 0xFF, 0xFF);
             SetBrush("DlgErrorBrush", 0xFF, 0x99, 0xA4);
             SetBrush("DlgRemoveHoverBrush", 0x24, 0xFF, 0x99, 0xA4);
             SetBrush("DlgRemovePressedBrush", 0x36, 0xFF, 0x99, 0xA4);
@@ -187,7 +186,6 @@ public partial class InsertLinkDialog : Window
             SetBrush("DlgTextBrush", 0x1B, 0x1B, 0x1B);
             SetBrush("DlgMutedBrush", 0x5F, 0x63, 0x68);
             SetBrush("DlgAccentBrush", 0x00, 0x67, 0xC0);
-            SetBrush("DlgCloseHoverBrush", 0x14, 0x00, 0x00, 0x00);
             SetBrush("DlgErrorBrush", 0xC4, 0x2B, 0x1C);
             SetBrush("DlgRemoveHoverBrush", 0x14, 0xC4, 0x2B, 0x1C);
             SetBrush("DlgRemovePressedBrush", 0x24, 0xC4, 0x2B, 0x1C);

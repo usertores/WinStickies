@@ -26,6 +26,66 @@
     </WindowChrome.WindowChrome>
 
     <Window.Resources>
+        <SolidColorBrush x:Key="NoteTitleBarForegroundBrush" Color="#1F1F1F" />
+        <CornerRadius x:Key="NoteCloseCaptionCornerRadius">0,7,0,0</CornerRadius>
+
+        <!-- Windows 11 full-height window caption buttons (Minimize / Close) -->
+        <Style x:Key="NoteWindowCaptionButtonStyle" TargetType="Button">
+            <Setter Property="Width" Value="36" />
+            <Setter Property="VerticalAlignment" Value="Stretch" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource NoteTitleBarForegroundBrush}" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Cursor" Value="Arrow" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="0">
+                            <ContentPresenter HorizontalAlignment="Center"
+                                              VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource TitleBarHoverBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource TitleBarPressedBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="NoteCloseCaptionButtonStyle" TargetType="Button" BasedOn="{StaticResource NoteWindowCaptionButtonStyle}">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="{DynamicResource NoteCloseCaptionCornerRadius}">
+                            <ContentPresenter HorizontalAlignment="Center"
+                                              VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#C42B1C" />
+                                <Setter Property="Foreground" Value="#FFFFFF" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#A82316" />
+                                <Setter Property="Foreground" Value="#FFFFFF" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <SolidColorBrush x:Key="NoteActiveFmtBrush" Color="#300067C0" />
         <SolidColorBrush x:Key="NoteActiveFmtHoverBrush" Color="#420067C0" />
         <SolidColorBrush x:Key="NoteActiveFmtBorderBrush" Color="#990067C0" />
@@ -231,6 +291,7 @@
             BorderThickness="1"
             BorderBrush="#EEDB85"
             Background="#FFF7D1"
+            ClipToBounds="True"
             RenderOptions.ClearTypeHint="Enabled">
         <Grid>
             <Grid.RowDefinitions>
@@ -269,7 +330,7 @@
                     </ContextMenu>
                 </Border.ContextMenu>
 
-                <Grid Margin="4,0,4,0">
+                <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
@@ -281,6 +342,8 @@
                             Grid.Column="0"
                             Style="{StaticResource NoteTitleBarButtonStyle}"
                             Width="28" Height="26"
+                            Margin="3,0,0,0"
+                            VerticalAlignment="Center"
                             ToolTip="New note"
                             Click="NewNoteButton_Click">
                         <Path Data="M5.5,0.5 V10.5 M0.5,5.5 H10.5"
@@ -318,10 +381,11 @@
                     </Grid>
 
                     <!-- Right: Single-click Active Context Link, Pin, More Menu (••• with color bar), Minimize (—), Close (×) -->
-                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Stretch">
                         <Button x:Name="LinkContextButton"
                                 Style="{StaticResource NoteTitleBarButtonStyle}"
                                 Width="26" Height="26"
+                                VerticalAlignment="Center"
                                 ToolTip="Link to active app"
                                 Click="LinkContextButton_Click">
                             <Grid Width="14" Height="14">
@@ -344,6 +408,7 @@
                         <Button x:Name="PinButton"
                                 Style="{StaticResource NoteTitleBarButtonStyle}"
                                 Width="26" Height="26"
+                                VerticalAlignment="Center"
                                 ToolTip="Keep always on top"
                                 Opacity="0.45"
                                 Click="PinButton_Click">
@@ -361,6 +426,8 @@
                         <Button x:Name="MoreMenuButton"
                                 Style="{StaticResource NoteTitleBarButtonStyle}"
                                 Width="26" Height="26"
+                                Margin="0,0,2,0"
+                                VerticalAlignment="Center"
                                 ToolTip="Note color &amp; options"
                                 Click="MoreMenuButton_Click">
                             <Path Data="M1,6 A1,1 0 1 0 3,6 A1,1 0 1 0 1,6 M6,6 A1,1 0 1 0 8,6 A1,1 0 1 0 6,6 M11,6 A1,1 0 1 0 13,6 A1,1 0 1 0 11,6"
@@ -516,8 +583,7 @@
                         </Popup>
 
                         <Button x:Name="MinimizeButton"
-                                Style="{StaticResource NoteTitleBarButtonStyle}"
-                                Width="26" Height="26"
+                                Style="{StaticResource NoteWindowCaptionButtonStyle}"
                                 ToolTip="Minimize note"
                                 Click="MinimizeButton_Click">
                             <Path Data="M0.5,5.5 H10.5"
@@ -530,16 +596,15 @@
                         </Button>
 
                         <Button x:Name="CloseButton"
-                                Style="{StaticResource NoteTitleBarButtonStyle}"
-                                Width="26" Height="26"
+                                Style="{StaticResource NoteCloseCaptionButtonStyle}"
                                 ToolTip="Hide note (remains saved in list)"
                                 Click="CloseButton_Click">
-                            <Path Data="M1,1 L10,10 M10,1 L1,10"
+                            <Path Data="M0.5,0.5 L9.5,9.5 M9.5,0.5 L0.5,9.5"
                                   Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
-                                  StrokeThickness="1.2"
+                                  StrokeThickness="1.15"
                                   StrokeStartLineCap="Round"
                                   StrokeEndLineCap="Round"
-                                  Width="11" Height="11"
+                                  Width="10" Height="10"
                                   Stretch="None" />
                         </Button>
                     </StackPanel>

@@ -637,6 +637,9 @@ public partial class StickyNoteWindow : Window
         TitleBar.CornerRadius = _note.IsCollapsed
             ? new CornerRadius(7)
             : new CornerRadius(7, 7, 0, 0);
+        Resources["NoteCloseCaptionCornerRadius"] = _note.IsCollapsed
+            ? new CornerRadius(0, 7, 7, 0)
+            : new CornerRadius(0, 7, 0, 0);
         EditorContainer.Visibility = _note.IsCollapsed ? Visibility.Collapsed : Visibility.Visible;
         BottomFormatBar.Visibility = _note.IsCollapsed ? Visibility.Collapsed : Visibility.Visible;
         FormatToolbar.Visibility = (!_note.IsCollapsed && _formatToolbarVisible)
@@ -673,12 +676,11 @@ public partial class StickyNoteWindow : Window
         TitleEditBox.CaretBrush = palette.ForegroundBrush;
 
         // Top bar icons
+        Resources["NoteTitleBarForegroundBrush"] = palette.ForegroundBrush;
         NewNoteButton.Foreground = palette.ForegroundBrush;
         LinkContextButton.Foreground = palette.ForegroundBrush;
         PinButton.Foreground = palette.ForegroundBrush;
         MoreMenuButton.Foreground = palette.ForegroundBrush;
-        MinimizeButton.Foreground = palette.ForegroundBrush;
-        CloseButton.Foreground = palette.ForegroundBrush;
 
         // Bottom bar icons
         BottomBoldButton.Foreground = palette.ForegroundBrush;

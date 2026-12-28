@@ -226,6 +226,7 @@ public partial class HubWindow : Window
         DockMenuItem.Header = isDocked ? "Undock from desktop" : "Dock to desktop";
         RootBorder.CornerRadius = isDocked ? new CornerRadius(0) : new CornerRadius(8);
         RootBorder.BorderThickness = isDocked ? new Thickness(1, 0, 0, 0) : new Thickness(1);
+        Resources["HubCloseCaptionCornerRadius"] = isDocked ? new CornerRadius(0) : new CornerRadius(0, 7, 0, 0);
         if (_sourceInitialized)
         {
             DwmHelper.SetCornerPreference(this, rounded: !isDocked, smallRadius: false);
