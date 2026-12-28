@@ -52,13 +52,11 @@ jobs:
             throw "Expected semantic version X.Y.Z (got '$raw')."
           }
 
-          $msixVersion = "$semver.0"
           $tag = "v$semver"
 
           "semver=$semver" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
-          "msix_version=$msixVersion" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
           "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
-          Write-Host "Resolved tag=$tag, semver=$semver, msix_version=$msixVersion"
+          Write-Host "Resolved tag=$tag, semver=$semver"
 
       - name: Build TipTap rich-text editor
         working-directory: src/editor-web
@@ -89,16 +87,6 @@ jobs:
           if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
           Compress-Archive -Path (Join-Path $portableDir "*") -DestinationPath $zipPath -CompressionLevel Optimal
 
-      - name: Build MSIX package (win-x64)
-        run: |
-          $msixVer = "${{ steps.version.outputs.msix_version }}"
-
-          .\scripts\Build-Msix.ps1 `
-            -Version $msixVer `
-            -Architecture x64 `
-            -OutputDir "artifacts/msix" `
-            -SkipEditorBuild
-
       - name: Compute SHA256SUMS
         run: |
           $releaseDir = "artifacts/release"
@@ -119,12 +107,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: winstickies-v${{ steps.version.outputs.semver }}-release
-          path: |
-            artifacts/release/*
-            artifacts/msix/*.msix
+          path: artifacts/release/*
           if-no-files-found: error
 
-      # The MSIX is unsigned (the Store signs it), so Windows refuses to install it: keep it as a workflow artifact only.
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:

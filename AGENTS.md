@@ -67,7 +67,7 @@ npx --yes wrangler pages deploy website --project-name=winstickies --branch=main
 9. **Publicación automática al terminar cambios:** tras verificar cualquier cambio en la app o en `website/`, hacer directamente `git commit` (en inglés, siguiendo el estilo del repo) y `git push origin main` sin esperar confirmación adicional. Si además se modificó `website/`, desplegar en Cloudflare Pages (`npx --yes wrangler pages deploy website --project-name=winstickies --branch=main --commit-dirty=false`), y si cambió `website/styles.css` o `website/app.js`, subir el parámetro `?v=N` en todas las páginas HTML de `website/` que lo referencien (`index.html`, `es/index.html`, `privacy.html`, `es/privacidad.html`, `404.html`).
 10. **Todo cambio en la app sale con su versión, en todas partes:** no dar por terminado un cambio de la app hasta completar la lista, sin que haga falta pedirlo:
     - Subir la versión en `WinStickies.App.csproj`, `scripts/Install-WinStickies.ps1` y `scripts/Build-Msix.ps1`; commit, push y etiqueta `vX.Y.Z` (GitHub compila el release).
-    - **Microsoft Store:** el release lanza `store.yml`, que envía el MSIX a certificación. Comprobar que termina en verde (credenciales en [`docs/PUBLISHING.md`](docs/PUBLISHING.md)).
+    - **Microsoft Store:** el release lanza `store.yml`, que compila y envía el MSIX a certificación. Comprobar que termina en verde (credenciales en [`docs/PUBLISHING.md`](docs/PUBLISHING.md)).
     - Instalar en el MSI y en el ThinkPad, y comprobar la versión en los dos.
     - Enlaces y versión en `README.md` y `website/` (con su despliegue), manifiesto de Scoop (`usertores/scoop-winstickies`) y de WinGet (`microsoft/winget-pkgs`).
 
