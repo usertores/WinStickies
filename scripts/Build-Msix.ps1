@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [string]$Version = "1.0.5.0",
+    [string]$Version = "1.0.6.0",
 
     [ValidateSet("x64", "arm64")]
     [string]$Architecture = "x64",
