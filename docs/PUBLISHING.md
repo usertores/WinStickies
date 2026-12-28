@@ -92,6 +92,16 @@ Get-AppxPackage *WinStickies* | Remove-AppxPackage
 2. In Partner Center → your submission → **Packages**, upload `artifacts\msix\WinStickies-<version>-x64.msix` (and `-arm64.msix` if built).
 3. Microsoft automatically signs the package with the official Microsoft Store certificate during certification.
 
+### C. Automatic Updates from GitHub
+
+Every `vX.Y.Z` tag builds the MSIX and then runs [`store.yml`](../.github/workflows/store.yml), which sends it to certification with the [Microsoft Store CLI](https://learn.microsoft.com/windows/apps/publish/msstore-dev-cli/github-actions). It needs this one-time setup:
+
+1. In Partner Center → **Account settings → Tenants**, create (or associate) a Microsoft Entra tenant. It is free.
+2. In **User management → Microsoft Entra applications**, add an application with the **Manager** role and create a key for it.
+3. Save four repository secrets (`gh secret set <name>`): `AZURE_AD_TENANT_ID`, `AZURE_AD_APPLICATION_CLIENT_ID`, `AZURE_AD_APPLICATION_SECRET` and `SELLER_ID` (**Account settings → Identifiers**).
+
+To send a version again: `gh workflow run store.yml -f version=X.Y.Z`. Once a submission is created this way, don't edit it in Partner Center: delete it there and send it again.
+
 ---
 
 ## 4. Partner Center Certification Notes (`runFullTrust` Justification)

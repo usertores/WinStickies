@@ -1,0 +1,65 @@
+name: Microsoft Store
+
+# Sends the MSIX built by the Release workflow to certification. Setup: docs/PUBLISHING.md, section 3C.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Released version without leading v (e.g. 1.0.7)'
+        required: true
+        type: string
+
+permissions:
+  actions: read
+
+jobs:
+  submit:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      VERSION: ${{ inputs.version }}
+      GH_TOKEN: ${{ github.token }}
+
+    steps:
+      - name: Check credentials
+        env:
+          TENANT_ID: ${{ secrets.AZURE_AD_TENANT_ID }}
+          SELLER_ID: ${{ secrets.SELLER_ID }}
+          CLIENT_ID: ${{ secrets.AZURE_AD_APPLICATION_CLIENT_ID }}
+          CLIENT_SECRET: ${{ secrets.AZURE_AD_APPLICATION_SECRET }}
+        run: |
+          if ($env:VERSION -notmatch '^\d+\.\d+\.\d+$') { throw "Expected version X.Y.Z (got '$env:VERSION')." }
+          $missing = 'TENANT_ID', 'SELLER_ID', 'CLIENT_ID', 'CLIENT_SECRET' | Where-Object { -not [Environment]::GetEnvironmentVariable($_) }
+          if ($missing) { throw "Partner Center credentials are not configured: $($missing -join ', '). See docs/PUBLISHING.md." }
+
+      - name: Download the MSIX of the release
+        run: |
+          $name = "winstickies-v$env:VERSION-release"
+          $id = gh api "repos/$env:GITHUB_REPOSITORY/actions/artifacts?name=$name" --jq '[.artifacts[] | select(.expired | not)][0].id'
+          if (-not $id) { throw "No artifact named $name. Run the Release workflow first." }
+          gh api "repos/$env:GITHUB_REPOSITORY/actions/artifacts/$id/zip" > release.zip
+          if ($LASTEXITCODE -ne 0) { throw "Could not download $name." }
+          Expand-Archive release.zip -DestinationPath release
+          $msix = Get-ChildItem release -Recurse -Filter "WinStickies-$env:VERSION.0-x64.msix"
+          if (@($msix).Count -ne 1) { throw "WinStickies-$env:VERSION.0-x64.msix is not in $name." }
+          "MSIX=$($msix.FullName)" | Out-File $env:GITHUB_ENV -Append
+
+      - name: Install the Microsoft Store CLI
+        uses: microsoft/microsoft-store-apppublisher@v1.1
+
+      - name: Sign in to Partner Center
+        env:
+          TENANT_ID: ${{ secrets.AZURE_AD_TENANT_ID }}
+          SELLER_ID: ${{ secrets.SELLER_ID }}
+          CLIENT_ID: ${{ secrets.AZURE_AD_APPLICATION_CLIENT_ID }}
+          CLIENT_SECRET: ${{ secrets.AZURE_AD_APPLICATION_SECRET }}
+        run: |
+          msstore reconfigure --tenantId $env:TENANT_ID --sellerId $env:SELLER_ID --clientId $env:CLIENT_ID --clientSecret $env:CLIENT_SECRET
+          if ($LASTEXITCODE -ne 0) { throw "Partner Center rejected the credentials." }
+
+      - name: Submit to certification
+        run: |
+          msstore publish $env:MSIX -id 9P3K5HQ2S82H
+          if ($LASTEXITCODE -ne 0) { throw "The Store submission failed." }

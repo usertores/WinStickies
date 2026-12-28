@@ -13,6 +13,7 @@ on:
 
 permissions:
   contents: write
+  actions: write # starts the Microsoft Store workflow
 
 jobs:
   build-and-release:
@@ -133,3 +134,10 @@ jobs:
           files: |
             artifacts/release/WinStickies-v${{ steps.version.outputs.semver }}-win-x64-portable.zip
             artifacts/release/SHA256SUMS.txt
+
+      - name: Send to the Microsoft Store
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow run store.yml --ref main -f version=${{ steps.version.outputs.semver }}
+          if ($LASTEXITCODE -ne 0) { throw "Could not start the Microsoft Store workflow." }
