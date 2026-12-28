@@ -87,7 +87,7 @@ Every note runs **TipTap / ProseMirror** inside a **single shared `CoreWebView2E
 
 - **8 synchronized color palettes** — Yellow, Green, Pink, Purple, Blue, Gray, Charcoal, and Graphite — matched pixel-for-pixel between WPF chrome, Hub cards, and WebView2 CSS.
 - **Collapsible `Aa` format drawer** — switch system fonts, resize just the selected text or empty lines like macOS Stickies (`Ctrl + / - / 0`), align lines and set line spacing, toggle headings (`H1`–`H3`), lists, checklists, blockquotes, code blocks, LaTeX formulas, and text/highlight colors.
-- **LaTeX formulas** — type `$$` and Enter, write the formula, and close it with `$$`. It renders offline with KaTeX; click it to edit the source.
+- **LaTeX formulas** — type `$$` and Enter, write the formula, and press Enter twice to carry on below it (or close it with `$$`). It renders offline with KaTeX; click it to edit the source.
 - **Translucent notes** — right-click the title bar and choose **Translucent**, as in macOS Stickies.
 - **Drag, drop & paste images** — stored locally in `%LocalAppData%\WinStickies\attachments\`, resizable directly inside the note, and bundled cleanly on `.md` export.
 - **Window Shade & Magnetic Snap** — double-click any note header to roll it up into a sleek `32 px` bar, and snap notes effortlessly against monitor work areas and each other across multi-monitor setups.

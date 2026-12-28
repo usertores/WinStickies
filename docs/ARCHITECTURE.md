@@ -41,7 +41,7 @@
 
 ### `src/editor-web` (Editor Markdown + Rich Text + Imágenes)
 - Basado en **TipTap (ProseMirror)** compilado con Vite a `src/WinStickies.App/Assets/editor`.
-- Bloques LaTeX (`mathBlock.ts`): se guardan como `$$ … $$` y los dibuja **KaTeX**, que solo se carga en las notas con fórmulas.
+- Bloques LaTeX (`mathBlock.ts`): se guardan como `$$ … $$` y los dibuja **KaTeX**, que solo se carga en las notas con fórmulas. Enter en una línea en blanco sale de la fórmula (dos Enter seguidos), a diferencia del bloque de código, donde las líneas en blanco cuentan y hacen falta tres.
 - Puente bidireccional `window.chrome.webview.postMessage` <-> `WebMessageReceived`:
   - Carga/guardado de Markdown y tema de color.
   - Comandos de formato (negrita, cursiva, subrayado, resaltado, listas, tareas, fuente/tamaño).

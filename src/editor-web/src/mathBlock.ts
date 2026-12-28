@@ -107,6 +107,24 @@ const editFormula = (editor: Editor, pos: number, size: number) => {
     .run();
 };
 
+// Keeps the first `length` characters and moves on to the line below, adding it only when there is none to type in.
+const leaveFormula = (editor: Editor, length: number): boolean =>
+  editor
+    .chain()
+    .command(({ tr }) => {
+      const { $from } = tr.selection;
+      tr.delete($from.start() + length, $from.end());
+      return true;
+    })
+    .command(({ tr, commands }) => {
+      const after = tr.selection.$from.after();
+      const next = tr.doc.nodeAt(after);
+      if (next?.type.name !== 'paragraph' || next.content.size > 0) return commands.exitCode();
+      tr.setSelection(Selection.near(tr.doc.resolve(after))).scrollIntoView();
+      return true;
+    })
+    .run();
+
 export const MathBlock = CodeBlock.extend({
   name: 'mathBlock',
 
@@ -135,7 +153,7 @@ export const MathBlock = CodeBlock.extend({
   },
 
   addKeyboardShortcuts() {
-    const { 'Mod-Alt-c': _toggleCode, Enter: exitOnBlankLines, ...inherited } = this.parent?.() ?? {};
+    const { 'Mod-Alt-c': _toggleCode, ...inherited } = this.parent?.() ?? {};
 
     // The source is hidden until the cursor is in it, so the browser would step over the formula.
     const enterFormula = (dir: 'up' | 'down' | 'left' | 'right') => () => {
@@ -163,23 +181,19 @@ export const MathBlock = CodeBlock.extend({
       ArrowLeft: enterFormula('left'),
       ArrowRight: enterFormula('right'),
 
-      // A closing "$$" ends the formula, as it does in Markdown.
-      Enter: (props) => {
+      // A blank line means nothing in a formula, so Enter on one leaves, like at the end of a list.
+      // A closing "$$" leaves too, as it does in Markdown.
+      Enter: () => {
         const { $from, empty } = this.editor.state.selection;
-        if (empty && $from.parent.type === this.type && $from.parentOffset === $from.parent.content.size) {
-          const closing = /\s*\$\$\s*$/.exec($from.parent.textContent);
-          if (closing) {
-            return this.editor
-              .chain()
-              .command(({ tr }) => {
-                tr.delete($from.pos - closing[0].length, $from.pos);
-                return true;
-              })
-              .exitCode()
-              .run();
-          }
-        }
-        return exitOnBlankLines?.(props) ?? false;
+        if (!empty || $from.parent.type !== this.type) return false;
+
+        const text = $from.parent.textContent;
+        if (!text.trim()) return this.editor.chain().command(({ tr }) => !!tr.delete($from.start(), $from.end())).toggleMathBlock().run();
+
+        const before = text.slice(0, $from.parentOffset);
+        if (text.slice($from.parentOffset).trim() || !/(?:\n[^\S\n]*|\$\$\s*)$/.test(before)) return false;
+
+        return leaveFormula(this.editor, before.replace(/(?:\s|\$\$)*$/, '').length);
       },
     };
   },
