@@ -102,6 +102,13 @@ Every `vX.Y.Z` tag runs [`store.yml`](../.github/workflows/store.yml), which bui
 
 To send a version again: `gh workflow run store.yml -f version=X.Y.Z`. Once a submission is created this way, don't edit it in Partner Center: delete it there and send it again.
 
+**Until those secrets exist**, `store.yml` stops at "Check credentials" and the version has to be sent from Partner Center:
+
+1. Build the MSIX with the Store identity (the `-PackageName`, `-Publisher` and `-PublisherDisplayName` values in `store.yml`), or download it from the workflow run.
+2. In the [WinStickies overview](https://partner.microsoft.com/dashboard/products/9P3K5HQ2S82H/overview), choose **Start update**, then **Packages**: upload the new MSIX and save. The previous one is removed by itself.
+3. In **Store listings → English (United States)**, update *What's new in this version* and anything the release changed.
+4. Choose **Submit for certification**. It takes from a few hours to three business days, and is published as soon as it passes.
+
 ---
 
 ## 4. Partner Center Certification Notes (`runFullTrust` Justification)
@@ -175,8 +182,15 @@ WinStickies is free and open source: https://github.com/usertores/WinStickies
 ```
 
 ### What's New in This Version
+Text sent with 1.0.7. Rewrite it for each version with what changed since the last one in the Store:
+
 ```text
-First version in the Microsoft Store.
+• LaTeX formulas: type $$ and Enter to start one, and press Enter twice to leave it.
+• Edit notes directly in the list.
+• Two more colors, Gray and Charcoal.
+• Text alignment, line spacing, and text size for just the words you select.
+• A single Translucent switch replaces the opacity slider.
+• Title bars, menus and window frames are now the ones Windows 11 draws.
 ```
 
 ### Product Features (Store bullet list, max 20)
@@ -220,7 +234,7 @@ git push origin v1.0.1
 
 1. **Microsoft Store catalog (automatic):** Once published in the Microsoft Store, users can immediately install WinStickies via its Store ID:
    ```powershell
-   winget install --source msstore <YourStoreProductId>
+   winget install --source msstore 9P3K5HQ2S82H
    ```
 2. **Community repository (`microsoft/winget-pkgs`) via GitHub Release:** Submit the portable `.zip` (or signed `.msix`) using `wingetcreate` or a PR to `manifests/w/WinStickies/WinStickies/1.0.1/`:
 
@@ -333,7 +347,6 @@ npx wrangler pages deploy website --project-name winstickies --branch main
 
 - `/assets/*` is cached for a year: give a changed image a new file name. After editing `styles.css` or `app.js`, raise the `?v=` number in the three HTML files.
 - The version, size and download link of each release appear in `index.html` (button, install steps and JSON-LD).
-- When the Store listing is live, add its link next to the download button and replace the sentence about it in the install section.
 - `/privacy` is the policy given to the Store and linked from the app, so keep that address. Update it whenever the app reads, stores or sends something new.
 
 ### E. Launch & Discovery Checklist
@@ -343,7 +356,8 @@ Ready-to-paste copy for every directory and community launch lives in [`docs/LAU
 - [x] **GitHub Release:** Tag `v1.0.1`, verify `release.yml` finishes green and attaches `WinStickies-v1.0.1-win-x64-portable.zip` and `SHA256SUMS.txt`.
 - [x] **Official Website & Search Indexing:** Live at `https://winstickies.pages.dev` (`/`, `/es/`, `/privacy`, `/es/privacidad`) with `WebSite` + `SoftwareApplication` Schema.org graph, verified in Google Search Console (`sitemap.xml` submitted) and pushed via IndexNow.
 - [x] **Microsoft Store Submission (`9P3K5HQ2S82H`):** App name `WinStickies` reserved (`RafaTorres.WinStickies`), unsigned `WinStickies-1.0.1.0-x64.msix` built and submitted in Partner Center with four `1920×1080` captures (`docs/images/store/`).
-  - [ ] Once Microsoft Store certification approves `https://apps.microsoft.com/detail/9P3K5HQ2S82H`, add the Store badge/button to `website/index.html`, `website/es/index.html`, and `README.md`.
+  - [x] Listing live at https://apps.microsoft.com/detail/9P3K5HQ2S82H, linked from the website and `README.md`.
+  - [ ] `1.0.7` sent to certification on 2026-12-29 (submission 2).
 - [x] **Scoop (Official Bucket):** Published at [`usertores/scoop-winstickies`](https://github.com/usertores/scoop-winstickies) (`scoop bucket add winstickies https://github.com/usertores/scoop-winstickies && scoop install winstickies/winstickies`). *(Submit to `ScoopInstaller/Extras` once the GitHub repo reaches its 75-star threshold.)*
 - [x] **WinGet (`microsoft/winget-pkgs`):** Submitted `WinStickies.WinStickies` `1.0.1` in [microsoft/winget-pkgs#515328](https://github.com/microsoft/winget-pkgs/pull/515328) — Microsoft CLA signed and automated pipeline passed (`Azure-Pipeline-Passed`, `Validation-Completed`; awaiting moderator merge).
 - [ ] **AlternativeTo:** Submit WinStickies using the copy in [`docs/LAUNCH_KIT.md`](LAUNCH_KIT.md#1-alternativeto-httpsalternativetonetmanageadd-item).

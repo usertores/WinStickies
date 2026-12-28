@@ -13,7 +13,7 @@
   <img src="https://img.shields.io/badge/.NET%2010-512BD4?style=flat-square&logo=dotnet&logoColor=white" alt=".NET 10" />
   <img src="https://img.shields.io/badge/WPF%20%2B%20Win32-0EA5E9?style=flat-square" alt="WPF + Win32" />
   <img src="https://img.shields.io/badge/SQLite%20WAL-Local--First-059669?style=flat-square&logo=sqlite&logoColor=white" alt="Local SQLite WAL" />
-  <img src="https://img.shields.io/badge/Tests-233%20passing-16A34A?style=flat-square" alt="233 unit tests passing" />
+  <img src="https://img.shields.io/badge/Tests-239%20passing-16A34A?style=flat-square" alt="239 unit tests passing" />
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue?style=flat-square" alt="MIT License" /></a>
   <a href="https://winstickies.pages.dev"><img src="https://img.shields.io/badge/Website-winstickies.pages.dev-0078D4?style=flat-square" alt="WinStickies Website" /></a>
   <a href="https://github.com/usertores/WinStickies/stargazers"><img src="https://img.shields.io/github/stars/usertores/WinStickies?style=flat-square&color=F59E0B" alt="GitHub Stars" /></a>
@@ -159,6 +159,8 @@ Everything is configurable through a crisp, `PerMonitorV2` DPI-aware Fluent sett
 2. Run `WinStickies.exe`. The app is not signed yet, so Windows SmartScreen may warn you: choose **More info → Run anyway**.
 
 Nothing else to install: .NET is included and WebView2 ships with Windows 11 (64-bit).
+
+Also on the **[Microsoft Store](https://apps.microsoft.com/detail/9P3K5HQ2S82H)**, where updates install themselves; new versions arrive there after certification.
 
 Or install via **[Scoop](https://github.com/usertores/scoop-winstickies)** *(WinGet `WinStickies.WinStickies` [PR #515328](https://github.com/microsoft/winget-pkgs/pull/515328) pending merge)*:
 
