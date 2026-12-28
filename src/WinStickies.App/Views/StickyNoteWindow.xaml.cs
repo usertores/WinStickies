@@ -3,10 +3,13 @@ using System.Globalization;
 using System.IO;
 using System.Text.Json;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
+using System.Windows.Shell;
 using System.Windows.Threading;
 using Microsoft.Web.WebView2.Core;
 using WinStickies.App.Services;
@@ -27,6 +30,7 @@ namespace WinStickies.App.Views;
 public partial class StickyNoteWindow : Window
 {
     private const double MinExpandedHeightDip = 136.0;
+    private const double ResizeBorderDip = 6.0;
 
     private readonly StickyNote _note;
     private readonly NoteWindowManager _manager;
@@ -223,7 +227,13 @@ public partial class StickyNoteWindow : Window
 
     private void OnSourceInitialized(object? sender, EventArgs e)
     {
+        NativeWindowFrame.Attach(this, new TitleBarActions
+        {
+            DoubleClick = ToggleCollapse,
+            RightClick = _ => OpenNoteContextMenu()
+        });
         DwmHelper.ApplyRoundedCorners(this, smallRadius: false);
+        ApplyFrameTheme();
         WindowOpacityHelper.Apply(this, _note.Opacity);
 
         var safeRect = MonitorBoundsHelper.EnsureVisibleOnMonitor(this, Left, Top, Width, Height);
@@ -563,25 +573,6 @@ public partial class StickyNoteWindow : Window
         EditorWebView.CoreWebView2.PostWebMessageAsJson(json);
     }
 
-    private void TitleBar_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
-    {
-        if (TitleEditBox.Visibility == Visibility.Visible)
-        {
-            return;
-        }
-
-        if (e.ClickCount == 2)
-        {
-            ToggleCollapse();
-            return;
-        }
-
-        if (e.ButtonState == MouseButtonState.Pressed)
-        {
-            DragMove();
-        }
-    }
-
     public void ToggleCollapse()
     {
         if (!_note.IsCollapsed && Height > WindowShadeHelper.CollapsedHeightDip + 8)
@@ -634,12 +625,11 @@ public partial class StickyNoteWindow : Window
 
     private void ApplyCollapsedVisibility()
     {
-        TitleBar.CornerRadius = _note.IsCollapsed
-            ? new CornerRadius(7)
-            : new CornerRadius(7, 7, 0, 0);
-        Resources["NoteCloseCaptionCornerRadius"] = _note.IsCollapsed
-            ? new CornerRadius(0, 7, 7, 0)
-            : new CornerRadius(0, 7, 0, 0);
+        // A collapsed note has a fixed height, so its whole strip drags the note instead of trying to resize it.
+        WindowChrome.GetWindowChrome(this).ResizeBorderThickness = _note.IsCollapsed
+            ? new Thickness(ResizeBorderDip, 0, ResizeBorderDip, 0)
+            : new Thickness(ResizeBorderDip);
+
         EditorContainer.Visibility = _note.IsCollapsed ? Visibility.Collapsed : Visibility.Visible;
         BottomFormatBar.Visibility = _note.IsCollapsed ? Visibility.Collapsed : Visibility.Visible;
         FormatToolbar.Visibility = (!_note.IsCollapsed && _formatToolbarVisible)
@@ -664,19 +654,22 @@ public partial class StickyNoteWindow : Window
         var palette = NoteThemePalette.Get(themeKey);
         _note.ColorTheme = palette.Key;
 
+        // The shared light or dark brushes go first; the ones tuned for this note replace them below.
+        FluentThemeResources.Apply(this, palette.IsDark);
+        FluentThemeResources.Apply(NoteContextMenu, palette.IsDark);
+
         TitleBar.Background = palette.HeaderBrush;
         SourceBar.Background = palette.BodyBrush;
         EditorContainer.Background = palette.BodyBrush;
         BottomFormatBar.Background = palette.BodyBrush;
         Background = palette.BodyBrush;
         RootBorder.Background = palette.BodyBrush;
-        RootBorder.BorderBrush = palette.BorderBrush;
         TitleText.Foreground = palette.MutedForegroundBrush;
         TitleEditBox.Foreground = palette.ForegroundBrush;
         TitleEditBox.CaretBrush = palette.ForegroundBrush;
 
         // Top bar icons
-        Resources["NoteTitleBarForegroundBrush"] = palette.ForegroundBrush;
+        Resources["CaptionForegroundBrush"] = palette.ForegroundBrush;
         NewNoteButton.Foreground = palette.ForegroundBrush;
         LinkContextButton.Foreground = palette.ForegroundBrush;
         PinButton.Foreground = palette.ForegroundBrush;
@@ -732,12 +725,19 @@ public partial class StickyNoteWindow : Window
         }
 
         _webViewEnv.ApplyWebViewBackground(EditorWebView, palette.Key);
-        FluentThemeResources.Apply(this, palette.IsDark);
-        FluentThemeResources.Apply(NoteContextMenu, palette.IsDark);
+        ApplyFrameTheme();
 
         UpdateSourceUi();
         RefreshMoreMenuTheme(palette);
         PostToEditor(new { type = "setTheme", theme = palette.Key });
+    }
+
+    /// <summary>Colours the frame Windows draws around the note with the border of its theme.</summary>
+    private void ApplyFrameTheme()
+    {
+        var palette = NoteThemePalette.Get(_note.ColorTheme);
+        DwmHelper.ApplyImmersiveDarkMode(this, palette.IsDark);
+        DwmHelper.SetBorderColor(this, palette.BorderBrush.Color);
     }
 
     private void RefreshMoreMenuTheme(NoteThemeColors activePalette)
@@ -755,7 +755,7 @@ public partial class StickyNoteWindow : Window
         PopupDivider2.Background = dividerBrush;
         PopupCollapseLabel.Text = _note.IsCollapsed ? "Expand note" : "Collapse note";
 
-        MoreMenuSurface.Background = FreezeBrush(isDarkFlyout
+        MoreMenuSurface.SurfaceBrush = FreezeBrush(isDarkFlyout
             ? MediaColor.FromRgb(0x2C, 0x2E, 0x34)
             : MediaColor.FromRgb(0xFF, 0xFF, 0xFF));
         MoreMenuSurface.BorderBrush = FreezeBrush(isDarkFlyout
@@ -772,27 +772,17 @@ public partial class StickyNoteWindow : Window
         // Rebuild the signature Microsoft Sticky Notes color swatch strip across the top of the menu
         ColorSwatchesBar.Children.Clear();
         var swatchStyle = (Style)FindResource("ColorBlockSwatchButtonStyle");
-        var firstSwatchStyle = (Style)FindResource("ColorBlockSwatchFirstStyle");
-        var lastSwatchStyle = (Style)FindResource("ColorBlockSwatchLastStyle");
 
-        var themes = NoteThemePalette.All;
-        for (var i = 0; i < themes.Count; i++)
+        foreach (var theme in NoteThemePalette.All)
         {
-            var theme = themes[i];
             var isCurrent = string.Equals(theme.Key, activePalette.Key, StringComparison.OrdinalIgnoreCase);
-            var style = i == 0
-                ? firstSwatchStyle
-                : i == themes.Count - 1
-                    ? lastSwatchStyle
-                    : swatchStyle;
-
             var btn = new WpfButton
             {
-                Style = style,
+                Style = swatchStyle,
                 Background = theme.SwatchBrush,
-                Tag = theme.Key,
-                ToolTip = theme.DisplayName
+                Tag = theme.Key
             };
+            AutomationProperties.SetName(btn, theme.DisplayName);
 
             if (isCurrent)
             {
@@ -856,6 +846,7 @@ public partial class StickyNoteWindow : Window
         if (SourceIconHelper.IsWebUrl(source))
         {
             SourceTitleText.TextDecorations = TextDecorations.Underline;
+            SourceLinkButton.Cursor = System.Windows.Input.Cursors.Hand;
             Resources["SourceLinkActiveBrush"] = palette.SourceLinkBrush;
             Resources["SourceLinkActiveHoverBrush"] = palette.SourceLinkHoverBrush;
             SourceLinkButton.ToolTip = string.Equals(displayText, source.MatchValue, StringComparison.OrdinalIgnoreCase)
@@ -865,6 +856,7 @@ public partial class StickyNoteWindow : Window
         else
         {
             SourceTitleText.TextDecorations = null;
+            SourceLinkButton.Cursor = null;
             Resources["SourceLinkActiveBrush"] = palette.ForegroundBrush;
             Resources["SourceLinkActiveHoverBrush"] = palette.MutedForegroundBrush;
             SourceLinkButton.ToolTip = !string.IsNullOrWhiteSpace(source.MatchValue) &&
@@ -1143,6 +1135,13 @@ public partial class StickyNoteWindow : Window
     }
 
     // --- Context Menu Actions ---
+
+    private void OpenNoteContextMenu()
+    {
+        NoteContextMenu.PlacementTarget = TitleBar;
+        NoteContextMenu.Placement = PlacementMode.MousePoint;
+        NoteContextMenu.IsOpen = true;
+    }
 
     private void NoteContextMenu_Opened(object sender, RoutedEventArgs e)
     {

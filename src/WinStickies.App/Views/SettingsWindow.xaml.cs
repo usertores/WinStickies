@@ -84,6 +84,7 @@ public partial class SettingsWindow : Window
 
     private void OnSourceInitialized(object? sender, EventArgs e)
     {
+        NativeWindowFrame.Attach(this);
         DwmHelper.ApplyRoundedCorners(this, smallRadius: false);
         ApplyWindowChromeEffects(ResolveSelectedDarkTheme(), ResolveSelectedBackdrop());
     }
@@ -102,12 +103,12 @@ public partial class SettingsWindow : Window
         HotkeyNewContextNoteBox.Text = settings.HotkeyNewContextNote;
         HotkeyToggleCollapseActiveBox.Text = settings.HotkeyToggleCollapseActive;
 
-        AutoCaptureSourceCheckBox.IsChecked = settings.AutoCaptureSource;
-        ShowContextToastCheckBox.IsChecked = settings.ShowContextToast;
-        IgnorePrivateBrowsingCheckBox.IsChecked = settings.IgnorePrivateBrowsing;
+        AutoCaptureSourceToggle.IsChecked = settings.AutoCaptureSource;
+        ShowContextToastToggle.IsChecked = settings.ShowContextToast;
+        IgnorePrivateBrowsingToggle.IsChecked = settings.IgnorePrivateBrowsing;
         ExcludedAppsBox.Text = settings.ExcludedAppsRaw;
         ExcludedDomainsBox.Text = settings.ExcludedDomainsRaw;
-        StartWithWindowsCheckBox.IsChecked = settings.StartWithWindows;
+        StartWithWindowsToggle.IsChecked = settings.StartWithWindows;
 
         ValidateHotkeys();
     }
@@ -157,7 +158,6 @@ public partial class SettingsWindow : Window
         if (isDark)
         {
             SetBrush("SettingsWindowBg", 0xFF, 0x20, 0x20, 0x20);
-            SetBrush("SettingsWindowBorder", 0xFF, 0x3A, 0x3A, 0x3A);
             SetBrush("SettingsCardBg", 0xFF, 0x2B, 0x2B, 0x2B);
             SetBrush("SettingsCardBorder", 0xFF, 0x38, 0x38, 0x38);
             SetBrush("SettingsControlBg", 0xFF, 0x32, 0x32, 0x32);
@@ -185,13 +185,10 @@ public partial class SettingsWindow : Window
             SetBrush("SettingsWarningText", 0xFF, 0xFF, 0xE0, 0x82);
             SetBrush("SettingsWarningIcon", 0xFF, 0xFC, 0xE1, 0x00);
             SetBrush("SettingsInputErrorBorder", 0xFF, 0xFF, 0x6B, 0x6B);
-            SetBrush("SettingsScrollThumb", 0x48, 0xFF, 0xFF, 0xFF);
-            SetBrush("SettingsScrollThumbHover", 0x70, 0xFF, 0xFF, 0xFF);
         }
         else
         {
             SetBrush("SettingsWindowBg", 0xFF, 0xF3, 0xF3, 0xF3);
-            SetBrush("SettingsWindowBorder", 0xFF, 0xDC, 0xDF, 0xE4);
             SetBrush("SettingsCardBg", 0xFF, 0xFF, 0xFF, 0xFF);
             SetBrush("SettingsCardBorder", 0xFF, 0xE5, 0xE7, 0xEB);
             SetBrush("SettingsControlBg", 0xFF, 0xFF, 0xFF, 0xFF);
@@ -219,8 +216,6 @@ public partial class SettingsWindow : Window
             SetBrush("SettingsWarningText", 0xFF, 0x6D, 0x4C, 0x00);
             SetBrush("SettingsWarningIcon", 0xFF, 0x9D, 0x5D, 0x00);
             SetBrush("SettingsInputErrorBorder", 0xFF, 0xC4, 0x2B, 0x1C);
-            SetBrush("SettingsScrollThumb", 0x38, 0x00, 0x00, 0x00);
-            SetBrush("SettingsScrollThumbHover", 0x60, 0x00, 0x00, 0x00);
         }
     }
 
@@ -282,14 +277,6 @@ public partial class SettingsWindow : Window
         HotkeyErrorText.Text = string.Empty;
         HotkeyErrorBanner.Visibility = Visibility.Collapsed;
         return true;
-    }
-
-    private void TitleBar_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
-    {
-        if (e.ButtonState == MouseButtonState.Pressed)
-        {
-            DragMove();
-        }
     }
 
     private void CloseButton_Click(object sender, RoutedEventArgs e) =>
@@ -398,12 +385,12 @@ public partial class SettingsWindow : Window
         updated.HotkeyBringAllToFront = HotkeyBringAllToFrontBox.Text.Trim();
         updated.HotkeyNewContextNote = HotkeyNewContextNoteBox.Text.Trim();
         updated.HotkeyToggleCollapseActive = HotkeyToggleCollapseActiveBox.Text.Trim();
-        updated.AutoCaptureSource = AutoCaptureSourceCheckBox.IsChecked == true;
-        updated.ShowContextToast = ShowContextToastCheckBox.IsChecked == true;
-        updated.IgnorePrivateBrowsing = IgnorePrivateBrowsingCheckBox.IsChecked == true;
+        updated.AutoCaptureSource = AutoCaptureSourceToggle.IsChecked == true;
+        updated.ShowContextToast = ShowContextToastToggle.IsChecked == true;
+        updated.IgnorePrivateBrowsing = IgnorePrivateBrowsingToggle.IsChecked == true;
         updated.ExcludedAppsRaw = ExcludedAppsBox.Text?.Trim() ?? string.Empty;
         updated.ExcludedDomainsRaw = ExcludedDomainsBox.Text?.Trim() ?? string.Empty;
-        updated.StartWithWindows = StartWithWindowsCheckBox.IsChecked == true;
+        updated.StartWithWindows = StartWithWindowsToggle.IsChecked == true;
 
         _settingsService.Save(updated);
         SavedSettings = updated;

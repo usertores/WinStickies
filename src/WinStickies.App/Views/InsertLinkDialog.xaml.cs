@@ -34,6 +34,7 @@ public partial class InsertLinkDialog : Window
 
         SourceInitialized += (_, _) =>
         {
+            NativeWindowFrame.Attach(this);
             DwmHelper.ApplyRoundedCorners(this, smallRadius: false);
             DwmHelper.ApplyImmersiveDarkMode(this, _isDark);
         };
@@ -56,14 +57,6 @@ public partial class InsertLinkDialog : Window
         if (UrlTextBox.Text.Length > 0)
         {
             UrlTextBox.SelectAll();
-        }
-    }
-
-    private void Header_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
-    {
-        if (e.ButtonState == MouseButtonState.Pressed)
-        {
-            DragMove();
         }
     }
 
@@ -160,8 +153,6 @@ public partial class InsertLinkDialog : Window
         if (isDark)
         {
             SetBrush("DlgSurfaceBrush", 0x23, 0x25, 0x2A);
-            SetBrush("DlgBorderBrush", 0x43, 0x46, 0x50);
-            SetBrush("DlgHeaderBorderBrush", 0x35, 0x37, 0x3E);
             SetBrush("DlgInputBgBrush", 0x2C, 0x2E, 0x34);
             SetBrush("DlgInputBorderBrush", 0x47, 0x4B, 0x56);
             SetBrush("DlgInputHoverBorderBrush", 0x5A, 0x5F, 0x6D);
@@ -177,8 +168,6 @@ public partial class InsertLinkDialog : Window
         else
         {
             SetBrush("DlgSurfaceBrush", 0xF7, 0xF7, 0xF8);
-            SetBrush("DlgBorderBrush", 0xD1, 0xD5, 0xDB);
-            SetBrush("DlgHeaderBorderBrush", 0xE5, 0xE7, 0xEB);
             SetBrush("DlgInputBgBrush", 0xFF, 0xFF, 0xFF);
             SetBrush("DlgInputBorderBrush", 0xCF, 0xD4, 0xDC);
             SetBrush("DlgInputHoverBorderBrush", 0xB6, 0xBD, 0xC8);

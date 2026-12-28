@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Text.Json;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
@@ -9,8 +10,10 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Shapes;
+using System.Windows.Shell;
 using System.Windows.Threading;
 using Microsoft.Web.WebView2.Core;
+using WinStickies.App.Controls;
 using WinStickies.App.Services;
 using WinStickies.Core.Models;
 using WinStickies.Core.Services;
@@ -50,6 +53,7 @@ public partial class HubWindow : Window
         bool BulletList,
         bool TaskList);
 
+    private const double TitleBarHeight = 40;
     private const double InlineCollapsedHeight = 44;
     private static readonly TimeSpan InlineResizeDuration = TimeSpan.FromMilliseconds(200);
 
@@ -120,7 +124,12 @@ public partial class HubWindow : Window
         SourceInitialized += (_, _) =>
         {
             _sourceInitialized = true;
-            DwmHelper.SetCornerPreference(this, rounded: !_dockHelper.IsDocked, smallRadius: false);
+            NativeWindowFrame.Attach(this, new TitleBarActions
+            {
+                Click = CloseInlineEditorAfterClick,
+                RightClick = _ => OpenHubMenu(this, PlacementMode.MousePoint)
+            }, isTranslucent: true);
+            UpdateDockChromeState(_dockHelper.IsDocked);
             ApplyDwmAndAppearance();
         };
 
@@ -224,12 +233,23 @@ public partial class HubWindow : Window
     private void UpdateDockChromeState(bool isDocked)
     {
         DockMenuItem.Header = isDocked ? "Undock from desktop" : "Dock to desktop";
-        RootBorder.CornerRadius = isDocked ? new CornerRadius(0) : new CornerRadius(8);
-        RootBorder.BorderThickness = isDocked ? new Thickness(1, 0, 0, 0) : new Thickness(1);
-        Resources["HubCloseCaptionCornerRadius"] = isDocked ? new CornerRadius(0) : new CornerRadius(0, 7, 0, 0);
-        if (_sourceInitialized)
+
+        // Windows draws the frame of the floating window. Docked, only the line against the desktop is left.
+        RootBorder.BorderThickness = isDocked ? new Thickness(1, 0, 0, 0) : new Thickness(0);
+        WindowChrome.GetWindowChrome(this).CaptionHeight = isDocked ? 0 : TitleBarHeight;
+        if (!_sourceInitialized)
         {
-            DwmHelper.SetCornerPreference(this, rounded: !isDocked, smallRadius: false);
+            return;
+        }
+
+        DwmHelper.SetCornerPreference(this, rounded: !isDocked, smallRadius: false);
+        if (isDocked)
+        {
+            DwmHelper.RemoveBorder(this);
+        }
+        else
+        {
+            DwmHelper.SetBorderColor(this, null);
         }
     }
 
@@ -311,6 +331,8 @@ public partial class HubWindow : Window
         ApplyAppearance(_isDark, backdropApplied);
     }
 
+    public bool IsDocked => _dockHelper.IsDocked;
+
     public void ShowAndActivate()
     {
         _hideGeneration++;
@@ -321,10 +343,6 @@ public partial class HubWindow : Window
             ForgetNoteOrder();
             RefreshView();
             Show();
-            if (!_dockHelper.IsDocked)
-            {
-                AnimateEntrance();
-            }
         }
         else if (_refreshPendingOnShow)
         {
@@ -448,7 +466,6 @@ public partial class HubWindow : Window
         Resources["HubSubtleTextBrush"] = isDark ? BrushRgb(0xB0, 0xB0, 0xB0) : BrushRgb(0x61, 0x61, 0x61);
         Resources["HubDividerBrush"] = isDark ? BrushRgb(0x3D, 0x3D, 0x3D) : BrushRgb(0xDD, 0xDD, 0xDD);
 
-        Resources["HubCaptionForegroundBrush"] = isDark ? BrushRgb(0xEB, 0xEB, 0xEB) : BrushRgb(0x1F, 0x1F, 0x1F);
         Resources["HubCaptionHoverBrush"] = isDark ? BrushArgb(0x18, 0xFF, 0xFF, 0xFF) : BrushArgb(0x12, 0x00, 0x00, 0x00);
         Resources["HubCaptionPressedBrush"] = isDark ? BrushArgb(0x28, 0xFF, 0xFF, 0xFF) : BrushArgb(0x1F, 0x00, 0x00, 0x00);
 
@@ -469,10 +486,6 @@ public partial class HubWindow : Window
 
         Resources["HubChipActiveBgBrush"] = isDark ? BrushArgb(0x28, 0x60, 0xCD, 0xFF) : BrushArgb(0x1A, 0x00, 0x67, 0xC0);
         Resources["HubChipActiveFgBrush"] = isDark ? BrushRgb(0x7C, 0xC8, 0xFF) : BrushRgb(0x00, 0x5A, 0x9E);
-
-        Resources["HubScrollThumbBrush"] = isDark ? BrushArgb(0x45, 0xFF, 0xFF, 0xFF) : BrushArgb(0x33, 0x00, 0x00, 0x00);
-        Resources["HubScrollThumbHoverBrush"] = isDark ? BrushArgb(0x68, 0xFF, 0xFF, 0xFF) : BrushArgb(0x55, 0x00, 0x00, 0x00);
-        Resources["HubScrollThumbDragBrush"] = isDark ? BrushArgb(0x88, 0xFF, 0xFF, 0xFF) : BrushArgb(0x77, 0x00, 0x00, 0x00);
 
         NoteCountPill.Background = isDark ? BrushRgb(0x32, 0x32, 0x32) : BrushRgb(0xE8, 0xE8, 0xE8);
         NoteCountText.Foreground = isDark ? BrushRgb(0xC8, 0xC8, 0xC8) : BrushRgb(0x59, 0x59, 0x59);
@@ -931,6 +944,7 @@ public partial class HubWindow : Window
             var offset = Math.Clamp(MainScrollViewer.VerticalOffset + drift, 0, MainScrollViewer.ScrollableHeight);
             if (Math.Abs(offset - MainScrollViewer.VerticalOffset) > 0.5)
             {
+                SmoothScroll.Stop(MainScrollViewer);
                 MainScrollViewer.ScrollToVerticalOffset(offset);
             }
         }
@@ -1362,6 +1376,7 @@ public partial class HubWindow : Window
             InlineSourceIcon.Source = icon;
             InlineSourceIcon.Visibility = icon is not null ? Visibility.Visible : Visibility.Collapsed;
             InlineSourceText.Text = display;
+            InlineSourceText.Cursor = isWeb ? System.Windows.Input.Cursors.Hand : null;
             InlineSourceText.ToolTip = isWeb ? $"{display}\n{source.MatchValue}" : display;
             InlineSourceText.TextDecorations = isWeb ? TextDecorations.Underline : null;
             InlineSourceText.Foreground = isWeb ? _inlineTheme.SourceLinkBrush : _inlineTheme.ForegroundBrush;
@@ -1380,7 +1395,6 @@ public partial class HubWindow : Window
             InlineLinkCurrentIcon.Source = ctxIcon;
             InlineLinkCurrentIcon.Visibility = ctxIcon is not null ? Visibility.Visible : Visibility.Collapsed;
             InlineLinkCurrentText.Text = $"Link to {ctx.DisplayTitle}";
-            InlineLinkCurrentButton.ToolTip = $"Link this note to \"{ctx.DisplayTitle}\"";
             InlineLinkCurrentButton.Visibility = Visibility.Visible;
         }
         else
@@ -1425,10 +1439,10 @@ public partial class HubWindow : Window
                 Width = 26,
                 Height = 26,
                 Margin = new Thickness(2, 0, 2, 0),
-                ToolTip = theme.DisplayName,
                 Tag = theme.Key,
                 Content = ring
             };
+            AutomationProperties.SetName(btn, theme.DisplayName);
             btn.Click += InlineColorSwatch_Click;
             InlineColorSwatchesPanel.Children.Add(btn);
         }
@@ -1501,10 +1515,10 @@ public partial class HubWindow : Window
             {
                 Style = swatchButtonStyle,
                 Tag = theme.Key,
-                ToolTip = $"Filter by {theme.DisplayName}",
                 Margin = new Thickness(0, 0, 5, 0),
                 Content = ring
             };
+            AutomationProperties.SetName(button, theme.DisplayName);
             button.Click += ColorFilterSwatch_Click;
 
             _colorSwatches[theme.Key] = (ring, dot);
@@ -1546,32 +1560,6 @@ public partial class HubWindow : Window
         button.Background = isActive ? activeBg : MediaBrushes.Transparent;
         button.Foreground = isActive ? activeFg : inactiveFg;
         button.FontWeight = isActive ? FontWeights.SemiBold : FontWeights.Medium;
-    }
-
-    private void AnimateEntrance()
-    {
-        RootBorder.BeginAnimation(UIElement.OpacityProperty, null);
-        RootContentTranslate.BeginAnimation(TranslateTransform.YProperty, null);
-
-        RootBorder.Opacity = 1.0;
-        RootContentTranslate.Y = 0.0;
-
-        var duration = new Duration(TimeSpan.FromMilliseconds(140));
-        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
-
-        var opacityAnim = new DoubleAnimation(0.0, 1.0, duration)
-        {
-            EasingFunction = ease,
-            FillBehavior = FillBehavior.Stop
-        };
-        var slideAnim = new DoubleAnimation(10.0, 0.0, duration)
-        {
-            EasingFunction = ease,
-            FillBehavior = FillBehavior.Stop
-        };
-
-        RootBorder.BeginAnimation(UIElement.OpacityProperty, opacityAnim);
-        RootContentTranslate.BeginAnimation(TranslateTransform.YProperty, slideAnim);
     }
 
     private async Task PopOutNoteAsync(StickyNote note)
@@ -1643,23 +1631,6 @@ public partial class HubWindow : Window
                 SearchPanel.Visibility = Visibility.Collapsed;
             }
             e.Handled = true;
-        }
-    }
-
-    private void Header_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
-    {
-        if (e.ButtonState == MouseButtonState.Pressed &&
-            !_dockHelper.IsDocked &&
-            !IsInsideButton(e.OriginalSource as DependencyObject))
-        {
-            var (left, top) = (Left, Top);
-            DragMove();
-
-            // DragMove swallows the mouse-up, so a click that did not move the window is handled here.
-            if (Left == left && Top == top)
-            {
-                CloseInlineEditorAfterClick();
-            }
         }
     }
 
@@ -1744,15 +1715,15 @@ public partial class HubWindow : Window
         return false;
     }
 
-    private void HubMenuButton_Click(object sender, RoutedEventArgs e)
+    private void HubMenuButton_Click(object sender, RoutedEventArgs e) =>
+        OpenHubMenu(HubMenuButton, PlacementMode.Bottom);
+
+    private void OpenHubMenu(UIElement target, PlacementMode placement)
     {
-        if (HubMoreMenu is not null)
-        {
-            FluentThemeResources.Apply(HubMoreMenu, _isDark);
-            HubMoreMenu.PlacementTarget = HubMenuButton;
-            HubMoreMenu.Placement = PlacementMode.Bottom;
-            HubMoreMenu.IsOpen = true;
-        }
+        FluentThemeResources.Apply(HubMoreMenu, _isDark);
+        HubMoreMenu.PlacementTarget = target;
+        HubMoreMenu.Placement = placement;
+        HubMoreMenu.IsOpen = true;
     }
 
     private void Settings_Click(object sender, RoutedEventArgs e) =>

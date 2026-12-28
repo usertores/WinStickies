@@ -151,7 +151,7 @@ html[data-theme="gray"] #editor-root.is-drag-over::after {
   align-items: center;
   flex-shrink: 0;
   height: 1.5em;
-  cursor: pointer;
+  cursor: default;
   user-select: none;
 }
 
@@ -168,7 +168,7 @@ html[data-theme="gray"] #editor-root.is-drag-over::after {
   width: 16px;
   height: 16px;
   margin: 0;
-  cursor: pointer;
+  cursor: default;
   flex-shrink: 0;
   accent-color: var(--checkbox-accent);
 }
@@ -331,33 +331,9 @@ html[data-theme="gray"] #editor-root.is-drag-over::after {
   font-weight: 600;
   padding: 2px 5px;
   border-radius: 3px;
-  cursor: pointer;
+  cursor: default;
 }
 
 .image-size-btn:hover {
   background: rgba(255, 255, 255, 0.2);
-}
-
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-
-::-webkit-scrollbar-thumb {
-  background: rgba(0, 0, 0, 0.18);
-  border-radius: 99px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(0, 0, 0, 0.34);
-}
-
-html[data-theme="charcoal"] ::-webkit-scrollbar-thumb,
-html[data-theme="gray"] ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.22);
-}
-
-html[data-theme="charcoal"] ::-webkit-scrollbar-thumb:hover,
-html[data-theme="gray"] ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.34);
 }

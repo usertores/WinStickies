@@ -151,9 +151,6 @@ public partial class FormatToolbarControl : WpfUserControl
             Resources["FmtComboItemHoverBrush"] = FreezeBrush(MediaColor.FromArgb(0x22, 0xFF, 0xFF, 0xFF));
             Resources["FmtComboItemSelectedBrush"] = FreezeBrush(MediaColor.FromArgb(0x44, 0x7C, 0xB7, 0xFF));
 
-            Resources["FmtScrollThumbBrush"] = FreezeBrush(MediaColor.FromArgb(0x4D, 0xFF, 0xFF, 0xFF));
-            Resources["FmtScrollThumbHoverBrush"] = FreezeBrush(MediaColor.FromArgb(0x73, 0xFF, 0xFF, 0xFF));
-
             Resources["FmtAccentBrush"] = FreezeBrush(MediaColor.FromRgb(0x7C, 0xB7, 0xFF));
 
             Resources["FmtPopupBgBrush"] = surfaceDark;
@@ -186,9 +183,6 @@ public partial class FormatToolbarControl : WpfUserControl
             Resources["FmtComboDropdownForegroundBrush"] = lightText;
             Resources["FmtComboItemHoverBrush"] = FreezeBrush(MediaColor.FromArgb(0x12, 0x00, 0x00, 0x00));
             Resources["FmtComboItemSelectedBrush"] = FreezeBrush(MediaColor.FromArgb(0x1F, 0x00, 0x67, 0xC0));
-
-            Resources["FmtScrollThumbBrush"] = FreezeBrush(MediaColor.FromArgb(0x3A, 0x00, 0x00, 0x00));
-            Resources["FmtScrollThumbHoverBrush"] = FreezeBrush(MediaColor.FromArgb(0x5C, 0x00, 0x00, 0x00));
 
             Resources["FmtAccentBrush"] = FreezeBrush(MediaColor.FromRgb(0x00, 0x67, 0xC0));
 

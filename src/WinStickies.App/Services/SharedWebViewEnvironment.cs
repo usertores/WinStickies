@@ -61,7 +61,10 @@ public sealed class SharedWebViewEnvironment
             _environment ??= await CoreWebView2Environment.CreateAsync(
                 browserExecutableFolder: null,
                 userDataFolder: _userDataFolder,
-                options: new CoreWebView2EnvironmentOptions(BrowserArguments));
+                options: new CoreWebView2EnvironmentOptions(BrowserArguments)
+                {
+                    ScrollBarStyle = CoreWebView2ScrollbarStyle.FluentOverlay
+                });
             return _environment;
         }
         finally

@@ -91,3 +91,14 @@ GetCurrentPackageFullName
 CreateRectRgn
 SetWindowRgn
 DeleteObject
+DwmExtendFrameIntoClientArea
+SendMessage
+DefWindowProc
+WM_NCACTIVATE
+WM_NCLBUTTONDOWN
+WM_NCLBUTTONDBLCLK
+WM_NCRBUTTONUP
+HTCAPTION
+WINDOW_STYLE
+WM_GETMINMAXINFO
+MINMAXINFO

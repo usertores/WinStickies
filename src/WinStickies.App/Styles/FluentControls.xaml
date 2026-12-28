@@ -1,5 +1,6 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:controls="clr-namespace:WinStickies.App.Controls">
 
     <!-- Shared Fluent Brushes (Windows 11 Light defaults; overridable per-window via FluentThemeResources.Apply) -->
     <SolidColorBrush x:Key="FluentSurfaceCanvas" Color="#F3F3F3" />
@@ -71,8 +72,7 @@
         <Setter Property="FontFamily" Value="Segoe UI Variable Text, Segoe UI" />
         <Setter Property="FontSize" Value="13" />
         <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="FocusVisualStyle" Value="{DynamicResource FluentFocusVisualStyle}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
@@ -112,8 +112,7 @@
         <Setter Property="FontFamily" Value="Segoe UI Variable Text, Segoe UI" />
         <Setter Property="FontSize" Value="13" />
         <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="FocusVisualStyle" Value="{DynamicResource FluentFocusVisualStyle}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
@@ -154,8 +153,7 @@
         <Setter Property="FontFamily" Value="Segoe UI Variable Text, Segoe UI" />
         <Setter Property="FontSize" Value="13" />
         <Setter Property="FontWeight" Value="Normal" />
-        <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="FocusVisualStyle" Value="{DynamicResource FluentFocusVisualStyle}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
@@ -188,13 +186,13 @@
 
     <!-- Subtle Fluent Icon Button for StickyNoteWindow title bar -->
     <Style x:Key="NoteTitleBarButtonStyle" TargetType="Button">
+        <Setter Property="AutomationProperties.Name" Value="{Binding ToolTip, RelativeSource={RelativeSource Self}}" />
         <Setter Property="MinWidth" Value="24" />
         <Setter Property="Height" Value="24" />
         <Setter Property="Padding" Value="4,0" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderThickness" Value="0" />
-        <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="FocusVisualStyle" Value="{DynamicResource FluentCompactFocusVisualStyle}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
@@ -227,8 +225,7 @@
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="FontFamily" Value="Segoe UI Variable Text, Segoe UI" />
         <Setter Property="FontSize" Value="12.5" />
-        <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="FocusVisualStyle" Value="{DynamicResource FluentFocusVisualStyle}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
@@ -252,18 +249,60 @@
         </Setter>
     </Style>
 
-    <!-- Slim Windows 11 Vertical ScrollBar -->
+    <!-- ===================================================================== -->
+    <!-- Windows 11 ScrollBar: a thin line that widens under the pointer and   -->
+    <!-- floats over the content, so nothing shifts when it appears.           -->
+    <!-- ===================================================================== -->
     <Style x:Key="FluentScrollBarThumbStyle" TargetType="Thumb">
         <Setter Property="OverridesDefaultStyle" Value="True" />
         <Setter Property="IsTabStop" Value="False" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Thumb">
-                    <Border x:Name="ThumbBorder"
-                            Background="{DynamicResource FluentScrollThumbBrush}"
-                            CornerRadius="3"
-                            Margin="2,0" />
+                    <Grid Background="Transparent">
+                        <Border x:Name="ThumbBorder"
+                                Width="2"
+                                HorizontalAlignment="Right"
+                                Margin="0,0,3,0"
+                                Background="{DynamicResource FluentScrollThumbBrush}"
+                                CornerRadius="1"
+                                UseLayoutRounding="False"
+                                SnapsToDevicePixels="False" />
+                    </Grid>
                     <ControlTemplate.Triggers>
+                        <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=ScrollBar}}"
+                                     Value="True">
+                            <Setter TargetName="ThumbBorder" Property="CornerRadius" Value="3" />
+                            <DataTrigger.EnterActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="ThumbBorder"
+                                                         Storyboard.TargetProperty="Width"
+                                                         To="6"
+                                                         Duration="0:0:0.15">
+                                            <DoubleAnimation.EasingFunction>
+                                                <CubicEase EasingMode="EaseOut" />
+                                            </DoubleAnimation.EasingFunction>
+                                        </DoubleAnimation>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </DataTrigger.EnterActions>
+                            <DataTrigger.ExitActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="ThumbBorder"
+                                                         Storyboard.TargetProperty="Width"
+                                                         To="2"
+                                                         BeginTime="0:0:0.4"
+                                                         Duration="0:0:0.15">
+                                            <DoubleAnimation.EasingFunction>
+                                                <CubicEase EasingMode="EaseOut" />
+                                            </DoubleAnimation.EasingFunction>
+                                        </DoubleAnimation>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </DataTrigger.ExitActions>
+                        </DataTrigger>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="ThumbBorder" Property="Background" Value="{DynamicResource FluentScrollThumbHoverBrush}" />
                         </Trigger>
@@ -276,19 +315,133 @@
         </Setter>
     </Style>
 
+    <!-- Empty track above and below the thumb: a click scrolls one page -->
+    <Style x:Key="FluentScrollBarPageButtonStyle" TargetType="RepeatButton">
+        <Setter Property="OverridesDefaultStyle" Value="True" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RepeatButton">
+                    <Border Background="Transparent" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Arrow at each end, visible only while the scroll bar is expanded -->
+    <Style x:Key="FluentScrollBarLineButtonStyle" TargetType="RepeatButton">
+        <Setter Property="OverridesDefaultStyle" Value="True" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RepeatButton">
+                    <Border Background="Transparent">
+                        <TextBlock x:Name="Arrow"
+                                   Text="{TemplateBinding Content}"
+                                   FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                                   FontSize="8"
+                                   Foreground="{DynamicResource FluentScrollThumbHoverBrush}"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Arrow" Property="Foreground" Value="{DynamicResource FluentScrollThumbDragBrush}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <Style x:Key="FluentVerticalScrollBarStyle" TargetType="ScrollBar">
-        <Setter Property="Width" Value="8" />
-        <Setter Property="MinWidth" Value="8" />
+        <Setter Property="OverridesDefaultStyle" Value="True" />
+        <Setter Property="Width" Value="12" />
+        <Setter Property="MinWidth" Value="12" />
         <Setter Property="Background" Value="Transparent" />
+        <Setter Property="ContextMenu" Value="{x:Null}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ScrollBar">
                     <Grid Background="Transparent">
-                        <Track x:Name="PART_Track" IsDirectionReversed="True">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="12" />
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="12" />
+                        </Grid.RowDefinitions>
+                        <RepeatButton x:Name="LineUp"
+                                      Grid.Row="0"
+                                      Style="{StaticResource FluentScrollBarLineButtonStyle}"
+                                      Content="&#xEDDB;"
+                                      Command="ScrollBar.LineUpCommand"
+                                      Opacity="0" />
+                        <Track x:Name="PART_Track" Grid.Row="1" IsDirectionReversed="True">
+                            <Track.DecreaseRepeatButton>
+                                <RepeatButton Style="{StaticResource FluentScrollBarPageButtonStyle}"
+                                              Command="ScrollBar.PageUpCommand" />
+                            </Track.DecreaseRepeatButton>
                             <Track.Thumb>
-                                <Thumb Style="{StaticResource FluentScrollBarThumbStyle}" />
+                                <Thumb Style="{StaticResource FluentScrollBarThumbStyle}" MinHeight="24" />
                             </Track.Thumb>
+                            <Track.IncreaseRepeatButton>
+                                <RepeatButton Style="{StaticResource FluentScrollBarPageButtonStyle}"
+                                              Command="ScrollBar.PageDownCommand" />
+                            </Track.IncreaseRepeatButton>
                         </Track>
+                        <RepeatButton x:Name="LineDown"
+                                      Grid.Row="2"
+                                      Style="{StaticResource FluentScrollBarLineButtonStyle}"
+                                      Content="&#xEDDC;"
+                                      Command="ScrollBar.LineDownCommand"
+                                      Opacity="0" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Trigger.EnterActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="LineUp" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.15" />
+                                        <DoubleAnimation Storyboard.TargetName="LineDown" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.15" />
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.EnterActions>
+                            <Trigger.ExitActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="LineUp" Storyboard.TargetProperty="Opacity" To="0" BeginTime="0:0:0.4" Duration="0:0:0.15" />
+                                        <DoubleAnimation Storyboard.TargetName="LineDown" Storyboard.TargetProperty="Opacity" To="0" BeginTime="0:0:0.4" Duration="0:0:0.15" />
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.ExitActions>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="FluentScrollViewerStyle" TargetType="ScrollViewer">
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ScrollViewer">
+                    <Grid Background="{TemplateBinding Background}">
+                        <ScrollContentPresenter x:Name="PART_ScrollContentPresenter"
+                                                Margin="{TemplateBinding Padding}"
+                                                CanContentScroll="{TemplateBinding CanContentScroll}"
+                                                Content="{TemplateBinding Content}"
+                                                ContentTemplate="{TemplateBinding ContentTemplate}" />
+                        <ScrollBar x:Name="PART_VerticalScrollBar"
+                                   Style="{StaticResource FluentVerticalScrollBarStyle}"
+                                   HorizontalAlignment="Right"
+                                   Cursor="Arrow"
+                                   Minimum="0"
+                                   Maximum="{TemplateBinding ScrollableHeight}"
+                                   ViewportSize="{TemplateBinding ViewportHeight}"
+                                   Value="{Binding VerticalOffset, Mode=OneWay, RelativeSource={RelativeSource TemplatedParent}}"
+                                   Visibility="{TemplateBinding ComputedVerticalScrollBarVisibility}" />
                     </Grid>
                 </ControlTemplate>
             </Setter.Value>
@@ -382,6 +535,7 @@
                     <Condition Property="Icon" Value="{x:Null}" />
                     <Condition Property="IsCheckable" Value="False" />
                     <Condition Property="IsChecked" Value="False" />
+                    <Condition Property="controls:NativeFlyout.HasIconColumn" Value="False" />
                 </MultiTrigger.Conditions>
                 <Setter TargetName="IconSlot" Property="Visibility" Value="Collapsed" />
             </MultiTrigger>
@@ -465,59 +619,36 @@
             </Border>
 
             <Popup x:Name="PART_Popup"
-                   AllowsTransparency="True"
+                   AllowsTransparency="False"
                    Focusable="False"
                    IsOpen="{Binding Path=IsSubmenuOpen, RelativeSource={RelativeSource TemplatedParent}}"
                    Placement="Right"
-                   HorizontalOffset="-6"
-                   VerticalOffset="-12"
-                   PopupAnimation="Fade">
-                <Grid Margin="8"
-                      SnapsToDevicePixels="True"
-                      UseLayoutRounding="True">
-                    <Border CornerRadius="8"
-                            Background="{DynamicResource FluentMenuBgBrush}"
-                            IsHitTestVisible="False">
-                        <Border.Effect>
-                            <DropShadowEffect BlurRadius="16"
-                                              ShadowDepth="4"
-                                              Direction="270"
-                                              Opacity="0.16"
-                                              Color="#000000" />
-                        </Border.Effect>
-                    </Border>
-                    <Border x:Name="SubmenuBorder"
-                            Background="{DynamicResource FluentMenuBgBrush}"
-                            BorderBrush="{DynamicResource FluentMenuBorderBrush}"
-                            BorderThickness="1"
-                            CornerRadius="8"
-                            Padding="4"
-                            SnapsToDevicePixels="True"
-                            RenderOptions.ClearTypeHint="Enabled"
-                            TextOptions.TextFormattingMode="Display"
-                            TextOptions.TextRenderingMode="ClearType">
-                        <ScrollViewer CanContentScroll="True"
-                                      HorizontalScrollBarVisibility="Disabled"
-                                      VerticalScrollBarVisibility="Auto">
-                            <ScrollViewer.Resources>
-                                <Style TargetType="ScrollBar" BasedOn="{StaticResource FluentVerticalScrollBarStyle}" />
-                            </ScrollViewer.Resources>
-                            <ItemsPresenter x:Name="ItemsPresenter"
-                                            KeyboardNavigation.DirectionalNavigation="Cycle"
-                                            KeyboardNavigation.TabNavigation="Cycle"
-                                            SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"
-                                            RenderOptions.ClearTypeHint="Enabled"
-                                            TextOptions.TextFormattingMode="Display"
-                                            TextOptions.TextRenderingMode="ClearType" />
-                        </ScrollViewer>
-                    </Border>
-                </Grid>
+                   HorizontalOffset="-2"
+                   VerticalOffset="-5">
+                <controls:FlyoutSurface x:Name="SubmenuBorder"
+                                        SurfaceBrush="{DynamicResource FluentMenuBgBrush}"
+                                        BorderBrush="{DynamicResource FluentMenuBorderBrush}"
+                                        Padding="4">
+                    <ScrollViewer Style="{StaticResource FluentScrollViewerStyle}"
+                                  CanContentScroll="True"
+                                  HorizontalScrollBarVisibility="Disabled"
+                                  VerticalScrollBarVisibility="Auto">
+                        <ItemsPresenter x:Name="ItemsPresenter"
+                                        KeyboardNavigation.DirectionalNavigation="Cycle"
+                                        KeyboardNavigation.TabNavigation="Cycle"
+                                        SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" />
+                    </ScrollViewer>
+                </controls:FlyoutSurface>
             </Popup>
         </Grid>
         <ControlTemplate.Triggers>
-            <Trigger Property="Icon" Value="{x:Null}">
+            <MultiTrigger>
+                <MultiTrigger.Conditions>
+                    <Condition Property="Icon" Value="{x:Null}" />
+                    <Condition Property="controls:NativeFlyout.HasIconColumn" Value="False" />
+                </MultiTrigger.Conditions>
                 <Setter TargetName="IconSlot" Property="Visibility" Value="Collapsed" />
-            </Trigger>
+            </MultiTrigger>
             <Trigger Property="IsHighlighted" Value="True">
                 <Setter TargetName="Bd" Property="Background" Value="{DynamicResource FluentMenuItemHoverBrush}" />
             </Trigger>
@@ -595,51 +726,23 @@
                                   SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" />
             </Border>
             <Popup x:Name="PART_Popup"
-                   AllowsTransparency="True"
+                   AllowsTransparency="False"
                    Focusable="False"
                    IsOpen="{Binding Path=IsSubmenuOpen, RelativeSource={RelativeSource TemplatedParent}}"
                    Placement="Bottom"
-                   HorizontalOffset="-8"
-                   VerticalOffset="-4"
-                   PopupAnimation="Fade">
-                <Grid Margin="8"
-                      SnapsToDevicePixels="True"
-                      UseLayoutRounding="True">
-                    <Border CornerRadius="8"
-                            Background="{DynamicResource FluentMenuBgBrush}"
-                            IsHitTestVisible="False">
-                        <Border.Effect>
-                            <DropShadowEffect BlurRadius="16"
-                                              ShadowDepth="4"
-                                              Direction="270"
-                                              Opacity="0.16"
-                                              Color="#000000" />
-                        </Border.Effect>
-                    </Border>
-                    <Border Background="{DynamicResource FluentMenuBgBrush}"
-                            BorderBrush="{DynamicResource FluentMenuBorderBrush}"
-                            BorderThickness="1"
-                            CornerRadius="8"
-                            Padding="4"
-                            SnapsToDevicePixels="True"
-                            RenderOptions.ClearTypeHint="Enabled"
-                            TextOptions.TextFormattingMode="Display"
-                            TextOptions.TextRenderingMode="ClearType">
-                        <ScrollViewer CanContentScroll="True"
-                                      HorizontalScrollBarVisibility="Disabled"
-                                      VerticalScrollBarVisibility="Auto">
-                            <ScrollViewer.Resources>
-                                <Style TargetType="ScrollBar" BasedOn="{StaticResource FluentVerticalScrollBarStyle}" />
-                            </ScrollViewer.Resources>
-                            <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle"
-                                            KeyboardNavigation.TabNavigation="Cycle"
-                                            SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"
-                                            RenderOptions.ClearTypeHint="Enabled"
-                                            TextOptions.TextFormattingMode="Display"
-                                            TextOptions.TextRenderingMode="ClearType" />
-                        </ScrollViewer>
-                    </Border>
-                </Grid>
+                   VerticalOffset="4">
+                <controls:FlyoutSurface SurfaceBrush="{DynamicResource FluentMenuBgBrush}"
+                                        BorderBrush="{DynamicResource FluentMenuBorderBrush}"
+                                        Padding="4">
+                    <ScrollViewer Style="{StaticResource FluentScrollViewerStyle}"
+                                  CanContentScroll="True"
+                                  HorizontalScrollBarVisibility="Disabled"
+                                  VerticalScrollBarVisibility="Auto">
+                        <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle"
+                                        KeyboardNavigation.TabNavigation="Cycle"
+                                        SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" />
+                    </ScrollViewer>
+                </controls:FlyoutSurface>
             </Popup>
         </Grid>
         <ControlTemplate.Triggers>
@@ -665,7 +768,6 @@
         <Setter Property="Foreground" Value="{DynamicResource FluentMenuTextBrush}" />
         <Setter Property="FontFamily" Value="Segoe UI Variable Text, Segoe UI" />
         <Setter Property="FontSize" Value="12.5" />
-        <Setter Property="Cursor" Value="Hand" />
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="SnapsToDevicePixels" Value="True" />
         <Setter Property="Template" Value="{StaticResource FluentSubmenuItemTemplate}" />
@@ -685,13 +787,15 @@
             <Trigger Property="Tag" Value="Danger">
                 <Setter Property="Foreground" Value="{DynamicResource FluentMenuDangerBrush}" />
             </Trigger>
-            <Trigger Property="IsEnabled" Value="False">
-                <Setter Property="Cursor" Value="Arrow" />
-            </Trigger>
         </Style.Triggers>
     </Style>
 
     <Style TargetType="MenuItem" BasedOn="{StaticResource FluentMenuItemStyle}" />
+
+    <!-- Every popup, those WPF creates for menus and tooltips included, is a regular window with a native frame -->
+    <Style TargetType="Popup">
+        <Setter Property="controls:NativeFlyout.UsesRegularWindow" Value="True" />
+    </Style>
 
     <!-- Named + Implicit Windows 11 Fluent ContextMenu Style -->
     <Style x:Key="FluentContextMenuStyle" TargetType="ContextMenu">
@@ -699,7 +803,6 @@
         <Setter Property="HasDropShadow" Value="False" />
         <Setter Property="Background" Value="{DynamicResource FluentMenuBgBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource FluentMenuBorderBrush}" />
-        <Setter Property="BorderThickness" Value="1" />
         <Setter Property="Foreground" Value="{DynamicResource FluentMenuTextBrush}" />
         <Setter Property="FontFamily" Value="Segoe UI Variable Text, Segoe UI" />
         <Setter Property="FontSize" Value="12.5" />
@@ -710,44 +813,18 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ContextMenu">
-                    <Grid Margin="8"
-                          SnapsToDevicePixels="True"
-                          UseLayoutRounding="True">
-                        <Border CornerRadius="8"
-                                Background="{DynamicResource FluentMenuBgBrush}"
-                                IsHitTestVisible="False">
-                            <Border.Effect>
-                                <DropShadowEffect BlurRadius="16"
-                                                  ShadowDepth="4"
-                                                  Direction="270"
-                                                  Opacity="0.16"
-                                                  Color="#000000" />
-                            </Border.Effect>
-                        </Border>
-                        <Border x:Name="MenuBorder"
-                                Background="{TemplateBinding Background}"
-                                BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="8"
-                                Padding="{TemplateBinding Padding}"
-                                SnapsToDevicePixels="True"
-                                RenderOptions.ClearTypeHint="Enabled"
-                                TextOptions.TextFormattingMode="Display"
-                                TextOptions.TextRenderingMode="ClearType">
-                            <ScrollViewer CanContentScroll="True"
-                                          HorizontalScrollBarVisibility="Disabled"
-                                          VerticalScrollBarVisibility="Auto">
-                                <ScrollViewer.Resources>
-                                    <Style TargetType="ScrollBar" BasedOn="{StaticResource FluentVerticalScrollBarStyle}" />
-                                </ScrollViewer.Resources>
-                                <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle"
-                                                SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"
-                                                RenderOptions.ClearTypeHint="Enabled"
-                                                TextOptions.TextFormattingMode="Display"
-                                                TextOptions.TextRenderingMode="ClearType" />
-                            </ScrollViewer>
-                        </Border>
-                    </Grid>
+                    <controls:FlyoutSurface x:Name="MenuBorder"
+                                            SurfaceBrush="{TemplateBinding Background}"
+                                            BorderBrush="{TemplateBinding BorderBrush}"
+                                            Padding="{TemplateBinding Padding}">
+                        <ScrollViewer Style="{StaticResource FluentScrollViewerStyle}"
+                                      CanContentScroll="True"
+                                      HorizontalScrollBarVisibility="Disabled"
+                                      VerticalScrollBarVisibility="Auto">
+                            <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle"
+                                            SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" />
+                        </ScrollViewer>
+                    </controls:FlyoutSurface>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
@@ -768,7 +845,6 @@
         <Setter Property="Foreground" Value="{DynamicResource FluentMenuTextBrush}" />
         <Setter Property="FontFamily" Value="Segoe UI Variable Text, Segoe UI" />
         <Setter Property="FontSize" Value="12.5" />
-        <Setter Property="Cursor" Value="Hand" />
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="SnapsToDevicePixels" Value="True" />
         <Setter Property="Template">
@@ -828,7 +904,7 @@
         <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
         <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Auto" />
         <Setter Property="ScrollViewer.CanContentScroll" Value="True" />
-        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="FocusVisualStyle" Value="{DynamicResource FluentFocusVisualStyle}" />
         <Setter Property="SnapsToDevicePixels" Value="True" />
         <Setter Property="UseLayoutRounding" Value="True" />
         <Setter Property="Template">
@@ -838,7 +914,6 @@
                         <ToggleButton x:Name="ToggleButton"
                                       Focusable="False"
                                       ClickMode="Press"
-                                      Cursor="Hand"
                                       IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
                             <ToggleButton.Template>
                                 <ControlTemplate TargetType="ToggleButton">
@@ -893,51 +968,23 @@
 
                         <Popup x:Name="PART_Popup"
                                Placement="Bottom"
-                               HorizontalOffset="-8"
+                               VerticalOffset="4"
                                IsOpen="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
-                               AllowsTransparency="True"
-                               Focusable="False"
-                               PopupAnimation="Fade">
-                            <Grid Margin="8,4,8,10"
-                                  MinWidth="{TemplateBinding ActualWidth}"
-                                  MaxHeight="{TemplateBinding MaxDropDownHeight}"
-                                  SnapsToDevicePixels="True"
-                                  UseLayoutRounding="True">
-                                <Border CornerRadius="8"
-                                        Background="{DynamicResource FluentMenuBgBrush}"
-                                        IsHitTestVisible="False">
-                                    <Border.Effect>
-                                        <DropShadowEffect BlurRadius="16"
-                                                          ShadowDepth="4"
-                                                          Direction="270"
-                                                          Opacity="0.16"
-                                                          Color="#000000" />
-                                    </Border.Effect>
-                                </Border>
-                                <Border x:Name="DropDownBorder"
-                                        Padding="4"
-                                        CornerRadius="8"
-                                        Background="{DynamicResource FluentMenuBgBrush}"
-                                        BorderBrush="{DynamicResource FluentMenuBorderBrush}"
-                                        BorderThickness="1"
-                                        SnapsToDevicePixels="True"
-                                        RenderOptions.ClearTypeHint="Enabled"
-                                        TextOptions.TextFormattingMode="Display"
-                                        TextOptions.TextRenderingMode="ClearType">
-                                    <ScrollViewer SnapsToDevicePixels="True"
-                                                  CanContentScroll="True"
-                                                  HorizontalScrollBarVisibility="Disabled"
-                                                  VerticalScrollBarVisibility="Auto">
-                                        <ScrollViewer.Resources>
-                                            <Style TargetType="ScrollBar" BasedOn="{StaticResource FluentVerticalScrollBarStyle}" />
-                                        </ScrollViewer.Resources>
-                                        <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained"
-                                                        RenderOptions.ClearTypeHint="Enabled"
-                                                        TextOptions.TextFormattingMode="Display"
-                                                        TextOptions.TextRenderingMode="ClearType" />
-                                    </ScrollViewer>
-                                </Border>
-                            </Grid>
+                               AllowsTransparency="False"
+                               Focusable="False">
+                            <controls:FlyoutSurface x:Name="DropDownBorder"
+                                                    SurfaceBrush="{DynamicResource FluentMenuBgBrush}"
+                                                    BorderBrush="{DynamicResource FluentMenuBorderBrush}"
+                                                    Padding="4"
+                                                    MinWidth="{TemplateBinding ActualWidth}"
+                                                    MaxHeight="{TemplateBinding MaxDropDownHeight}">
+                                <ScrollViewer Style="{StaticResource FluentScrollViewerStyle}"
+                                              CanContentScroll="True"
+                                              HorizontalScrollBarVisibility="Disabled"
+                                              VerticalScrollBarVisibility="Auto">
+                                    <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained" />
+                                </ScrollViewer>
+                            </controls:FlyoutSurface>
                         </Popup>
                     </Grid>
                     <ControlTemplate.Triggers>
@@ -959,7 +1006,6 @@
         <Setter Property="HasDropShadow" Value="False" />
         <Setter Property="Background" Value="{DynamicResource FluentMenuBgBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource FluentMenuBorderBrush}" />
-        <Setter Property="BorderThickness" Value="1" />
         <Setter Property="Foreground" Value="{DynamicResource FluentMenuTextBrush}" />
         <Setter Property="FontFamily" Value="Segoe UI Variable Text, Segoe UI" />
         <Setter Property="FontSize" Value="12" />
@@ -969,37 +1015,274 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ToolTip">
-                    <Grid Margin="6"
-                          SnapsToDevicePixels="True"
-                          UseLayoutRounding="True">
-                        <Border CornerRadius="6"
-                                Background="{DynamicResource FluentMenuBgBrush}"
-                                IsHitTestVisible="False">
-                            <Border.Effect>
-                                <DropShadowEffect BlurRadius="12"
-                                                  ShadowDepth="3"
-                                                  Direction="270"
-                                                  Opacity="0.16"
-                                                  Color="#000000" />
-                            </Border.Effect>
-                        </Border>
-                        <Border Background="{TemplateBinding Background}"
-                                BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="6"
-                                Padding="{TemplateBinding Padding}"
-                                SnapsToDevicePixels="True"
-                                RenderOptions.ClearTypeHint="Enabled"
-                                TextOptions.TextFormattingMode="Display"
-                                TextOptions.TextRenderingMode="ClearType">
-                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-                                              RecognizesAccessKey="True" />
-                        </Border>
-                    </Grid>
+                    <controls:FlyoutSurface SurfaceBrush="{TemplateBinding Background}"
+                                            BorderBrush="{TemplateBinding BorderBrush}"
+                                            Padding="{TemplateBinding Padding}"
+                                            IsToolTip="True">
+                        <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                          RecognizesAccessKey="True" />
+                    </controls:FlyoutSurface>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
     </Style>
+
+    <!-- ===================================================================== -->
+    <!-- Title bar: caption buttons and title, dimmed while the window is      -->
+    <!-- inactive. The buttons are square: Windows rounds the window corner.   -->
+    <!-- ===================================================================== -->
+    <SolidColorBrush x:Key="CaptionForegroundBrush" Color="#1B1B1B" />
+
+    <Style x:Key="CaptionTitleTextStyle" TargetType="TextBlock">
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding IsActive, RelativeSource={RelativeSource AncestorType=Window}}" Value="False">
+                <Setter Property="Opacity" Value="0.5" />
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+
+    <Style x:Key="CaptionButtonStyle" TargetType="Button">
+        <Setter Property="OverridesDefaultStyle" Value="True" />
+        <Setter Property="Width" Value="46" />
+        <Setter Property="VerticalAlignment" Value="Stretch" />
+        <Setter Property="Background" Value="{DynamicResource TitleBarHoverBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource TitleBarPressedBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource CaptionForegroundBrush}" />
+        <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets" />
+        <Setter Property="FontSize" Value="10" />
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <!-- Background is the hover fill and BorderBrush the pressed fill -->
+                <ControlTemplate TargetType="Button">
+                    <Grid Background="Transparent">
+                        <Border x:Name="Fill"
+                                Background="{TemplateBinding Background}"
+                                Opacity="0" />
+                        <TextBlock x:Name="Glyph"
+                                   Text="{TemplateBinding Content}"
+                                   Foreground="{TemplateBinding Foreground}"
+                                   TextOptions.TextRenderingMode="Grayscale"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <DataTrigger Binding="{Binding IsActive, RelativeSource={RelativeSource AncestorType=Window}}" Value="False">
+                            <Setter TargetName="Glyph" Property="Opacity" Value="0.45" />
+                        </DataTrigger>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Glyph" Property="Opacity" Value="1" />
+                            <Trigger.EnterActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="Fill" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0" />
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.EnterActions>
+                            <Trigger.ExitActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="Fill" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.15" />
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.ExitActions>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Fill" Property="Background" Value="{Binding BorderBrush, RelativeSource={RelativeSource TemplatedParent}}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="CaptionMinimizeButtonStyle" TargetType="Button" BasedOn="{StaticResource CaptionButtonStyle}">
+        <Setter Property="Content" Value="&#xE921;" />
+        <Setter Property="AutomationProperties.Name" Value="Minimize" />
+    </Style>
+
+    <Style x:Key="CaptionCloseButtonStyle" TargetType="Button" BasedOn="{StaticResource CaptionButtonStyle}">
+        <Setter Property="Content" Value="&#xE8BB;" />
+        <Setter Property="AutomationProperties.Name" Value="Close" />
+        <Setter Property="Background" Value="#C42B1C" />
+        <Setter Property="BorderBrush" Value="#C83C31" />
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Foreground" Value="#FFFFFF" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- Keyboard focus ring (only drawn when moving with the keyboard) -->
+    <Style x:Key="FluentFocusVisualStyle" TargetType="Control">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Control">
+                    <Border Margin="-2"
+                            BorderBrush="{DynamicResource FluentMenuTextBrush}"
+                            BorderThickness="2"
+                            CornerRadius="6"
+                            IsHitTestVisible="False" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- The same ring drawn inside the control, for title bars and toolbars where buttons sit next to each other -->
+    <Style x:Key="FluentCompactFocusVisualStyle" TargetType="Control">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Control">
+                    <Border BorderBrush="{DynamicResource FluentMenuTextBrush}"
+                            BorderThickness="2"
+                            CornerRadius="4"
+                            IsHitTestVisible="False" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- And with room around it, for toggle rows whose text starts at the very edge -->
+    <Style x:Key="FluentRowFocusVisualStyle" TargetType="Control">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Control">
+                    <Border Margin="-9,-6"
+                            BorderBrush="{DynamicResource FluentMenuTextBrush}"
+                            BorderThickness="2"
+                            CornerRadius="6"
+                            IsHitTestVisible="False" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Windows 11 toggle switch: label on the left, 40x20 switch on the right -->
+    <SolidColorBrush x:Key="FluentToggleOffBgBrush" Color="#06000000" />
+    <SolidColorBrush x:Key="FluentToggleOffHoverBgBrush" Color="#0F000000" />
+    <SolidColorBrush x:Key="FluentToggleOffStrokeBrush" Color="#8A8A8A" />
+    <SolidColorBrush x:Key="FluentToggleOffKnobBrush" Color="#5D5D5D" />
+
+    <Style x:Key="FluentToggleSwitchStyle" TargetType="CheckBox">
+        <Setter Property="OverridesDefaultStyle" Value="True" />
+        <Setter Property="Foreground" Value="{DynamicResource FluentControlTextBrush}" />
+        <Setter Property="FontFamily" Value="Segoe UI Variable Text, Segoe UI" />
+        <Setter Property="FontSize" Value="12.5" />
+        <Setter Property="MinHeight" Value="32" />
+        <Setter Property="FocusVisualStyle" Value="{DynamicResource FluentRowFocusVisualStyle}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="CheckBox">
+                    <Grid Background="Transparent">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="CheckStates">
+                                <VisualStateGroup.Transitions>
+                                    <VisualTransition GeneratedDuration="0:0:0.167">
+                                        <VisualTransition.GeneratedEasingFunction>
+                                            <CubicEase EasingMode="EaseOut" />
+                                        </VisualTransition.GeneratedEasingFunction>
+                                    </VisualTransition>
+                                </VisualStateGroup.Transitions>
+                                <VisualState x:Name="Unchecked" />
+                                <VisualState x:Name="Indeterminate" />
+                                <VisualState x:Name="Checked">
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="KnobShift" Storyboard.TargetProperty="X" To="20" Duration="0" />
+                                        <DoubleAnimation Storyboard.TargetName="OnTrack" Storyboard.TargetProperty="Opacity" To="1" Duration="0" />
+                                        <DoubleAnimation Storyboard.TargetName="OnKnob" Storyboard.TargetProperty="Opacity" To="1" Duration="0" />
+                                    </Storyboard>
+                                </VisualState>
+                            </VisualStateGroup>
+                            <VisualStateGroup x:Name="CommonStates">
+                                <VisualStateGroup.Transitions>
+                                    <VisualTransition GeneratedDuration="0:0:0.083" />
+                                </VisualStateGroup.Transitions>
+                                <VisualState x:Name="Normal" />
+                                <VisualState x:Name="Disabled" />
+                                <VisualState x:Name="MouseOver">
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="Knob" Storyboard.TargetProperty="Width" To="14" Duration="0" />
+                                        <DoubleAnimation Storyboard.TargetName="Knob" Storyboard.TargetProperty="Height" To="14" Duration="0" />
+                                    </Storyboard>
+                                </VisualState>
+                                <VisualState x:Name="Pressed">
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="Knob" Storyboard.TargetProperty="Width" To="17" Duration="0" />
+                                        <DoubleAnimation Storyboard.TargetName="Knob" Storyboard.TargetProperty="Height" To="14" Duration="0" />
+                                    </Storyboard>
+                                </VisualState>
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+
+                        <ContentPresenter VerticalAlignment="Center"
+                                          Margin="0,0,16,0"
+                                          RecognizesAccessKey="True" />
+
+                        <Grid Grid.Column="1"
+                              Width="40"
+                              Height="20"
+                              VerticalAlignment="Center"
+                              UseLayoutRounding="False">
+                            <Border x:Name="OffTrack"
+                                    Background="{DynamicResource FluentToggleOffBgBrush}"
+                                    BorderBrush="{DynamicResource FluentToggleOffStrokeBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="10" />
+                            <Border x:Name="OnTrack"
+                                    Background="{DynamicResource FluentPrimaryBgBrush}"
+                                    CornerRadius="10"
+                                    Opacity="0" />
+                            <Grid Width="20" HorizontalAlignment="Left">
+                                <Grid.RenderTransform>
+                                    <TranslateTransform x:Name="KnobShift" />
+                                </Grid.RenderTransform>
+                                <Grid x:Name="Knob"
+                                      Width="12"
+                                      Height="12"
+                                      HorizontalAlignment="Center"
+                                      VerticalAlignment="Center">
+                                    <Border Background="{DynamicResource FluentToggleOffKnobBrush}" CornerRadius="7" />
+                                    <Border x:Name="OnKnob"
+                                            Background="{DynamicResource FluentPrimaryTextBrush}"
+                                            CornerRadius="7"
+                                            Opacity="0" />
+                                </Grid>
+                            </Grid>
+                        </Grid>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="OffTrack" Property="Background" Value="{DynamicResource FluentToggleOffHoverBgBrush}" />
+                            <Setter TargetName="OnTrack" Property="Background" Value="{DynamicResource FluentPrimaryHoverBgBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.45" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Right-click menu of the text boxes (WPF's own one ignores the app styles) -->
+    <ContextMenu x:Key="FluentTextBoxContextMenu"
+                 x:Shared="False"
+                 Style="{StaticResource FluentContextMenuStyle}">
+        <MenuItem Command="Undo" />
+        <Separator />
+        <MenuItem Command="Cut" />
+        <MenuItem Command="Copy" />
+        <MenuItem Command="Paste" />
+        <Separator />
+        <MenuItem Command="SelectAll" />
+    </ContextMenu>
 
 </ResourceDictionary>

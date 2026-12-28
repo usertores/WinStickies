@@ -103,7 +103,7 @@ public partial class App : System.Windows.Application
 
         _contextWatcher.Start();
 
-        _trayService = new TrayService();
+        _trayService = new TrayService(_settingsService.ResolveEffectiveDarkTheme);
         _trayService.NewNoteRequested += (_, _) => Dispatcher.Invoke(() => _windowManager.CreateNewNote());
         _trayService.ToggleHubRequested += (_, _) => Dispatcher.Invoke(() => _hubWindow.ToggleVisibility());
         _trayService.ContextPauseToggled += (_, paused) => Dispatcher.Invoke(() =>

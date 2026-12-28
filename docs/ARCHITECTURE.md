@@ -21,7 +21,9 @@
   5. `App` / proceso `.exe` (30 pts)
 
 ### `WinStickies.Interop` (Win32 + UI Automation)
-- **`DwmHelper`:** aplica bordes redondeados de Windows 11 (`DWMWA_WINDOW_CORNER_PREFERENCE`) y estilos de ventana modernos.
+- **`DwmHelper`:** esquinas, color del borde de 1 px, tema oscuro y Mica/Acrylic, tanto de las ventanas como de los menús (`ApplyFlyoutFrame`). El marco lo dibuja siempre Windows; WPF no pinta bordes ni esquinas propias encima.
+- **`NativeWindowFrame`:** hace que una ventana sin borde se comporte como una normal: animaciones de abrir y minimizar, barra de título arrastrada por Windows (`HTCAPTION`), doble clic y clic derecho en ella.
+- **`ForegroundHelper`:** pasa a primer plano una ventana propia; lo usa el menú de la bandeja.
 - **`MagneticSnapEngine`:** engancha `WM_WINDOWPOSCHANGING` vía `HwndSource.AddHook` para pegar la nota con un umbral magnético (~10 px físicos escalados por DPI) contra:
   - Área útil del monitor activo (`MonitorFromRect` + `GetMonitorInfo` -> `rcWork`, respetando la barra de tareas).
   - Esquinas de pantalla.
@@ -34,7 +36,8 @@
 - **`SharedWebViewEnvironment`:** crea una sola vez el `CoreWebView2Environment` y mapea `Assets/editor` a `appassets.local` y `attachments/` a `attachments.local`. Excluye ambos hosts de la resolución DNS (`--host-resolver-rules`), porque el sufijo `.local` retrasa unos 2 s cada navegación.
 - **`StickyNoteWindow`:** ventana sin bordes (`WindowStyle=None`), barra superior estilo macOS (color, pin, menú contextual con *Translucent*, menú de formato/vínculos, doble clic para colapsar), redimensionado suave en todos los bordes y host WebView2.
 - **`HubWindow`:** ventana compacta anclada a la esquina inferior derecha (`SystemParameters.WorkArea`), plegable/desplegable desde la bandeja del sistema o atajo global, con buscador y sección de **Notas sugeridas para el contexto actual**.
-- **`TrayService`:** icono en la bandeja del sistema para nueva nota, abrir Hub, pausar detección contextual o salir.
+- **`TrayService`:** icono en la bandeja del sistema con el mismo menú Fluent que el resto de la app: nueva nota, lista de notas, pausar detección contextual, ajustes o salir.
+- **`Controls/`:** `FlyoutSurface` (superficie de menús, desplegables y tooltips sobre Acrylic), `NativeFlyout` (aloja todos los `Popup` en ventanas normales, no *layered*, para que Windows les ponga sombra y esquinas) y `SmoothScroll` (rueda suave).
 
 ### `src/editor-web` (Editor Markdown + Rich Text + Imágenes)
 - Basado en **TipTap (ProseMirror)** compilado con Vite a `src/WinStickies.App/Assets/editor`.

@@ -19,6 +19,13 @@
         MouseEnter="Window_MouseEnter"
         MouseLeave="Window_MouseLeave">
 
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="0"
+                      ResizeBorderThickness="0"
+                      CornerRadius="8"
+                      GlassFrameThickness="-1" />
+    </WindowChrome.WindowChrome>
+
     <Window.Resources>
         <SolidColorBrush x:Key="ToastCloseHoverBrush" Color="#14000000" />
         <SolidColorBrush x:Key="ToastClosePressedBrush" Color="#24000000" />
@@ -37,8 +44,7 @@
             <Setter Property="Height" Value="22" />
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="FocusVisualStyle" Value="{DynamicResource FluentCompactFocusVisualStyle}" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
@@ -69,8 +75,7 @@
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="FontSize" Value="11.5" />
             <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="FocusVisualStyle" Value="{DynamicResource FluentCompactFocusVisualStyle}" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
@@ -103,8 +108,7 @@
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="FontSize" Value="11.5" />
             <Setter Property="FontWeight" Value="Medium" />
-            <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="FocusVisualStyle" Value="{DynamicResource FluentCompactFocusVisualStyle}" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
@@ -132,10 +136,7 @@
     </Window.Resources>
 
     <Border x:Name="RootBorder"
-            Background="#FBFBFB"
-            BorderBrush="#D8DCE3"
-            BorderThickness="1"
-            CornerRadius="6">
+            Background="#FBFBFB">
         <Grid x:Name="ContentGrid"
               RenderOptions.ClearTypeHint="Enabled">
             <Grid.ColumnDefinitions>
@@ -146,8 +147,7 @@
             <!-- Colored left stripe matching the top suggested sticky note -->
             <Border x:Name="AccentStripe"
                     Grid.Column="0"
-                    Background="#F4D026"
-                    CornerRadius="5,0,0,5" />
+                    Background="#F4D026" />
 
             <!-- Body -->
             <Grid Grid.Column="1" Margin="11,9,9,10">
@@ -189,7 +189,7 @@
                             Style="{StaticResource ToastCloseButtonStyle}"
                             Foreground="#5F6368"
                             Margin="6,-2,-2,0"
-                            ToolTip="Dismiss notification"
+                            AutomationProperties.Name="Dismiss"
                             Click="CloseButton_Click">
                         <Path Data="M2,2 L8,8 M8,2 L2,8"
                               Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"

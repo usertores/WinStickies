@@ -282,7 +282,6 @@ const ResizableImage = Image.extend({
 
       const handle = document.createElement('span');
       handle.className = 'image-resize-handle';
-      handle.title = 'Drag to resize';
 
       const toolbar = document.createElement('div');
       toolbar.className = 'image-size-toolbar';

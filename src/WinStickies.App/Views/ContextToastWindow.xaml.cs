@@ -39,7 +39,7 @@ public partial class ContextToastWindow : Window
         };
         _autoHideTimer.Tick += (_, _) => HideToast();
 
-        SourceInitialized += (_, _) => DwmHelper.ApplyRoundedCorners(this, smallRadius: true);
+        SourceInitialized += (_, _) => DwmHelper.ApplyRoundedCorners(this);
         SizeChanged += (_, _) =>
         {
             if (IsVisible)
@@ -192,7 +192,6 @@ public partial class ContextToastWindow : Window
             var bg = FreezeBrush(MediaColor.FromRgb(0x25, 0x26, 0x2B));
             Background = bg;
             RootBorder.Background = bg;
-            RootBorder.BorderBrush = FreezeBrush(MediaColor.FromRgb(0x3E, 0x41, 0x4B));
 
             var secondaryText = FreezeBrush(MediaColor.FromRgb(0xA1, 0xA7, 0xB3));
             ContextLinkIcon.Stroke = secondaryText;
@@ -219,7 +218,6 @@ public partial class ContextToastWindow : Window
             var bg = FreezeBrush(MediaColor.FromRgb(0xFB, 0xFB, 0xFB));
             Background = bg;
             RootBorder.Background = bg;
-            RootBorder.BorderBrush = FreezeBrush(MediaColor.FromRgb(0xD8, 0xDC, 0xE3));
 
             var secondaryText = FreezeBrush(MediaColor.FromRgb(0x5F, 0x63, 0x68));
             ContextLinkIcon.Stroke = secondaryText;

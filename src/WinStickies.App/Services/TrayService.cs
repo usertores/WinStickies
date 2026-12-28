@@ -1,18 +1,38 @@
 using System.Drawing;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Interop;
+using System.Windows.Media;
+using System.Windows.Shapes;
 using Microsoft.Win32;
+using WinStickies.App.Controls;
+using WinStickies.App.Views;
 using WinStickies.Interop.Windowing;
+using Color = System.Drawing.Color;
+using Pen = System.Drawing.Pen;
+using Size = System.Drawing.Size;
 using WinForms = System.Windows.Forms;
+using WpfContextMenu = System.Windows.Controls.ContextMenu;
+using WpfMenuItem = System.Windows.Controls.MenuItem;
+using WpfPath = System.Windows.Shapes.Path;
 
 namespace WinStickies.App.Services;
 
 public sealed class TrayService : IDisposable
 {
     private const int MaxNotifyIconTextLength = 63;
-    private const string DefaultTooltip = "WinStickies — Native sticky notes";
+    private const string DefaultTooltip = "WinStickies";
+    private const string SettingsGlyph =
+        "M6.8,1.5 H9.2 L9.7,3.7 L10.8,4.4 L13.0,3.8 L14.1,5.8 L12.6,7.4 V8.6 L14.1,10.2 L13.0,12.2 L10.8,11.6 " +
+        "L9.7,12.3 L9.2,14.5 H6.8 L6.3,12.3 L5.2,11.6 L3.0,12.2 L1.9,10.2 L3.4,8.6 V7.4 L1.9,5.8 L3.0,3.8 L5.2,4.4 " +
+        "L6.3,3.7 Z M8,5.75 A2.25,2.25 0 1 0 8,10.25 A2.25,2.25 0 1 0 8,5.75 Z";
 
+    private readonly Func<bool> _isDarkTheme;
     private readonly WinForms.NotifyIcon _notifyIcon;
-    private readonly WinForms.ContextMenuStrip _menu;
-    private readonly WinForms.ToolStripMenuItem _pauseContextItem;
+    private readonly WpfContextMenu _menu;
+    private readonly HwndSource _menuOwner;
+    private readonly WpfMenuItem _pauseContextItem;
     private Icon _icon;
     private bool _suppressPauseEvent;
     private bool _disposed;
@@ -23,40 +43,31 @@ public sealed class TrayService : IDisposable
     public event EventHandler? SettingsRequested;
     public event EventHandler? ExitRequested;
 
-    public TrayService()
+    public TrayService(Func<bool> isDarkTheme)
     {
-        _menu = new WinForms.ContextMenuStrip();
-        _menu.Items.Add("New sticky note", null, (_, _) => NewNoteRequested?.Invoke(this, EventArgs.Empty));
-        _menu.Items.Add("Show / Hide Hub", null, (_, _) => ToggleHubRequested?.Invoke(this, EventArgs.Empty));
-        _menu.Items.Add(new WinForms.ToolStripSeparator());
+        ArgumentNullException.ThrowIfNull(isDarkTheme);
+        _isDarkTheme = isDarkTheme;
 
-        _pauseContextItem = new WinForms.ToolStripMenuItem("Pause context detection")
+        _pauseContextItem = new WpfMenuItem { Header = "Pause context detection", IsCheckable = true };
+        _pauseContextItem.Checked += (_, _) => OnPauseItemToggled(paused: true);
+        _pauseContextItem.Unchecked += (_, _) => OnPauseItemToggled(paused: false);
+
+        _menu = new WpfContextMenu
         {
-            CheckOnClick = true
+            Placement = PlacementMode.MousePoint,
+            Items =
+            {
+                CreateItem("New note", "M7,2 V12 M2,7 H12", () => NewNoteRequested?.Invoke(this, EventArgs.Empty)),
+                CreateItem("Notes list", "M2,2 H12 V12 H2 Z M5,5.5 H9 M5,8.5 H8", () => ToggleHubRequested?.Invoke(this, EventArgs.Empty)),
+                new Separator(),
+                _pauseContextItem,
+                CreateItem("Settings", SettingsGlyph, () => SettingsRequested?.Invoke(this, EventArgs.Empty)),
+                new Separator(),
+                CreateItem("Exit", "M6,2 H2.5 A1,1 0 0 0 1.5,3 V11 A1,1 0 0 0 2.5,12 H6 M9.2,4.5 L12.5,7 L9.2,9.5 M5.5,7 H12.2", () => ExitRequested?.Invoke(this, EventArgs.Empty))
+            }
         };
-        _pauseContextItem.CheckedChanged += (_, _) =>
-        {
-            if (_suppressPauseEvent)
-            {
-                return;
-            }
-
-            if (_pauseContextItem.Checked)
-            {
-                SetTooltipSafe("WinStickies · Context detection paused");
-            }
-            else
-            {
-                SetTooltipSafe(DefaultTooltip);
-            }
-
-            ContextPauseToggled?.Invoke(this, _pauseContextItem.Checked);
-        };
-        _menu.Items.Add(_pauseContextItem);
-
-        _menu.Items.Add("Settings…", null, (_, _) => SettingsRequested?.Invoke(this, EventArgs.Empty));
-        _menu.Items.Add(new WinForms.ToolStripSeparator());
-        _menu.Items.Add("Exit WinStickies", null, (_, _) => ExitRequested?.Invoke(this, EventArgs.Empty));
+        NativeFlyout.SetHasIconColumn(_menu, true);
+        _menuOwner = new HwndSource(new HwndSourceParameters("WinStickiesTrayMenu", 0, 0) { WindowStyle = 0 });
 
         _icon = LoadAppIcon();
 
@@ -64,8 +75,15 @@ public sealed class TrayService : IDisposable
         {
             Text = DefaultTooltip,
             Icon = _icon,
-            ContextMenuStrip = _menu,
             Visible = true
+        };
+
+        _notifyIcon.MouseUp += (_, e) =>
+        {
+            if (e.Button == WinForms.MouseButtons.Right)
+            {
+                OpenMenu();
+            }
         };
 
         _notifyIcon.MouseClick += (_, e) =>
@@ -79,6 +97,46 @@ public sealed class TrayService : IDisposable
         SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
     }
 
+    private void OpenMenu()
+    {
+        FluentThemeResources.Apply(_menu, _isDarkTheme());
+
+        // Without the foreground, Windows would not tell the menu about clicks outside it or about the keyboard.
+        ForegroundHelper.Activate(_menuOwner.Handle);
+        _menu.IsOpen = true;
+    }
+
+    private void OnPauseItemToggled(bool paused)
+    {
+        if (_suppressPauseEvent)
+        {
+            return;
+        }
+
+        SetTooltipSafe(paused ? "WinStickies · Context detection paused" : DefaultTooltip);
+        ContextPauseToggled?.Invoke(this, paused);
+    }
+
+    private static WpfMenuItem CreateItem(string header, string glyph, Action onClick)
+    {
+        var icon = new WpfPath
+        {
+            Data = Geometry.Parse(glyph),
+            StrokeThickness = 1.2,
+            StrokeStartLineCap = PenLineCap.Round,
+            StrokeEndLineCap = PenLineCap.Round,
+            StrokeLineJoin = PenLineJoin.Round,
+            Width = 14,
+            Height = 14,
+            Stretch = Stretch.Uniform
+        };
+        icon.SetResourceReference(Shape.StrokeProperty, "FluentMenuTextBrush");
+
+        var item = new WpfMenuItem { Header = header, Icon = icon };
+        item.Click += (_, _) => onClick();
+        return item;
+    }
+
     public void SetContextPaused(bool paused)
     {
         if (_disposed)
@@ -89,7 +147,7 @@ public sealed class TrayService : IDisposable
         _suppressPauseEvent = true;
         try
         {
-            _pauseContextItem.Checked = paused;
+            _pauseContextItem.IsChecked = paused;
         }
         finally
         {
@@ -106,7 +164,7 @@ public sealed class TrayService : IDisposable
             return;
         }
 
-        if (_pauseContextItem.Checked)
+        if (_pauseContextItem.IsChecked)
         {
             SetTooltipSafe("WinStickies · Context detection paused");
             return;
@@ -253,9 +311,9 @@ public sealed class TrayService : IDisposable
         SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
         _notifyIcon.Visible = false;
         _notifyIcon.Icon = null;
-        _notifyIcon.ContextMenuStrip = null;
         _notifyIcon.Dispose();
-        _menu.Dispose();
+        _menu.IsOpen = false;
+        _menuOwner.Dispose();
         _icon.Dispose();
     }
 }

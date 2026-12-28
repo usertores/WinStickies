@@ -68,6 +68,17 @@ public static class FluentThemeResources
             Set(resources, "FluentScrollThumbBrush", 0x48, 0xFF, 0xFF, 0xFF);
             Set(resources, "FluentScrollThumbHoverBrush", 0x70, 0xFF, 0xFF, 0xFF);
             Set(resources, "FluentScrollThumbDragBrush", 0x90, 0xFF, 0xFF, 0xFF);
+
+            // ToggleSwitch
+            Set(resources, "FluentToggleOffBgBrush", 0x19, 0x00, 0x00, 0x00);
+            Set(resources, "FluentToggleOffHoverBgBrush", 0x0B, 0xFF, 0xFF, 0xFF);
+            Set(resources, "FluentToggleOffStrokeBrush", 0xFF, 0x9E, 0x9E, 0x9E);
+            Set(resources, "FluentToggleOffKnobBrush", 0xFF, 0xCF, 0xCF, 0xCF);
+
+            // Title bar
+            Set(resources, "CaptionForegroundBrush", 0xFF, 0xFF, 0xFF, 0xFF);
+            Set(resources, "TitleBarHoverBrush", 0x18, 0xFF, 0xFF, 0xFF);
+            Set(resources, "TitleBarPressedBrush", 0x10, 0xFF, 0xFF, 0xFF);
         }
         else
         {
@@ -113,6 +124,17 @@ public static class FluentThemeResources
             Set(resources, "FluentScrollThumbBrush", 0x38, 0x00, 0x00, 0x00);
             Set(resources, "FluentScrollThumbHoverBrush", 0x60, 0x00, 0x00, 0x00);
             Set(resources, "FluentScrollThumbDragBrush", 0x80, 0x00, 0x00, 0x00);
+
+            // ToggleSwitch
+            Set(resources, "FluentToggleOffBgBrush", 0x06, 0x00, 0x00, 0x00);
+            Set(resources, "FluentToggleOffHoverBgBrush", 0x0F, 0x00, 0x00, 0x00);
+            Set(resources, "FluentToggleOffStrokeBrush", 0xFF, 0x8A, 0x8A, 0x8A);
+            Set(resources, "FluentToggleOffKnobBrush", 0xFF, 0x5D, 0x5D, 0x5D);
+
+            // Title bar
+            Set(resources, "CaptionForegroundBrush", 0xFF, 0x1B, 0x1B, 0x1B);
+            Set(resources, "TitleBarHoverBrush", 0x12, 0x00, 0x00, 0x00);
+            Set(resources, "TitleBarPressedBrush", 0x0A, 0x00, 0x00, 0x00);
         }
     }
 
@@ -169,6 +191,11 @@ public partial class FluentConfirmDialog : Window
         _defaultToCancel = isDanger && hasCancelButton;
         ConfirmButton.IsDefault = !_defaultToCancel;
         CancelButton.IsDefault = _defaultToCancel;
+
+        if (owner is HubWindow { IsDocked: true } || !DwmHelper.SupportsNativeFrame)
+        {
+            ScrimBorder.CornerRadius = new CornerRadius(0);
+        }
 
         ApplyTheme(isDark);
         PositionOverOwner(_ownerWindow, useSelfDpiTransform: false);
@@ -276,6 +303,7 @@ public partial class FluentConfirmDialog : Window
             // Clamp only if we had to expand beyond a tiny/collapsed owner window
             if (targetWidth > ownerWidth || targetHeight > ownerHeight)
             {
+                HideScrim();
                 var reference = useSelfDpiTransform ? this : owner;
                 var clamped = MonitorBoundsHelper.EnsureVisibleOnMonitor(reference, targetLeft, targetTop, targetWidth, targetHeight);
                 targetLeft = clamped.Left;
@@ -306,6 +334,7 @@ public partial class FluentConfirmDialog : Window
         var neededHeight = CardBorder.DesiredSize.Height + 32;
         if (neededHeight > Height)
         {
+            HideScrim();
             var delta = neededHeight - Height;
             Height = neededHeight;
             var adjustedTop = Top - delta / 2.0;
@@ -345,6 +374,9 @@ public partial class FluentConfirmDialog : Window
             CloseWithResult(false);
         }
     }
+
+    /// <summary>For owners smaller than the card, where the scrim would darken the desktop around them.</summary>
+    private void HideScrim() => ScrimBorder.Background = System.Windows.Media.Brushes.Transparent;
 
     private void ScrimBorder_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {

@@ -18,10 +18,15 @@
         Background="#F7F7F8"
         Loaded="Window_Loaded">
 
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="32"
+                      ResizeBorderThickness="0"
+                      CornerRadius="8"
+                      GlassFrameThickness="-1" />
+    </WindowChrome.WindowChrome>
+
     <Window.Resources>
         <SolidColorBrush x:Key="DlgSurfaceBrush" Color="#F7F7F8" />
-        <SolidColorBrush x:Key="DlgBorderBrush" Color="#D1D5DB" />
-        <SolidColorBrush x:Key="DlgHeaderBorderBrush" Color="#E5E7EB" />
         <SolidColorBrush x:Key="DlgInputBgBrush" Color="#FFFFFF" />
         <SolidColorBrush x:Key="DlgInputBorderBrush" Color="#CFD4DC" />
         <SolidColorBrush x:Key="DlgInputHoverBorderBrush" Color="#B6BDC8" />
@@ -44,6 +49,7 @@
             <Setter Property="SelectionBrush" Value="{DynamicResource DlgAccentBrush}" />
             <Setter Property="BorderBrush" Value="{DynamicResource DlgInputBorderBrush}" />
             <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="ContextMenu" Value="{StaticResource FluentTextBoxContextMenu}" />
             <Setter Property="FocusVisualStyle" Value="{x:Null}" />
             <Setter Property="Template">
                 <Setter.Value>
@@ -83,37 +89,6 @@
             </Setter>
         </Style>
 
-        <Style x:Key="DlgCloseButtonStyle" TargetType="Button">
-            <Setter Property="Width" Value="44" />
-            <Setter Property="VerticalAlignment" Value="Stretch" />
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="Foreground" Value="{DynamicResource DlgMutedBrush}" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Cursor" Value="Arrow" />
-            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bd"
-                                Background="{TemplateBinding Background}"
-                                CornerRadius="0,7,0,0">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#C42B1C" />
-                                <Setter Property="Foreground" Value="#FFFFFF" />
-                            </Trigger>
-                            <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#A82316" />
-                                <Setter Property="Foreground" Value="#FFFFFF" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
         <Style x:Key="DlgRemoveLinkButtonStyle" TargetType="Button">
             <Setter Property="Height" Value="32" />
             <Setter Property="Padding" Value="10,0" />
@@ -123,8 +98,7 @@
             <Setter Property="FontFamily" Value="Segoe UI Variable Text, Segoe UI" />
             <Setter Property="FontSize" Value="12.5" />
             <Setter Property="FontWeight" Value="Medium" />
-            <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="FocusVisualStyle" Value="{DynamicResource FluentCompactFocusVisualStyle}" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
@@ -150,60 +124,26 @@
     </Window.Resources>
 
     <Border Background="{DynamicResource DlgSurfaceBrush}"
-            BorderBrush="{DynamicResource DlgBorderBrush}"
-            BorderThickness="1"
-            CornerRadius="8"
             ClipToBounds="True"
             RenderOptions.ClearTypeHint="Enabled">
         <StackPanel>
-            <!-- Draggable header -->
-            <Border BorderBrush="{DynamicResource DlgHeaderBorderBrush}"
-                    BorderThickness="0,0,0,1"
-                    Background="Transparent"
-                    MouseLeftButtonDown="Header_MouseLeftButtonDown">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
+            <!-- Title bar -->
+            <Grid Height="32">
+                <TextBlock x:Name="DialogTitleText"
+                           Style="{StaticResource CaptionTitleTextStyle}"
+                           Text="Insert link"
+                           FontSize="12"
+                           Foreground="{DynamicResource DlgTextBrush}"
+                           Margin="14,0,0,0"
+                           VerticalAlignment="Center" />
 
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="14,10,8,10">
-                        <Path Data="M6.5,8.5 L9.5,5.5 M8,4 L9.2,2.8 A2.4,2.4 0 0 1 12.6,6.2 L10.8,8 A2.4,2.4 0 0 1 7.8,8.3 M7.2,10 L6,11.2 A2.4,2.4 0 0 1 2.6,7.8 L4.4,6 A2.4,2.4 0 0 1 7.4,5.7"
-                              Stroke="{DynamicResource DlgAccentBrush}"
-                              StrokeThickness="1.35"
-                              StrokeStartLineCap="Round"
-                              StrokeEndLineCap="Round"
-                              Width="14"
-                              Height="14"
-                              Stretch="Uniform"
-                              Margin="0,0,8,0"
-                              VerticalAlignment="Center" />
-                        <TextBlock x:Name="DialogTitleText"
-                                   Text="Insert link"
-                                   FontSize="13.5"
-                                   FontWeight="SemiBold"
-                                   Foreground="{DynamicResource DlgTextBrush}"
-                                   VerticalAlignment="Center" />
-                    </StackPanel>
-
-                    <Button Grid.Column="1"
-                            Style="{StaticResource DlgCloseButtonStyle}"
-                            ToolTip="Close (Esc)"
-                            IsCancel="True">
-                        <Path Data="M0.5,0.5 L9.5,9.5 M9.5,0.5 L0.5,9.5"
-                              Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
-                              StrokeThickness="1.15"
-                              StrokeStartLineCap="Round"
-                              StrokeEndLineCap="Round"
-                              Width="10"
-                              Height="10"
-                              Stretch="None" />
-                    </Button>
-                </Grid>
-            </Border>
+                <Button Style="{StaticResource CaptionCloseButtonStyle}"
+                        HorizontalAlignment="Right"
+                        IsCancel="True" />
+            </Grid>
 
             <!-- Form body -->
-            <StackPanel Margin="14,12,14,14">
+            <StackPanel Margin="14,8,14,14">
                 <TextBlock Text="URL"
                            FontSize="11.5"
                            FontWeight="SemiBold"
@@ -211,7 +151,6 @@
                            Margin="0,0,0,4" />
                 <TextBox x:Name="UrlTextBox"
                          Style="{StaticResource DlgTextBoxStyle}"
-                         ToolTip="Example: https://example.com"
                          TextChanged="UrlTextBox_TextChanged" />
 
                 <TextBlock Text="Optional text"
@@ -220,8 +159,7 @@
                            Foreground="{DynamicResource DlgMutedBrush}"
                            Margin="0,10,0,4" />
                 <TextBox x:Name="LinkTextBox"
-                         Style="{StaticResource DlgTextBoxStyle}"
-                         ToolTip="Uses the URL if left empty" />
+                         Style="{StaticResource DlgTextBoxStyle}" />
 
                 <TextBlock x:Name="ErrorText"
                            Visibility="Collapsed"

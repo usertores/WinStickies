@@ -2,6 +2,7 @@
              x:Name="RootControl"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:WinStickies.App.Controls"
              xmlns:views="clr-namespace:WinStickies.App.Views"
              SnapsToDevicePixels="True"
              UseLayoutRounding="True"
@@ -26,9 +27,6 @@
         <SolidColorBrush x:Key="FmtComboItemHoverBrush" Color="#12000000" />
         <SolidColorBrush x:Key="FmtComboItemSelectedBrush" Color="#1F0067C0" />
 
-        <SolidColorBrush x:Key="FmtScrollThumbBrush" Color="#3A000000" />
-        <SolidColorBrush x:Key="FmtScrollThumbHoverBrush" Color="#5C000000" />
-
         <SolidColorBrush x:Key="FmtAccentBrush" Color="#0067C0" />
 
         <SolidColorBrush x:Key="FmtPopupBgBrush" Color="#FFFFFF" />
@@ -40,6 +38,7 @@
 
         <!-- Fluent Toolbar Button -->
         <Style x:Key="FmtButtonStyle" TargetType="Button">
+            <Setter Property="AutomationProperties.Name" Value="{Binding ToolTip, RelativeSource={RelativeSource Self}}" />
             <Setter Property="MinWidth" Value="23" />
             <Setter Property="Height" Value="23" />
             <Setter Property="Padding" Value="4,0" />
@@ -49,9 +48,8 @@
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="Foreground" Value="{Binding Foreground, ElementName=RootControl}" />
             <Setter Property="FontSize" Value="11" />
-            <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Focusable" Value="False" />
-            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="FocusVisualStyle" Value="{DynamicResource FluentCompactFocusVisualStyle}" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
@@ -97,46 +95,6 @@
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
 
-        <!-- Slim ScrollBar for ComboBox Dropdown -->
-        <Style x:Key="FmtScrollThumbStyle" TargetType="Thumb">
-            <Setter Property="OverridesDefaultStyle" Value="True" />
-            <Setter Property="IsTabStop" Value="False" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Thumb">
-                        <Border x:Name="ThumbBd"
-                                Background="{DynamicResource FmtScrollThumbBrush}"
-                                CornerRadius="3"
-                                Margin="2,0" />
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="ThumbBd" Property="Background" Value="{DynamicResource FmtScrollThumbHoverBrush}" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
-        <Style x:Key="FmtDropdownScrollBarStyle" TargetType="ScrollBar">
-            <Setter Property="Width" Value="8" />
-            <Setter Property="MinWidth" Value="8" />
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="ScrollBar">
-                        <Grid Background="Transparent">
-                            <Track x:Name="PART_Track" IsDirectionReversed="True">
-                                <Track.Thumb>
-                                    <Thumb Style="{StaticResource FmtScrollThumbStyle}" />
-                                </Track.Thumb>
-                            </Track>
-                        </Grid>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
         <!-- Fluent ComboBoxItem -->
         <Style x:Key="FluentComboBoxItemStyle" TargetType="ComboBoxItem">
             <Setter Property="OverridesDefaultStyle" Value="True" />
@@ -145,7 +103,6 @@
             <Setter Property="FontSize" Value="11.5" />
             <Setter Property="Foreground" Value="{DynamicResource FmtComboDropdownForegroundBrush}" />
             <Setter Property="Background" Value="Transparent" />
-            <Setter Property="Cursor" Value="Hand" />
             <Setter Property="FocusVisualStyle" Value="{x:Null}" />
             <Setter Property="SnapsToDevicePixels" Value="True" />
             <Setter Property="Template">
@@ -233,7 +190,7 @@
             <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
             <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Auto" />
             <Setter Property="ScrollViewer.CanContentScroll" Value="True" />
-            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="FocusVisualStyle" Value="{DynamicResource FluentCompactFocusVisualStyle}" />
             <Setter Property="IsTabStop" Value="False" />
             <Setter Property="SnapsToDevicePixels" Value="True" />
             <Setter Property="ItemsPanel">
@@ -251,7 +208,6 @@
                                           Template="{StaticResource FluentComboBoxToggleButtonTemplate}"
                                           Focusable="False"
                                           ClickMode="Press"
-                                          Cursor="Hand"
                                           IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}" />
                             <ContentPresenter x:Name="ContentSite"
                                               IsHitTestVisible="False"
@@ -264,45 +220,23 @@
                                               HorizontalAlignment="Left" />
                             <Popup x:Name="Popup"
                                    Placement="Bottom"
-                                   HorizontalOffset="-6"
+                                   VerticalOffset="4"
                                    IsOpen="{TemplateBinding IsDropDownOpen}"
-                                   AllowsTransparency="True"
-                                   Focusable="False"
-                                   PopupAnimation="Fade">
-                                <Grid Margin="6,3,6,8">
-                                    <Border CornerRadius="8"
-                                            Background="{DynamicResource FmtComboDropdownBgBrush}"
-                                            IsHitTestVisible="False">
-                                        <Border.Effect>
-                                            <DropShadowEffect BlurRadius="14"
-                                                              ShadowDepth="3"
-                                                              Direction="270"
-                                                              Opacity="0.18"
-                                                              Color="#000000" />
-                                        </Border.Effect>
-                                    </Border>
-                                    <Border x:Name="DropDownBorder"
-                                            MinWidth="{TemplateBinding ActualWidth}"
-                                            MaxHeight="{TemplateBinding MaxDropDownHeight}"
-                                            Background="{DynamicResource FmtComboDropdownBgBrush}"
-                                            BorderBrush="{DynamicResource FmtComboDropdownBorderBrush}"
-                                            BorderThickness="1"
-                                            CornerRadius="8"
-                                            Padding="4"
-                                            RenderOptions.ClearTypeHint="Enabled"
-                                            TextOptions.TextFormattingMode="Display"
-                                            TextOptions.TextRenderingMode="ClearType">
-                                        <ScrollViewer SnapsToDevicePixels="True"
-                                                      CanContentScroll="True"
-                                                      HorizontalScrollBarVisibility="Disabled"
-                                                      VerticalScrollBarVisibility="Auto">
-                                            <ScrollViewer.Resources>
-                                                <Style TargetType="ScrollBar" BasedOn="{StaticResource FmtDropdownScrollBarStyle}" />
-                                            </ScrollViewer.Resources>
-                                            <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained" />
-                                        </ScrollViewer>
-                                    </Border>
-                                </Grid>
+                                   AllowsTransparency="False"
+                                   Focusable="False">
+                                <controls:FlyoutSurface x:Name="DropDownBorder"
+                                                        SurfaceBrush="{DynamicResource FmtComboDropdownBgBrush}"
+                                                        BorderBrush="{DynamicResource FmtComboDropdownBorderBrush}"
+                                                        MinWidth="{TemplateBinding ActualWidth}"
+                                                        MaxHeight="{TemplateBinding MaxDropDownHeight}"
+                                                        Padding="4">
+                                    <ScrollViewer Style="{StaticResource FluentScrollViewerStyle}"
+                                              CanContentScroll="True"
+                                                  HorizontalScrollBarVisibility="Disabled"
+                                                  VerticalScrollBarVisibility="Auto">
+                                        <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained" />
+                                    </ScrollViewer>
+                                </controls:FlyoutSurface>
                             </Popup>
                         </Grid>
                     </ControlTemplate>
@@ -315,9 +249,8 @@
             <Setter Property="Width" Value="18" />
             <Setter Property="Height" Value="18" />
             <Setter Property="Margin" Value="2" />
-            <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Focusable" Value="False" />
-            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="FocusVisualStyle" Value="{DynamicResource FluentCompactFocusVisualStyle}" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
@@ -359,7 +292,7 @@
                           Style="{StaticResource FluentComboBoxStyle}"
                           MinWidth="100"
                           Margin="0,1,4,1"
-                          ToolTip="Font family"
+                          AutomationProperties.Name="Font family"
                           SelectionChanged="FontFamilyCombo_SelectionChanged" />
 
                 <Button Grid.Column="1"
@@ -373,7 +306,7 @@
                           Style="{StaticResource FluentComboBoxStyle}"
                           Width="50"
                           Margin="1,1"
-                          ToolTip="Font size"
+                          AutomationProperties.Name="Font size"
                           SelectionChanged="FontSizeCombo_SelectionChanged" />
 
                 <Button Grid.Column="3"
@@ -540,108 +473,72 @@
             <Popup x:Name="TextColorPopup"
                    PlacementTarget="{Binding ElementName=TextColorMenuButton}"
                    Placement="Bottom"
-                   HorizontalOffset="-6"
+                   VerticalOffset="4"
                    StaysOpen="False"
-                   AllowsTransparency="True"
-                   PopupAnimation="Fade"
+                   AllowsTransparency="False"
                    Closed="TextColorPopup_Closed">
-                <Grid Margin="6,3,6,8">
-                    <Border CornerRadius="8"
-                            Background="{DynamicResource FmtPopupBgBrush}"
-                            IsHitTestVisible="False">
-                        <Border.Effect>
-                            <DropShadowEffect BlurRadius="10"
-                                              ShadowDepth="2"
-                                              Opacity="0.18"
-                                              Color="#000000" />
-                        </Border.Effect>
-                    </Border>
-                    <Border Background="{DynamicResource FmtPopupBgBrush}"
-                            BorderBrush="{DynamicResource FmtPopupBorderBrush}"
-                            BorderThickness="1"
-                            CornerRadius="8"
-                            Padding="6"
-                            RenderOptions.ClearTypeHint="Enabled"
-                            TextOptions.TextFormattingMode="Display"
-                            TextOptions.TextRenderingMode="ClearType">
-                        <StackPanel Orientation="Horizontal">
-                            <Button Style="{StaticResource SwatchButtonStyle}"
-                                    Background="{DynamicResource FmtClearSwatchBgBrush}"
-                                    Foreground="{DynamicResource FmtComboDropdownForegroundBrush}"
-                                    ToolTip="Default color"
-                                    Tag=""
-                                    Click="TextColorSwatch_Click">
-                                <Path Data="M1.5,1.5 L6.5,6.5 M6.5,1.5 L1.5,6.5"
-                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
-                                      StrokeThickness="1.25"
-                                      StrokeStartLineCap="Round"
-                                      Width="8"
-                                      Height="8"
-                                      Stretch="None" />
-                            </Button>
-                            <Button Style="{StaticResource SwatchButtonStyle}" Background="#1E1E1E" ToolTip="Charcoal" Tag="#1E1E1E" Click="TextColorSwatch_Click" />
-                            <Button Style="{StaticResource SwatchButtonStyle}" Background="#F3F4F6" ToolTip="Light" Tag="#F3F4F6" Click="TextColorSwatch_Click" />
-                            <Button Style="{StaticResource SwatchButtonStyle}" Background="#D92D20" ToolTip="Red" Tag="#D92D20" Click="TextColorSwatch_Click" />
-                            <Button Style="{StaticResource SwatchButtonStyle}" Background="#D97706" ToolTip="Orange" Tag="#D97706" Click="TextColorSwatch_Click" />
-                            <Button Style="{StaticResource SwatchButtonStyle}" Background="#15803D" ToolTip="Green" Tag="#15803D" Click="TextColorSwatch_Click" />
-                            <Button Style="{StaticResource SwatchButtonStyle}" Background="#1D4ED8" ToolTip="Blue" Tag="#1D4ED8" Click="TextColorSwatch_Click" />
-                            <Button Style="{StaticResource SwatchButtonStyle}" Background="#7C3AED" ToolTip="Purple" Tag="#7C3AED" Click="TextColorSwatch_Click" />
-                        </StackPanel>
-                    </Border>
-                </Grid>
+                <controls:FlyoutSurface SurfaceBrush="{DynamicResource FmtPopupBgBrush}"
+                                        BorderBrush="{DynamicResource FmtPopupBorderBrush}"
+                                        Padding="6">
+                    <StackPanel Orientation="Horizontal">
+                        <Button Style="{StaticResource SwatchButtonStyle}"
+                                Background="{DynamicResource FmtClearSwatchBgBrush}"
+                                Foreground="{DynamicResource FmtComboDropdownForegroundBrush}"
+                                AutomationProperties.Name="Default color"
+                                Tag=""
+                                Click="TextColorSwatch_Click">
+                            <Path Data="M1.5,1.5 L6.5,6.5 M6.5,1.5 L1.5,6.5"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                  StrokeThickness="1.25"
+                                  StrokeStartLineCap="Round"
+                                  Width="8"
+                                  Height="8"
+                                  Stretch="None" />
+                        </Button>
+                        <Button Style="{StaticResource SwatchButtonStyle}" Background="#1E1E1E" AutomationProperties.Name="Charcoal" Tag="#1E1E1E" Click="TextColorSwatch_Click" />
+                        <Button Style="{StaticResource SwatchButtonStyle}" Background="#F3F4F6" AutomationProperties.Name="Light" Tag="#F3F4F6" Click="TextColorSwatch_Click" />
+                        <Button Style="{StaticResource SwatchButtonStyle}" Background="#D92D20" AutomationProperties.Name="Red" Tag="#D92D20" Click="TextColorSwatch_Click" />
+                        <Button Style="{StaticResource SwatchButtonStyle}" Background="#D97706" AutomationProperties.Name="Orange" Tag="#D97706" Click="TextColorSwatch_Click" />
+                        <Button Style="{StaticResource SwatchButtonStyle}" Background="#15803D" AutomationProperties.Name="Green" Tag="#15803D" Click="TextColorSwatch_Click" />
+                        <Button Style="{StaticResource SwatchButtonStyle}" Background="#1D4ED8" AutomationProperties.Name="Blue" Tag="#1D4ED8" Click="TextColorSwatch_Click" />
+                        <Button Style="{StaticResource SwatchButtonStyle}" Background="#7C3AED" AutomationProperties.Name="Purple" Tag="#7C3AED" Click="TextColorSwatch_Click" />
+                    </StackPanel>
+                </controls:FlyoutSurface>
             </Popup>
 
             <!-- Highlight Color Swatch Popup -->
             <Popup x:Name="HighlightPopup"
                    PlacementTarget="{Binding ElementName=HighlightMenuButton}"
                    Placement="Bottom"
-                   HorizontalOffset="-6"
+                   VerticalOffset="4"
                    StaysOpen="False"
-                   AllowsTransparency="True"
-                   PopupAnimation="Fade"
+                   AllowsTransparency="False"
                    Closed="HighlightPopup_Closed">
-                <Grid Margin="6,3,6,8">
-                    <Border CornerRadius="8"
-                            Background="{DynamicResource FmtPopupBgBrush}"
-                            IsHitTestVisible="False">
-                        <Border.Effect>
-                            <DropShadowEffect BlurRadius="10"
-                                              ShadowDepth="2"
-                                              Opacity="0.18"
-                                              Color="#000000" />
-                        </Border.Effect>
-                    </Border>
-                    <Border Background="{DynamicResource FmtPopupBgBrush}"
-                            BorderBrush="{DynamicResource FmtPopupBorderBrush}"
-                            BorderThickness="1"
-                            CornerRadius="8"
-                            Padding="6"
-                            RenderOptions.ClearTypeHint="Enabled"
-                            TextOptions.TextFormattingMode="Display"
-                            TextOptions.TextRenderingMode="ClearType">
-                        <StackPanel Orientation="Horizontal">
-                            <Button Style="{StaticResource SwatchButtonStyle}"
-                                    Background="{DynamicResource FmtClearSwatchBgBrush}"
-                                    Foreground="{DynamicResource FmtComboDropdownForegroundBrush}"
-                                    ToolTip="Remove highlight"
-                                    Tag=""
-                                    Click="HighlightSwatch_Click">
-                                <Path Data="M1.5,1.5 L6.5,6.5 M6.5,1.5 L1.5,6.5"
-                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
-                                      StrokeThickness="1.25"
-                                      StrokeStartLineCap="Round"
-                                      Width="8"
-                                      Height="8"
-                                      Stretch="None" />
-                            </Button>
-                            <Button Style="{StaticResource SwatchButtonStyle}" Background="#FDE047" ToolTip="Yellow" Tag="#FDE047" Click="HighlightSwatch_Click" />
-                            <Button Style="{StaticResource SwatchButtonStyle}" Background="#86EFAC" ToolTip="Green" Tag="#86EFAC" Click="HighlightSwatch_Click" />
-                            <Button Style="{StaticResource SwatchButtonStyle}" Background="#93C5FD" ToolTip="Blue" Tag="#93C5FD" Click="HighlightSwatch_Click" />
-                            <Button Style="{StaticResource SwatchButtonStyle}" Background="#F9A8D4" ToolTip="Pink" Tag="#F9A8D4" Click="HighlightSwatch_Click" />
-                            <Button Style="{StaticResource SwatchButtonStyle}" Background="#DDD6FE" ToolTip="Lavender" Tag="#DDD6FE" Click="HighlightSwatch_Click" />
-                        </StackPanel>
-                    </Border>
-                </Grid>
+                <controls:FlyoutSurface SurfaceBrush="{DynamicResource FmtPopupBgBrush}"
+                                        BorderBrush="{DynamicResource FmtPopupBorderBrush}"
+                                        Padding="6">
+                    <StackPanel Orientation="Horizontal">
+                        <Button Style="{StaticResource SwatchButtonStyle}"
+                                Background="{DynamicResource FmtClearSwatchBgBrush}"
+                                Foreground="{DynamicResource FmtComboDropdownForegroundBrush}"
+                                AutomationProperties.Name="Remove highlight"
+                                Tag=""
+                                Click="HighlightSwatch_Click">
+                            <Path Data="M1.5,1.5 L6.5,6.5 M6.5,1.5 L1.5,6.5"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                  StrokeThickness="1.25"
+                                  StrokeStartLineCap="Round"
+                                  Width="8"
+                                  Height="8"
+                                  Stretch="None" />
+                        </Button>
+                        <Button Style="{StaticResource SwatchButtonStyle}" Background="#FDE047" AutomationProperties.Name="Yellow" Tag="#FDE047" Click="HighlightSwatch_Click" />
+                        <Button Style="{StaticResource SwatchButtonStyle}" Background="#86EFAC" AutomationProperties.Name="Green" Tag="#86EFAC" Click="HighlightSwatch_Click" />
+                        <Button Style="{StaticResource SwatchButtonStyle}" Background="#93C5FD" AutomationProperties.Name="Blue" Tag="#93C5FD" Click="HighlightSwatch_Click" />
+                        <Button Style="{StaticResource SwatchButtonStyle}" Background="#F9A8D4" AutomationProperties.Name="Pink" Tag="#F9A8D4" Click="HighlightSwatch_Click" />
+                        <Button Style="{StaticResource SwatchButtonStyle}" Background="#DDD6FE" AutomationProperties.Name="Lavender" Tag="#DDD6FE" Click="HighlightSwatch_Click" />
+                    </StackPanel>
+                </controls:FlyoutSurface>
             </Popup>
         </StackPanel>
     </Border>
