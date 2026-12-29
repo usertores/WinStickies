@@ -50,6 +50,7 @@ public partial class StickyNoteWindow : Window
     private bool _editorRevealed;
     private bool _formatToolbarVisible;
     private bool _geometryDirty;
+    private bool _placementPending;
     private bool _customTitleLocked;
     private string? _lastEditorMarkdown;
     private SelectionFormatState? _lastSelectionState;
@@ -128,6 +129,7 @@ public partial class StickyNoteWindow : Window
         Loaded += OnLoaded;
         LocationChanged += (_, _) => ScheduleGeometrySave();
         SizeChanged += (_, _) => ScheduleGeometrySave();
+        StateChanged += OnStateChanged;
         Activated += (_, _) =>
         {
             _manager.NotifyNoteActivated(_note.Id);
@@ -236,9 +238,7 @@ public partial class StickyNoteWindow : Window
         ApplyFrameTheme();
         WindowOpacityHelper.Apply(this, _note.Opacity);
 
-        var safeRect = MonitorBoundsHelper.EnsureVisibleOnMonitor(this, Left, Top, Width, Height);
-        Left = safeRect.Left;
-        Top = safeRect.Top;
+        var hasPlacement = RestorePlacement(opening: true);
         _note.X = Left;
         _note.Y = Top;
 
@@ -253,6 +253,22 @@ public partial class StickyNoteWindow : Window
         {
             CaptureVirtualDesktop();
         }
+
+        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
+        {
+            if (_isClosing || _isClosed)
+            {
+                return;
+            }
+
+            if (hasPlacement)
+            {
+                // WPF positions the window again when showing it, in units that are not exact across display scalings.
+                RestorePlacement();
+            }
+
+            RecordPlacement();
+        });
     }
 
     private async void OnLoaded(object sender, RoutedEventArgs e)
@@ -1450,6 +1466,84 @@ public partial class StickyNoteWindow : Window
         }
     }
 
+    /// <summary>
+    /// Puts the note back where it was with the displays connected now. Without a saved place, it only makes sure
+    /// that the note is on screen and returns <c>false</c>.
+    /// </summary>
+    private bool RestorePlacement(bool opening = false)
+    {
+        if (_manager.FindPlacement(_note.Id) is { } placement)
+        {
+            // The first move takes the note to its display, whose scaling the size depends on. Changing the scaling
+            // or the size can shift the window, so the position is set again at the end.
+            DisplayLayoutHelper.MoveTo(this, placement.X, placement.Y);
+            Width = Math.Max(placement.Width, MinWidth);
+            _note.ExpandedHeight = Math.Max(placement.ExpandedHeight, MinExpandedHeightDip);
+            if (!_note.IsCollapsed)
+            {
+                Height = _note.ExpandedHeight;
+            }
+
+            DisplayLayoutHelper.MoveTo(this, placement.X, placement.Y);
+            if (opening)
+            {
+                // Showing the window for the first time applies these properties, not the native position.
+                var dpi = VisualTreeHelper.GetDpi(this);
+                Left = placement.X / dpi.DpiScaleX;
+                Top = placement.Y / dpi.DpiScaleY;
+            }
+
+            if (DisplayLayoutHelper.IsOnAnyDisplay(this))
+            {
+                return true;
+            }
+        }
+
+        var safeRect = MonitorBoundsHelper.EnsureVisibleOnMonitor(this, Left, Top, Width, Height);
+        Left = safeRect.Left;
+        Top = safeRect.Top;
+        return false;
+    }
+
+    public void RestorePlacementAfterDisplayChange()
+    {
+        if (!IsLoaded || _isClosing || _isClosed)
+        {
+            return;
+        }
+
+        // Windows 11 minimizes the windows of a display that is unplugged. A minimized window cannot be moved,
+        // so the note goes to its place when it is restored.
+        _placementPending = WindowState != WindowState.Normal;
+        if (_placementPending)
+        {
+            return;
+        }
+
+        RestorePlacement();
+        RecordPlacement();
+        ScheduleGeometrySave();
+    }
+
+    private void OnStateChanged(object? sender, EventArgs e)
+    {
+        if (_placementPending && WindowState == WindowState.Normal)
+        {
+            // Wait until Windows has finished restoring the window.
+            Dispatcher.BeginInvoke(DispatcherPriority.Background, RestorePlacementAfterDisplayChange);
+        }
+    }
+
+    private void RecordPlacement()
+    {
+        if (!_placementPending &&
+            WindowState == WindowState.Normal &&
+            DisplayLayoutHelper.TryGetPosition(this, out var x, out var y))
+        {
+            _manager.SavePlacement(_note.Id, x, y, Width, _note.IsCollapsed ? _note.ExpandedHeight : Height);
+        }
+    }
+
     private void FlushGeometrySave()
     {
         _geometrySaveTimer.Stop();
@@ -1462,6 +1556,7 @@ public partial class StickyNoteWindow : Window
         UpdateGeometrySnapshot(); // The size seen by the last event may be the one from the middle of a restore.
         CaptureVirtualDesktop(saveIfChanged: false);
         _manager.SaveNoteWindowState(_note, notifyCatalog: false);
+        RecordPlacement();
     }
 
     private async Task FlushAndCloseAsync()
@@ -1505,6 +1600,7 @@ public partial class StickyNoteWindow : Window
             {
                 UpdateGeometrySnapshot();
                 CaptureVirtualDesktop(saveIfChanged: false);
+                RecordPlacement();
             }
 
             if (!_isShutdownClose)

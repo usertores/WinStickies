@@ -182,15 +182,11 @@ WinStickies is free and open source: https://github.com/usertores/WinStickies
 ```
 
 ### What's New in This Version
-Text sent with 1.0.7. Rewrite it for each version with what changed since the last one in the Store:
+Text for 1.0.8. Rewrite it for each version with what changed since the last one in the Store:
 
 ```text
-• LaTeX formulas: type $$ and Enter to start one, and press Enter twice to leave it.
-• Edit notes directly in the list.
-• Two more colors, Gray and Charcoal.
-• Text alignment, line spacing, and text size for just the words you select.
-• A single Translucent switch replaces the opacity slider.
-• Title bars, menus and window frames are now the ones Windows 11 draws.
+• Notes go back to their place when you reconnect a monitor, even if you closed the app in between.
+• They also return to their place after a temporary change of screen resolution.
 ```
 
 ### Product Features (Store bullet list, max 20)

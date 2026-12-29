@@ -90,6 +90,18 @@ public sealed class DatabaseInitializer
                 FOREIGN KEY (note_id) REFERENCES notes(id) ON DELETE CASCADE
             );
 
+            CREATE TABLE IF NOT EXISTS note_placements (
+                note_id TEXT NOT NULL,
+                arrangement TEXT NOT NULL,
+                x INTEGER NOT NULL,
+                y INTEGER NOT NULL,
+                width REAL NOT NULL,
+                expanded_height REAL NOT NULL,
+                updated_at_utc TEXT NOT NULL,
+                PRIMARY KEY (note_id, arrangement),
+                FOREIGN KEY (note_id) REFERENCES notes(id) ON DELETE CASCADE
+            );
+
             CREATE TABLE IF NOT EXISTS app_settings (
                 key TEXT PRIMARY KEY,
                 value TEXT NOT NULL

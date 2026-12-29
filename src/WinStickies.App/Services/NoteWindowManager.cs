@@ -16,6 +16,7 @@ public sealed class NoteWindowManager
     private readonly AttachmentRepository? _attachmentRepository;
     private readonly string _attachmentsDirectory;
     private readonly Dictionary<string, StickyNoteWindow> _openWindows = new(StringComparer.Ordinal);
+    private readonly DisplayChangeTracker _displays;
     private string? _lastActiveNoteId;
 
     public event EventHandler? NotesCatalogChanged;
@@ -69,7 +70,8 @@ public sealed class NoteWindowManager
         NoteRepository repository,
         SharedWebViewEnvironment webViewEnv,
         AttachmentRepository? attachmentRepository = null,
-        string? attachmentsDirectory = null)
+        string? attachmentsDirectory = null,
+        DisplayChangeTracker? displays = null)
     {
         _repository = repository;
         _webViewEnv = webViewEnv;
@@ -80,6 +82,14 @@ public sealed class NoteWindowManager
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                 "WinStickies",
                 "attachments");
+        _displays = displays ?? new DisplayChangeTracker();
+        _displays.Settled += (_, _) =>
+        {
+            foreach (var win in _openWindows.Values.ToList())
+            {
+                win.RestorePlacementAfterDisplayChange();
+            }
+        };
     }
 
     public IReadOnlyList<StickyNote> GetAllNotes(bool includeArchived = false) => _repository.GetAll(includeArchived);
@@ -273,6 +283,21 @@ public sealed class NoteWindowManager
         if (_repository.UpdateGeometryAndWindowState(note) && notifyCatalog)
         {
             NotesCatalogChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    /// <summary>The place the note should have with the displays connected now, if there is one.</summary>
+    public NotePlacement? FindPlacement(string noteId) =>
+        _displays.TryGetArrangement(out var arrangement)
+            ? DisplayArrangement.Resolve(_repository.GetPlacements(noteId), arrangement)
+            : null;
+
+    /// <summary>Remembers the place of a note for the connected displays, unless they are changing.</summary>
+    public void SavePlacement(string noteId, int x, int y, double width, double expandedHeight)
+    {
+        if (_displays.TryGetArrangement(out var arrangement))
+        {
+            _repository.SavePlacement(noteId, new NotePlacement(arrangement, x, y, width, expandedHeight));
         }
     }
 
@@ -541,5 +566,6 @@ public sealed class NoteWindowManager
             win.CloseForShutdown();
         }
         _openWindows.Clear();
+        _displays.Dispose();
     }
 }

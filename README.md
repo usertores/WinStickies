@@ -91,6 +91,7 @@ Every note runs **TipTap / ProseMirror** inside a **single shared `CoreWebView2E
 - **Translucent notes** — right-click the title bar and choose **Translucent**, as in macOS Stickies.
 - **Drag, drop & paste images** — stored locally in `%LocalAppData%\WinStickies\attachments\`, resizable directly inside the note, and bundled cleanly on `.md` export.
 - **Window Shade & Magnetic Snap** — double-click any note header to roll it up into a sleek `32 px` bar, and snap notes effortlessly against monitor work areas and each other across multi-monitor setups.
+- **Notes remember their monitor** — unplug a display and plug it back in, and every note returns to where you left it, even if you closed the app in between.
 
 <div align="center">
   <img src="docs/images/feature-editor-themes.png" alt="WinStickies advanced typography drawer, dark charcoal code block note, and collapsed Window Shade" width="88%" />
@@ -213,7 +214,7 @@ WinStickies is structured into clean, decoupled layers with zero UI or Win32 dep
 | **`src/WinStickies.Interop`** | Centralized Win32 via **`CsWin32`** (`NativeMethods.txt`): `DwmHelper` (Mica/Acrylic & rounded corners), `AppBarDockHelper`, `MagneticSnapEngine`, `WindowShadeHelper`, `WindowOpacityHelper`, `VirtualDesktopHelper`, `ForegroundWindowWatcher`, `BrowserUrlExtractor`, and `WindowIconExtractor`. |
 | **`src/WinStickies.App`** | Native WPF Fluent UI (`PerMonitorV2` DPI-aware), `SharedWebViewEnvironment`, `HubWindow`, `StickyNoteWindow`, `FormatToolbarControl`, `SettingsWindow`, `TrayService`, and Markdown export. |
 | **`src/editor-web`** | Local TipTap / ProseMirror editor (TypeScript + Vite), compiled offline into `src/WinStickies.App/Assets/editor`. |
-| **`tests/WinStickies.Core.Tests`** | **239 xUnit tests** covering context matching, persistence, privacy filtering, settings, and Markdown preview parsing. |
+| **`tests/WinStickies.Core.Tests`** | **245 xUnit tests** covering context matching, persistence, privacy filtering, settings, and Markdown preview parsing. |
 
 <details>
 <summary><strong>📂 Project layout & runtime data paths</strong></summary>
@@ -237,7 +238,7 @@ WinStickies/
 │   ├── WinStickies.App/           # WPF Fluent UI, Hub, notes & shared WebView2
 │   └── editor-web/                # Offline TipTap + Vite frontend
 ├── tests/
-│   └── WinStickies.Core.Tests/    # 233 xUnit unit tests
+│   └── WinStickies.Core.Tests/    # 245 xUnit unit tests
 └── website/                       # Static landing site & /privacy for Cloudflare Pages
 ```
 

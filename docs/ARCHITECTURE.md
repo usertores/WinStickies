@@ -12,6 +12,7 @@
 - **SQLite (`%LocalAppData%\WinStickies\winstickies.db`):**
   - `notes`: contenido Markdown, tema, geometría (`x, y, width, height`), estado `is_collapsed` + `expanded_height`, `always_on_top`, `opacity`, tipografía, orden y archivado.
   - `context_links`: vínculos de cada nota a `App`, `Domain`, `Url`, `FilePath` o `WindowTitle`.
+  - `note_placements`: posición y tamaño de cada nota para cada disposición de pantallas.
   - `attachments`: imágenes locales guardadas en `%LocalAppData%\WinStickies\attachments\` referenciadas de forma segura.
 - **`ContextMatcher`:** puntúa y prioriza sugerencias según especificidad:
   1. `Url` exacta (100 pts)
@@ -28,11 +29,13 @@
   - Área útil del monitor activo (`MonitorFromRect` + `GetMonitorInfo` -> `rcWork`, respetando la barra de tareas).
   - Esquinas de pantalla.
   - Bordes externos e internos de todas las demás notas abiertas.
+- **`DisplayLayoutHelper`:** enumera las pantallas conectadas (modelo, límites en píxeles físicos y DPI) y mueve una ventana en píxeles físicos sin pasar por el snapping.
 - **`WindowShadeHelper`:** gestiona el doble clic en la barra superior guardando `ExpandedHeight` y reduciendo la ventana a ~30 DIPs con el título visible.
 - **`ForegroundWindowWatcher`:** usa `SetWinEventHook(EVENT_SYSTEM_FOREGROUND)` y `EVENT_OBJECT_NAMECHANGE` (con debounce) para notificar cambios de ventana activa.
 - **`BrowserUrlExtractor`:** usa `System.Windows.Automation` (UI Automation) para leer la barra de direcciones de Chrome, Edge, Brave, Arc y Firefox, y heurísticas de título/ventana para detectar archivos activos.
 
 ### `WinStickies.App` (interfaz WPF)
+- **`DisplayChangeTracker`:** avisa un segundo después del último cambio de pantallas. La posición de cada nota se guarda por disposición de pantallas (tabla `note_placements`, clave de `DisplayArrangement`), así que al volver a conectar un monitor cada nota regresa a su sitio, aunque la app se haya cerrado entre medias. Mientras las pantallas cambian no se guarda nada, porque es Windows quien está moviendo las notas. Una nota movida en una pantalla que sigue conectada se queda donde está.
 - **`SharedWebViewEnvironment`:** crea una sola vez el `CoreWebView2Environment` y mapea `Assets/editor` a `appassets.local` y `attachments/` a `attachments.local`. Excluye ambos hosts de la resolución DNS (`--host-resolver-rules`), porque el sufijo `.local` retrasa unos 2 s cada navegación.
 - **`StickyNoteWindow`:** ventana sin bordes (`WindowStyle=None`), barra superior estilo macOS (color, pin, menú contextual con *Translucent*, menú de formato/vínculos, doble clic para colapsar), redimensionado suave en todos los bordes y host WebView2.
 - **`HubWindow`:** ventana compacta anclada a la esquina inferior derecha (`SystemParameters.WorkArea`), plegable/desplegable desde la bandeja del sistema o atajo global, con buscador y sección de **Notas sugeridas para el contexto actual**.

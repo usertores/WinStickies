@@ -339,6 +339,59 @@ public sealed class NoteRepository
         return cmd.ExecuteNonQuery() > 0;
     }
 
+    /// <summary>Where the note was left with each set of displays, the most recent first.</summary>
+    public List<NotePlacement> GetPlacements(string noteId)
+    {
+        using var conn = _db.CreateConnection();
+        conn.Open();
+
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = """
+            SELECT arrangement, x, y, width, expanded_height
+            FROM note_placements
+            WHERE note_id = $noteId
+            ORDER BY updated_at_utc DESC;
+            """;
+        cmd.Parameters.AddWithValue("$noteId", noteId);
+
+        var placements = new List<NotePlacement>();
+        using var reader = cmd.ExecuteReader();
+        while (reader.Read())
+        {
+            placements.Add(new NotePlacement(
+                reader.GetString(0),
+                reader.GetInt32(1),
+                reader.GetInt32(2),
+                reader.GetDouble(3),
+                reader.GetDouble(4)));
+        }
+
+        return placements;
+    }
+
+    /// <summary>Does nothing when the note has already been deleted.</summary>
+    public void SavePlacement(string noteId, NotePlacement placement)
+    {
+        ArgumentNullException.ThrowIfNull(placement);
+
+        using var conn = _db.CreateConnection();
+        conn.Open();
+
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = """
+            INSERT OR REPLACE INTO note_placements (note_id, arrangement, x, y, width, expanded_height, updated_at_utc)
+            SELECT id, $arrangement, $x, $y, $w, $h, $updated FROM notes WHERE id = $noteId;
+            """;
+        cmd.Parameters.AddWithValue("$noteId", noteId);
+        cmd.Parameters.AddWithValue("$arrangement", placement.Arrangement);
+        cmd.Parameters.AddWithValue("$x", placement.X);
+        cmd.Parameters.AddWithValue("$y", placement.Y);
+        cmd.Parameters.AddWithValue("$w", placement.Width);
+        cmd.Parameters.AddWithValue("$h", placement.ExpandedHeight);
+        cmd.Parameters.AddWithValue("$updated", DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture));
+        cmd.ExecuteNonQuery();
+    }
+
     public void AddContextLink(NoteContextLink link)
     {
         using var conn = _db.CreateConnection();
