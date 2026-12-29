@@ -2,9 +2,7 @@
 
 Ready-to-paste launch copy for **AlternativeTo**, **Product Hunt**, **Reddit**, and **Hacker News**.
 
-> **Recommended timing:**
-> - **Submit right away:** **AlternativeTo** and developer communities (**`r/opensource`**, **`r/dotnet`**).
-> - **Wait until Microsoft Store certification goes live (`https://apps.microsoft.com/detail/9P3K5HQ2S82H`):** **Product Hunt**, **`r/Windows11`**, **`r/windows`**, **`r/software`**, and **Hacker News (`Show HN`)** — so mainstream users get a 1-click Microsoft-signed install with zero SmartScreen warnings.
+> **Store listing is live:** `https://apps.microsoft.com/detail/9P3K5HQ2S82H` (`winget install --source msstore 9P3K5HQ2S82H`) — ready for all channels below.
 
 ---
 
@@ -12,7 +10,7 @@ Ready-to-paste launch copy for **AlternativeTo**, **Product Hunt**, **Reddit**, 
 
 - **Application Name:** `WinStickies`
 - **Official Website:** `https://winstickies.pages.dev`
-- **Download Page:** `https://github.com/usertores/WinStickies/releases` *(add `https://apps.microsoft.com/detail/9P3K5HQ2S82H` once Store certification finishes)*
+- **Download Page:** `https://apps.microsoft.com/detail/9P3K5HQ2S82H` (and `https://github.com/usertores/WinStickies/releases`)
 - **Source Code Repository:** `https://github.com/usertores/WinStickies`
 - **License:** `Open Source` → `MIT` (`Free`)
 - **Platforms:** `Windows` (`Windows 11`)
@@ -80,7 +78,7 @@ Ready-to-paste launch copy for **AlternativeTo**, **Product Hunt**, **Reddit**, 
 
   You can actually drag, roll up, snap, and type inside the sample sticky notes right on the landing page: https://winstickies.pages.dev
 
-  Grab it from the Microsoft Store (https://apps.microsoft.com/detail/9P3K5HQ2S82H), WinGet (`winget install WinStickies.WinStickies`), Scoop, or GitHub (https://github.com/usertores/WinStickies).
+  Grab it from the Microsoft Store (https://apps.microsoft.com/detail/9P3K5HQ2S82H), WinGet (`winget install --source msstore 9P3K5HQ2S82H`), Scoop, or GitHub (https://github.com/usertores/WinStickies).
 
   Would love your feedback and feature ideas!
   ```
@@ -113,7 +111,7 @@ So I built **WinStickies** natively for Windows 11:
 **Links:**
 - **Try interactive notes in your browser & download:** https://winstickies.pages.dev
 - **Microsoft Store:** https://apps.microsoft.com/detail/9P3K5HQ2S82H
-- **WinGet:** `winget install WinStickies.WinStickies`
+- **WinGet:** `winget install --source msstore 9P3K5HQ2S82H`
 - **Scoop:** `scoop bucket add winstickies https://github.com/usertores/scoop-winstickies && scoop install winstickies/winstickies`
 - **GitHub (MIT):** https://github.com/usertores/WinStickies
 
@@ -135,7 +133,7 @@ A few technical details that might be interesting to `.NET` / desktop folks:
 
 - **Single shared `CoreWebView2Environment`:** Each note hosts a locally bundled TipTap/ProseMirror Markdown editor mapped strictly to local virtual hosts (`https://appassets.local/` and `https://attachments.local/`, zero remote requests) sharing one `CoreWebView2Environment` and pre-tinted backgrounds so notes open without white flashes or runaway memory overhead.
 - **Centralized Win32 via `CsWin32`:** `DwmSetWindowAttribute` for Windows 11 Mica/Acrylic backdrops and rounded corners, `SHAppBarMessage` so the Hub can dock to a screen edge and reserve desktop work area, `WS_EX_LAYERED` translucent notes, and `PerMonitorV2` DPI-aware magnetic snapping (`MonitorFromRect` / `rcWork`).
-- **0% idle CPU context detection:** Uses `SetWinEventHook` (`EVENT_SYSTEM_FOREGROUND` + `EVENT_OBJECT_NAMECHANGE`) with debounce + targeted UI Automation for browser URLs instead of background timers/polling, backed by a local SQLite WAL database (`Microsoft.Data.Sqlite`) and 233 xUnit tests in `WinStickies.Core.Tests`.
+- **0% idle CPU context detection:** Uses `SetWinEventHook` (`EVENT_SYSTEM_FOREGROUND` + `EVENT_OBJECT_NAMECHANGE`) with debounce + targeted UI Automation for browser URLs instead of background timers/polling, backed by a local SQLite WAL database (`Microsoft.Data.Sqlite`) and 239 xUnit tests in `WinStickies.Core.Tests`.
 
 - **Repo (MIT):** https://github.com/usertores/WinStickies
 - **Interactive web demo:** https://winstickies.pages.dev

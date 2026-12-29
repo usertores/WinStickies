@@ -217,6 +217,47 @@ Text sent with 1.0.7. Rewrite it for each version with what changed since the la
 6. `desktop notes`
 7. `productivity`
 
+### Spanish Store Listing (`es-ES`, ready to paste)
+- **Privacy Policy URL:** `https://winstickies.pages.dev/es/privacidad`
+- **Short Description:**
+  ```text
+  Notas adhesivas y post-its para el escritorio de Windows 11. Enróllalas, pégalas entre sí y vincúlalas a documentos, apps o webs.
+  ```
+- **Full Description:**
+  ```text
+  WinStickies deja tus notas adhesivas y post-its en el escritorio de Windows 11 exactamente donde los pones.
+
+  EN EL ESCRITORIO
+  • Haz doble clic en la barra superior de una nota para enrollarla, y otra vez para abrirla.
+  • Las notas se pegan magnéticamente a los bordes de la pantalla y entre sí.
+  • Mantén una nota encima de otras ventanas o hazla translúcida para ver lo que hay detrás.
+  • Ocho colores.
+
+  VINCULADAS A LO QUE ESTÁS HACIENDO
+  Crea una nota mientras tienes abierto un documento, programa o página web y WinStickies lo guarda como origen. Cuando vuelvas a abrirlo, la nota aparecerá la primera en tu lista o en un aviso discreto. Puedes desactivarlo o excluir las apps y webs que quieras. Las ventanas privadas del navegador se ignoran.
+
+  ESCRITURA Y FORMATO
+  • Títulos, listas, casillas de tareas, citas, bloques de código y fórmulas LaTeX se formatean solos al escribir en Markdown. También hay botones para todo.
+  • Pega una captura de pantalla y arrástrala para cambiar su tamaño.
+  • Exporta cualquier nota como archivo Markdown con sus imágenes.
+
+  TODAS TUS NOTAS EN UNA LISTA
+  Cerrar una nota solo la quita del escritorio. Busca en tus notas, fíltralas por color, edítalas directamente en la lista, archívalas o acopla la lista a un lateral de la pantalla.
+
+  DÓNDE ESTÁN TUS NOTAS
+  En tu PC. No hay cuenta ni sincronización en la nube, así que si necesitas tus notas en el móvil esta no es tu app. Desinstalar la app borra sus notas, así que exporta primero en Markdown las que quieras conservar.
+
+  WinStickies es gratis y de código abierto: https://github.com/usertores/WinStickies
+  ```
+- **Search Keywords (max 7):**
+  1. `notas adhesivas`
+  2. `post-its`
+  3. `notas`
+  4. `sticky notes`
+  5. `markdown`
+  6. `notas escritorio`
+  7. `productividad`
+
 ---
 
 ## 6. Distribution Beyond the Microsoft Store
@@ -357,9 +398,9 @@ Ready-to-paste copy for every directory and community launch lives in [`docs/LAU
 - [x] **Official Website & Search Indexing:** Live at `https://winstickies.pages.dev` (`/`, `/es/`, `/privacy`, `/es/privacidad`) with `WebSite` + `SoftwareApplication` Schema.org graph, verified in Google Search Console (`sitemap.xml` submitted) and pushed via IndexNow.
 - [x] **Microsoft Store Submission (`9P3K5HQ2S82H`):** App name `WinStickies` reserved (`RafaTorres.WinStickies`), unsigned `WinStickies-1.0.1.0-x64.msix` built and submitted in Partner Center with four `1920×1080` captures (`docs/images/store/`).
   - [x] Listing live at https://apps.microsoft.com/detail/9P3K5HQ2S82H, linked from the website and `README.md`.
-  - [ ] `1.0.7` sent to certification on 2026-12-29 (submission 2).
+  - [x] `1.0.7` published in the Microsoft Store (submission 2).
 - [x] **Scoop (Official Bucket):** Published at [`usertores/scoop-winstickies`](https://github.com/usertores/scoop-winstickies) (`scoop bucket add winstickies https://github.com/usertores/scoop-winstickies && scoop install winstickies/winstickies`). *(Submit to `ScoopInstaller/Extras` once the GitHub repo reaches its 75-star threshold.)*
-- [x] **WinGet (`microsoft/winget-pkgs`):** Submitted `WinStickies.WinStickies` `1.0.1` in [microsoft/winget-pkgs#515328](https://github.com/microsoft/winget-pkgs/pull/515328) — Microsoft CLA signed and automated pipeline passed (`Azure-Pipeline-Passed`, `Validation-Completed`; awaiting moderator merge).
+- [x] **WinGet (`microsoft/winget-pkgs`):** Submitted `WinStickies.WinStickies` `1.0.7` in [microsoft/winget-pkgs#515328](https://github.com/microsoft/winget-pkgs/pull/515328) — Microsoft CLA signed and all 10 validation checks passed (awaiting moderator merge). Also installable directly via `winget install --source msstore 9P3K5HQ2S82H`.
 - [ ] **AlternativeTo:** Submit WinStickies using the copy in [`docs/LAUNCH_KIT.md`](LAUNCH_KIT.md#1-alternativeto-httpsalternativetonetmanageadd-item).
 - [ ] **Product Hunt:** Launch Tuesday–Thursday once the Microsoft Store link is live, using the copy in [`docs/LAUNCH_KIT.md`](LAUNCH_KIT.md#2-product-hunt-httpswwwproducthuntcompostsnew).
 - [ ] **Reddit & Hacker News (`Show HN`):** Share using the templates in [`docs/LAUNCH_KIT.md`](LAUNCH_KIT.md#3-reddit) (`r/opensource` & `r/dotnet` anytime; `r/Windows11`, `r/windows`, `r/software` & `Show HN` once the Microsoft Store listing is live).
