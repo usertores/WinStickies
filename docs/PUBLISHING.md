@@ -107,7 +107,8 @@ To send a version again: `gh workflow run store.yml -f version=X.Y.Z`. Once a su
 1. Build the MSIX with the Store identity (the `-PackageName`, `-Publisher` and `-PublisherDisplayName` values in `store.yml`), or download it from the workflow run.
 2. In the [WinStickies overview](https://partner.microsoft.com/dashboard/products/9P3K5HQ2S82H/overview), choose **Start update**, then **Packages**: upload the new MSIX and save. The previous one is removed by itself.
 3. In **Store listings → English (United States)**, update *What's new in this version* and anything the release changed.
-4. Choose **Submit for certification**. It takes from a few hours to three business days, and is published as soon as it passes.
+4. If **Submission options** says *Incomplete*, explain `runFullTrust` again there (500 characters at most).
+5. Choose **Submit for certification**. It takes from a few hours to three business days, and is published as soon as it passes.
 
 ---
 
@@ -182,7 +183,7 @@ WinStickies is free and open source: https://github.com/usertores/WinStickies
 ```
 
 ### What's New in This Version
-Text for 1.0.8. Rewrite it for each version with what changed since the last one in the Store:
+Text sent with 1.0.8. Rewrite it for each version with what changed since the last one in the Store:
 
 ```text
 • Notes go back to their place when you reconnect a monitor, even if you closed the app in between.
@@ -395,8 +396,9 @@ Ready-to-paste copy for every directory and community launch lives in [`docs/LAU
 - [x] **Microsoft Store Submission (`9P3K5HQ2S82H`):** App name `WinStickies` reserved (`RafaTorres.WinStickies`), unsigned `WinStickies-1.0.1.0-x64.msix` built and submitted in Partner Center with four `1920×1080` captures (`docs/images/store/`).
   - [x] Listing live at https://apps.microsoft.com/detail/9P3K5HQ2S82H, linked from the website and `README.md`.
   - [x] `1.0.7` published in the Microsoft Store (submission 2).
+  - [ ] `1.0.8` sent to certification on 2026-12-29 (submission 4).
 - [x] **Scoop (Official Bucket):** Published at [`usertores/scoop-winstickies`](https://github.com/usertores/scoop-winstickies) (`scoop bucket add winstickies https://github.com/usertores/scoop-winstickies && scoop install winstickies/winstickies`). *(Submit to `ScoopInstaller/Extras` once the GitHub repo reaches its 75-star threshold.)*
-- [x] **WinGet (`microsoft/winget-pkgs`):** Submitted `WinStickies.WinStickies` `1.0.7` in [microsoft/winget-pkgs#515328](https://github.com/microsoft/winget-pkgs/pull/515328) — Microsoft CLA signed and all 10 validation checks passed (awaiting moderator merge). Also installable directly via `winget install --source msstore 9P3K5HQ2S82H`.
+- [x] **WinGet (`microsoft/winget-pkgs`):** Submitted `WinStickies.WinStickies` `1.0.8` in [microsoft/winget-pkgs#515328](https://github.com/microsoft/winget-pkgs/pull/515328) — Microsoft CLA signed (awaiting validation and moderator merge). Also installable directly via `winget install --source msstore 9P3K5HQ2S82H`.
 - [ ] **AlternativeTo:** Submit WinStickies using the copy in [`docs/LAUNCH_KIT.md`](LAUNCH_KIT.md#1-alternativeto-httpsalternativetonetmanageadd-item).
 - [ ] **Product Hunt:** Launch Tuesday–Thursday once the Microsoft Store link is live, using the copy in [`docs/LAUNCH_KIT.md`](LAUNCH_KIT.md#2-product-hunt-httpswwwproducthuntcompostsnew).
 - [ ] **Reddit & Hacker News (`Show HN`):** Share using the templates in [`docs/LAUNCH_KIT.md`](LAUNCH_KIT.md#3-reddit) (`r/opensource` & `r/dotnet` anytime; `r/Windows11`, `r/windows`, `r/software` & `Show HN` once the Microsoft Store listing is live).
